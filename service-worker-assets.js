@@ -185,28 +185,28 @@
       "url": "_framework\/MoreLinq.5njmhjv7yd.wasm.br"
     },
     {
-      "hash": "sha256-Ykafl1CLtd\/\/oqSFf5HkiuIWXsvZF9eh8gjjElnYowQ=",
-      "url": "_framework\/Siteswap.Details.zkmsfo8esw.wasm.br"
+      "hash": "sha256-400qSiRCfv2VuMKCA1yabnylwXWIJmewI6Dth+Jwh+o=",
+      "url": "_framework\/Siteswap.Details.2gzholynif.wasm.br"
     },
     {
-      "hash": "sha256-oBsWvNYUUMew8C27CjFflPr71OQ5vQAo062ce7LPxQI=",
-      "url": "_framework\/Siteswaps.Components.wkn3iutclq.wasm.br"
+      "hash": "sha256-GYwxhdR1hASFgap7YS5E+uQRkCfWvyrv07St2H0JGf0=",
+      "url": "_framework\/Siteswaps.Components.c59wjkn87y.wasm.br"
     },
     {
-      "hash": "sha256-e5Td09rTiOYu1eFNrhUure8D6T4BO+cnmYVvzCVOWXI=",
-      "url": "_framework\/Siteswaps.Design.Fixtures.ovztcakvfx.wasm.br"
+      "hash": "sha256-MP+6fxS2TIKIah48oAk\/I3BDX3Me9FGtdf+qpB63ibQ=",
+      "url": "_framework\/Siteswaps.Design.Fixtures.c7sep21n95.wasm.br"
     },
     {
-      "hash": "sha256-pHa6k3i8ADrTATHO5MRrtbHatUPxLOgnc2CExMmakDg=",
-      "url": "_framework\/Siteswaps.Generator.Core.ij1qc64164.wasm.br"
+      "hash": "sha256-0PsPTrKoQFi5VdER0QHhnS3Y5+gV1xc+JzPZPIqHSAI=",
+      "url": "_framework\/Siteswaps.Generator.Core.e05thqpk3l.wasm.br"
     },
     {
-      "hash": "sha256-Y4nE0Igodo4ky72EHR2fQ6DC3W6pN4JTfx9VcF6pCBk=",
-      "url": "_framework\/Siteswaps.Generator.xfccwyuswf.wasm.br"
+      "hash": "sha256-eLYqy1x1i0vT7ZQCH5pn30Ln9QdYC5HaI5MNo0l7nAE=",
+      "url": "_framework\/Siteswaps.Generator.l6iizwkiq7.wasm.br"
     },
     {
-      "hash": "sha256-8bRDIN5l8eLimsu3KqI\/e\/yreMPvjKpHU7AFFa4LHNA=",
-      "url": "_framework\/Siteswaps.Jif.Components.iv572hbxk0.wasm.br"
+      "hash": "sha256-OoWRKd3NBiQlNbkWwuGFvKHS0wuC+fnrk6S+gw+SrA8=",
+      "url": "_framework\/Siteswaps.Jif.Components.c28tyxna1j.wasm.br"
     },
     {
       "hash": "sha256-RounGNw\/XDw7csb6RhxKRdWumSB2jceqvjRKDQOj+ZM=",
@@ -405,8 +405,8 @@
       "url": "_framework\/VisNetwork.Blazor.nwvjgzqmt4.wasm.br"
     },
     {
-      "hash": "sha256-9DSEsjU8z5iDlvZ+1qS9n+i79rZ87lJcij5fciSxhdw=",
-      "url": "_framework\/Webassembly.1b13w0kvm8.wasm.br"
+      "hash": "sha256-xgF1EjgPUlmf1g02Fvbl58sGuGP8vFeW32rK1r8Kzj8=",
+      "url": "_framework\/Webassembly.ymbsougkro.wasm.br"
     },
     {
       "hash": "sha256-h5BykV52WXDQQYSSeQYmnw2hLafu9fcAvqRQUCbYr2Q=",
@@ -417,23 +417,23 @@
       "url": "_framework\/blazor.webassembly.js.map.br"
     },
     {
-      "hash": "sha256-VsBuw3kGlV6F+wq1N2BJ2zO9JhAWw5LcXxiE6pS+q+0=",
-      "url": "_framework\/de\/Siteswaps.Components.resources.bcjc73dscn.wasm.br"
+      "hash": "sha256-uZL8253NwiwjjWTMSFf8VU45vfGdRFqVaJom09mSaAk=",
+      "url": "_framework\/de\/Siteswaps.Components.resources.pp0n1fftqk.wasm.br"
     },
     {
-      "hash": "sha256-9mMYtX\/49RnEcnLMRKnpolFCzxxCXAjsVnK78kuuYT8=",
-      "url": "_framework\/de\/Siteswaps.Generator.resources.8jhlrcj35k.wasm.br"
+      "hash": "sha256-yhUr3bkJtwNoQi3QXMVGdGEIKkesDZe96J9dXNn\/PhE=",
+      "url": "_framework\/de\/Siteswaps.Generator.resources.ue0uposqdf.wasm.br"
     },
     {
-      "hash": "sha256-bmM6U+sFozkKBFdifW2bEJSXWPc3Dq6XNF9cYvi4poE=",
-      "url": "_framework\/de\/Siteswaps.Jif.Components.resources.63wljrjqb2.wasm.br"
+      "hash": "sha256-VzcKN11gDZ1Q8Rjbmc2rjZ4rdGWSisyJ+JA0lHjh\/ek=",
+      "url": "_framework\/de\/Siteswaps.Jif.Components.resources.2xl3oldq2j.wasm.br"
     },
     {
-      "hash": "sha256-1HYSagSFu8n861EGLPLblc+7mMERjyMA+WGY+fgKhj4=",
-      "url": "_framework\/de\/Webassembly.resources.tkdzrh107w.wasm.br"
+      "hash": "sha256-GEJ\/6hL0YPN+AfnZj9FG67wFvdkuiID0Chdu9FOSY4k=",
+      "url": "_framework\/de\/Webassembly.resources.o7qyx5ra2u.wasm.br"
     },
     {
-      "hash": "sha256-GtKQtSoR5r4h3VhRGyVn8zhwgKMxRMAleKdKLuF5BLs=",
+      "hash": "sha256-BYF1m1iJrboCm52iaDJ9+G7hawCASlqwKEIlK2nndRg=",
       "url": "_framework\/dotnet.js"
     },
     {
@@ -573,5 +573,5 @@
       "url": "brotliloader.min.js"
     }
   ],
-  "version": "yzVf5sLD"
+  "version": "HN\/FJV\/m"
 };
