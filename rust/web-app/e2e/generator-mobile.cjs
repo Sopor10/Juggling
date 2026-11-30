@@ -74,9 +74,26 @@ async function main() {
     assert.equal(await page.getByLabel("Maximum throw height (1–50)").inputValue(), "19");
     assert.equal(await page.getByLabel("Show throw names").isChecked(), false);
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("settings")).showThrowingHands), true);
+    const settingsPersisted = {
+      maxHeight: await page.getByLabel("Maximum throw height (1–50)").inputValue(),
+      showThrowNames: await page.getByLabel("Show throw names").isChecked(),
+      showThrowingHands: await page.evaluate(() => JSON.parse(localStorage.getItem("settings")).showThrowingHands),
+    };
+
+    await page.goto(`${baseUrl}/siteswap-lab`, { waitUntil: "networkidle" });
+    await page.getByRole("heading", { name: "Siteswap Lab" }).waitFor();
+    assert.equal(await page.getByRole("status").innerText(), "Valid siteswap");
+    const increaseThrow = page.getByRole("button", { name: "Increase throw at beat 1" });
+    const beatControl = await increaseThrow.boundingBox();
+    assert.ok(beatControl && beatControl.width >= 44 && beatControl.height >= 44, "lab throw control should be at least 44x44 CSS px");
+    await increaseThrow.tap();
+    assert.equal(await page.getByRole("status").innerText(), "Landing collision");
+    assert.equal(await page.locator(".lab-notation").innerText(), "631");
+    await page.getByRole("button", { name: "Add beat" }).tap();
+    assert.equal(await page.locator(".lab-beat-card").count(), 4);
 
     assert.deepEqual(errors, [], "page should have no console or runtime errors");
-    console.log(JSON.stringify({ viewport: "390x844", chip: { width: box.width, height: box.height, initialPressed, afterTap, restored }, summary, resultRows, detailRows, settingsPersisted: { maxHeight: await page.getByLabel("Maximum throw height (1–50)").inputValue(), showThrowNames: await page.getByLabel("Show throw names").isChecked(), showThrowingHands: await page.evaluate(() => JSON.parse(localStorage.getItem("settings")).showThrowingHands) }, errors }, null, 2));
+    console.log(JSON.stringify({ viewport: "390x844", chip: { width: box.width, height: box.height, initialPressed, afterTap, restored }, summary, resultRows, detailRows, settingsPersisted, labPattern: await page.locator(".lab-notation").innerText(), labBeats: await page.locator(".lab-beat-card").count(), beatControl, errors }, null, 2));
   } finally {
     await browser.close();
   }

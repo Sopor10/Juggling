@@ -33,9 +33,14 @@ public class WizardGenerationTests(SharedBlazorFixture host) : IClassFixture<Sha
         await wizard.WaitUntilLoadedAsync();
         await wizard.AdvanceToFiltersAsync();
 
-        var engineButtonHeights = await wizard.Page.Locator(".wizard-generator-options button")
-            .EvaluateAllAsync<double[]>("buttons => buttons.map(button => button.getBoundingClientRect().height)");
-        Assert.All(engineButtonHeights, height => Assert.True(height >= 44, $"Expected 44px touch target, got {height}px."));
+        var engineButtonHeights = await wizard
+            .Page.Locator(".wizard-generator-options button")
+            .EvaluateAllAsync<double[]>(
+                "buttons => buttons.map(button => button.getBoundingClientRect().height)"
+            );
+        Assert.All(engineButtonHeights, height =>
+            Assert.True(height >= 44, $"Expected 44px touch target, got {height}px.")
+        );
 
         await wizard.Page.GetByTestId("wizard-generator-compare").ClickAsync();
         await wizard.ClickGenerateAsync();
@@ -49,9 +54,14 @@ public class WizardGenerationTests(SharedBlazorFixture host) : IClassFixture<Sha
                 || comparisonSummary.Contains("dieselben", StringComparison.OrdinalIgnoreCase),
             $"Expected matching result sets, got '{comparisonSummary}'."
         );
-        await Assertions.Expect(engines.Nth(0).Locator(".pz-siteswap-card")).Not.ToHaveCountAsync(0);
-        await Assertions.Expect(engines.Nth(1).Locator(".pz-siteswap-card")).Not.ToHaveCountAsync(0);
-        var comparisonColumns = await wizard.Page.Locator(".comparison-columns")
+        await Assertions
+            .Expect(engines.Nth(0).Locator(".pz-siteswap-card"))
+            .Not.ToHaveCountAsync(0);
+        await Assertions
+            .Expect(engines.Nth(1).Locator(".pz-siteswap-card"))
+            .Not.ToHaveCountAsync(0);
+        var comparisonColumns = await wizard
+            .Page.Locator(".comparison-columns")
             .EvaluateAsync<string>("element => getComputedStyle(element).gridTemplateColumns");
         Assert.DoesNotContain(" ", comparisonColumns);
     }

@@ -14,7 +14,12 @@ public sealed class RustGeneratorParityTests
     [TestCase(5, 5, 0, 3)]
     [TestCase(7, 13, 2, 8)]
     [TestCase(4, 7, 5, 6)]
-    public void Rust_generator_matches_dotnet_golden_master(int period, int maxHeight, int minHeight, int balls)
+    public void Rust_generator_matches_dotnet_golden_master(
+        int period,
+        int maxHeight,
+        int minHeight,
+        int balls
+    )
     {
         var input = new SiteswapGeneratorInput(period, balls, minHeight, maxHeight)
         {
@@ -24,6 +29,9 @@ public sealed class RustGeneratorParityTests
         var expected = new SiteswapGenerator(new NoFilter(), input).Generate().ToArray();
         var actual = RustGeneratorAdapter.Generate(input);
 
-        Assert.That(actual.Select(x => x.ToString()), Is.EqualTo(expected.Select(x => x.ToString())));
+        Assert.That(
+            actual.Select(x => x.ToString()),
+            Is.EqualTo(expected.Select(x => x.ToString()))
+        );
     }
 }

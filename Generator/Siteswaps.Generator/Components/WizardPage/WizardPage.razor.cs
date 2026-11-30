@@ -165,7 +165,10 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
     {
         try
         {
-            if (State.GeneratorEngine == GeneratorEngineMode.Compare && _comparisonResultsView is { } comparisonView)
+            if (
+                State.GeneratorEngine == GeneratorEngineMode.Compare
+                && _comparisonResultsView is { } comparisonView
+            )
             {
                 await comparisonView.FocusTitleAsync();
             }
@@ -702,16 +705,17 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
         State.WasCancelled = true;
     }
 
-    private async Task RunComparisonAsync(
-        CancellationTokenSource cts
-    )
+    private async Task RunComparisonAsync(CancellationTokenSource cts)
     {
         var token = cts.Token;
         try
         {
             // Start the web worker before scheduling the .NET calculation.
             var rustTask = SiteswapListGeneration.GenerateAsync(State, JsRuntime, token);
-            var dotNetTask = Task.Run(() => SiteswapListGeneration.GenerateAsync(State, token), token);
+            var dotNetTask = Task.Run(
+                () => SiteswapListGeneration.GenerateAsync(State, token),
+                token
+            );
             await Task.WhenAll(rustTask, dotNetTask);
             token.ThrowIfCancellationRequested();
 

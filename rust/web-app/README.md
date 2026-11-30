@@ -51,7 +51,7 @@ the new worker removes stale cache entries on activation.
 ## Port status
 
 The `/` and `/wizard` routes include the initial generator workflow, `/details`
-shows one-person pattern analysis, and `/Settings` persists core preferences.
-Other routes remain visibly marked placeholders, and the migrated slices do
-not yet include all existing Blazor behavior. See `../PORT_PROGRESS.md` for
-the application-wide migration tracker.
+shows one-person pattern analysis, `/Settings` persists core preferences, and
+`/siteswap-lab` edits a basic one-person pattern. Other routes remain visibly
+marked placeholders, and the migrated slices do not yet include all existing
+Blazor behavior. See `../PORT_PROGRESS.md` for the application-wide tracker.

@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using Siteswaps.Generator.Components.Rust;
 using Siteswaps.Generator.Components.State;
 using Siteswaps.Generator.Components.State.FilterTrees;
 using Siteswaps.Generator.Components.WizardPage;
 using Siteswaps.Generator.Components.WizardPage.Filters;
-using Siteswaps.Generator.Components.Rust;
 using Siteswaps.Generator.Core.Generator;
 
 namespace Siteswaps.Generator.Components.GenerationWorkflow;

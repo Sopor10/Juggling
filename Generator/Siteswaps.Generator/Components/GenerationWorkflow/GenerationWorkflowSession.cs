@@ -1,8 +1,8 @@
+using Microsoft.JSInterop;
 using Siteswaps.Generator.Components.State;
 using Siteswaps.Generator.Components.State.FilterTrees;
 using Siteswaps.Generator.Components.WizardPage;
 using Siteswaps.Generator.Core.Generator;
-using Microsoft.JSInterop;
 
 namespace Siteswaps.Generator.Components.GenerationWorkflow;
 

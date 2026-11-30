@@ -58,7 +58,13 @@ public static class SiteswapListGeneration
     {
         if (jsRuntime is not null)
         {
-            await foreach (var siteswap in RustSiteswapGeneration.GenerateAsync(state, jsRuntime, cancellationToken))
+            await foreach (
+                var siteswap in RustSiteswapGeneration.GenerateAsync(
+                    state,
+                    jsRuntime,
+                    cancellationToken
+                )
+            )
                 yield return siteswap;
             yield break;
         }

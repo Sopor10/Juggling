@@ -145,3 +145,19 @@ button { font: inherit; }
 .settings-check { min-height: 44px; display: flex; align-items: center; gap: 12px; color: var(--ink); font-weight: 700; }
 .settings-check input { width: 22px; height: 22px; accent-color: var(--brand); }
 .settings-save-status { min-height: 1.5em; margin: 0; color: var(--muted); }
+
+.lab-page { max-width: 860px; margin-inline: auto; }
+.lab-page h1 { margin: 0 0 22px; color: var(--brand); font-size: clamp(30px, 5vw, 42px); }
+.lab-pattern-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 20px; padding: 18px 22px; border: 1px solid var(--border); border-radius: 16px; background: white; }
+.lab-notation { color: var(--brand); font-size: 30px; font-weight: 850; letter-spacing: .06em; }
+.lab-status { color: var(--muted); font-weight: 750; }
+.lab-details-link { min-height: 44px; margin-left: auto; display: inline-flex; align-items: center; color: var(--brand); font-weight: 750; }
+.lab-beat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.lab-beat-card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: white; }
+.lab-beat-number { color: var(--muted); font-size: 13px; font-weight: 700; }
+.lab-beat-throw { color: var(--brand); font-size: 28px; }
+.lab-beat-actions { grid-column: 1 / -1; display: flex; gap: 8px; }
+.lab-beat-actions button { min-width: 44px; min-height: 44px; padding: 8px; border: 1px solid var(--border); border-radius: 9px; background: white; color: var(--brand); font-size: 18px; font-weight: 800; cursor: pointer; }
+.lab-beat-actions .lab-remove-beat { margin-left: auto; padding-inline: 12px; font-size: 13px; }
+.lab-beat-actions button:disabled, .lab-add-beat:disabled { opacity: .5; cursor: not-allowed; }
+.lab-add-beat { width: 100%; margin-top: 16px; }
