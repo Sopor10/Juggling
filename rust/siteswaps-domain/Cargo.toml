@@ -1,0 +1,10 @@
+[package]
+name = "siteswaps-domain"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "siteswaps_domain"
+path = "src/lib.rs"
+
+[dependencies]
