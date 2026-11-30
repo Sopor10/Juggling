@@ -1,0 +1,1226 @@
+[
+  {
+    "uri": "resource://mcp/get_generator_overview",
+    "name": "get_generator_overview",
+    "description": "Overview of the Siteswap Generator - basic parameters and functionality",
+    "text": "# Siteswap Generator Overview\n\nThe Siteswap Generator creates valid siteswap patterns based on defined parameters.\nIt uses a backtracking algorithm with intelligent filtering for efficient search.\n\n## Basic Parameters\n\n| Parameter | Description | Example |\n|-----------|-------------|---------|\n| period | Length of the pattern (number of throws) | 3 for \"531\" |\n| numberOfObjects | Number of balls | 3 |\n| minHeight | Minimum throw height | 0 (allows empty hands) |\n| maxHeight | Maximum throw height | 9 (typical for solo) |\n| maxResults | Maximum number of results to return | 100 |\n| timeoutSeconds | Time limit in seconds | 30 |\n\n## Simple Example\n\nAll 3-ball siteswaps with period 3 and throw heights 0-9:\n- period: 3\n- numberOfObjects: 3\n- minHeight: 0\n- maxHeight: 9\n\nResult: 423, 441, 522, 531, 603, 612, 711, 900, ...\n\n## Passing Siteswaps\n\nFor passing patterns, `numberOfJugglers` is required:\n- 2 jugglers: Throws ≡ 0 mod 2 are selfs, odd throws are passes\n- 3 jugglers: Throws ≡ 0 mod 3 are selfs, others are passes\n\nExample for 2 jugglers with 7 clubs:\n- period: 4\n- numberOfObjects: 7\n- numberOfJugglers: 2\n- minHeight: 2\n- maxHeight: 10"
+  },
+  {
+    "uri": "resource://mcp/get_occurrence_filters",
+    "name": "get_occurrence_filters",
+    "description": "Occurrence filters - filtering by frequency of specific throw heights",
+    "text": "# Occurrence Filters (Frequency Filters)\n\nThese filters control how often certain throw heights appear in the pattern.\n\n## minOccurrence (Minimum Frequency)\n\nRequires a number to appear at least X times.\n\n### Format\n- Simple: `number:count` → `3:2` = number 3 at least 2 times\n- Multiple numbers: `num1,num2:count` → `3,4:2` = 3s or 4s together at least 2 times\n- Multiple rules: `num1:count1,num2:count2` → `3:2,5:1` = 3s at least 2x AND 5s at least 1x\n- OR logic: `rule1|rule2` → `3:2|4:1` = 3s at least 2x OR 4s at least 1x\n\n### Examples\n| Filter | Meaning | Possible Results |\n|--------|---------|------------------|\n| `3:2` | At least two 3s | 333, 363, 531, ... |\n| `5:1` | At least one 5 | 531, 552, 645, ... |\n| `3,4:3` | At least 3 throws of height 3 or 4 | 4443, 3444, 3343, ... |\n| `3:1,5:1` | At least one 3 AND at least one 5 | 531, 5334, 5353, ... |\n| `3:2\\|5:2` | At least two 3s OR at least two 5s | 333, 555, 5535, 3533, ... |\n\n## maxOccurrence (Maximum Frequency)\n\nLimits how often a number can appear.\n\n### Examples\n| Filter | Meaning | Possible Results |\n|--------|---------|------------------|\n| `4:1` | At most one 4 | 531, 612, 333, ... |\n| `5:0` | No 5s allowed | 441, 333, 612, ... |\n| `3,4:2` | Max 2 throws of height 3 or 4 | 531, 612, 534, ... |\n\n## exactOccurrence (Exact Frequency)\n\nRequires exactly X occurrences of a number.\n\n### Examples\n| Filter | Meaning | Possible Results |\n|--------|---------|------------------|\n| `5:2` | Exactly two 5s | 5517, 5553, 5562, ... |\n| `3:3` | Exactly three 3s | 333, 3330, 33300, ... |\n| `4,5:3` | Exactly 3 throws of height 4 or 5 | 4455, 5544, 4554, ... |\n\n## Combining Filters\n\nFilters can be combined (AND logic):\n- minOccurrence: `5:1`\n- maxOccurrence: `5:2`\n→ Results in patterns with exactly 1 or 2 fives"
+  },
+  {
+    "uri": "resource://mcp/get_pattern_filters",
+    "name": "get_pattern_filters",
+    "description": "Pattern filters - filtering by specific pattern templates",
+    "text": "# Pattern Filters (Pattern Templates)\n\nPattern filters define which throw heights must appear at which positions.\n\n## Basic Format\n\nComma-separated numbers: `value1,value2,value3,...`\n\n## Special Values\n\n| Value | Meaning | Description |\n|-------|---------|-------------|\n| -1 | Any | Any value allowed |\n| -2 | Any Pass | Any pass (odd numbers with 2 jugglers) |\n| -3 | Any Self | Any self (even numbers with 2 jugglers) |\n\n## Examples\n\n### Fixed Positions\n| Pattern | Meaning | Possible Results |\n|---------|---------|------------------|\n| `5,3,1` | Exactly 531 | 531 |\n| `5,-1,1` | 5 at pos 0, 1 at pos 2, any in between | 501, 511, 521, 531, 541, 551, ... |\n| `-1,3,-1` | 3 at position 1 | 030, 130, 230, 330, 430, 531, 631, ... |\n\n### Passing Patterns (with numberOfJugglers=2)\n| Pattern | Meaning | Possible Results |\n|---------|---------|------------------|\n| `-2,-3` | Pass, then self | 72, 74, 76, 92, 94, ... |\n| `-3,-2,-3,-2` | Self-pass-self-pass | 7474, 7672, 9474, ... |\n| `9,-1,6,-1` | 9 at pos 0, 6 at pos 2 | 9666, 9686, 9696, ... |\n\n## OR Logic for Patterns\n\nConnect multiple patterns with `|` (pipe):\n\n| Filter | Meaning |\n|--------|---------|\n| `5,3,1\\|4,4,1` | 531 OR 441 |\n| `5,-1,-1\\|6,-1,-1` | Starts with 5 OR starts with 6 |\n\n## Difference from flexiblePattern\n\n- **pattern**: Positions are fixed (position 0, 1, 2, ...)\n- **flexiblePattern**: Groups can appear at various positions"
+  },
+  {
+    "uri": "resource://mcp/get_flexible_pattern_filters",
+    "name": "get_flexible_pattern_filters",
+    "description": "Flexible pattern filters - complex pattern templates with groups",
+    "text": ""
+  },
+  {
+    "uri": "resource://mcp/get_state_filters",
+    "name": "get_state_filters",
+    "description": "State filters - filtering by juggling states",
+    "text": "# State Filters\n\nState filters limit the search to patterns that pass through a specific state.\n\n## What is a State?\n\nA state describes the \"landing schedule\" - which beats will have a ball landing:\n- 1 or true: A ball will land on this beat\n- 0 or false: No ball lands on this beat\n\n## Basic Format\n\nComma-separated 0/1 values: `1,1,0,0` or `1,1,0,0,0`\n\n## Important States\n\n### Ground State\n| Balls | Ground State | Description |\n|-------|--------------|-------------|\n| 3 | `1,1,1,0,0` | 3 balls in first 3 slots |\n| 4 | `1,1,1,1,0` | 4 balls in first 4 slots |\n| 5 | `1,1,1,1,1,0` | 5 balls in first 5 slots |\n\n### Excited States\n| State | Example | Description |\n|-------|---------|-------------|\n| `1,0,1,1,0` | 3-ball | Gap in second slot |\n| `1,1,0,1,0` | 3-ball | Gap in third slot |\n| `1,0,1,1,1,0` | 4-ball | Gap in second slot |\n\n## Examples\n\n### Ground State Patterns (3 balls)\n- state: `1,1,1,0,0`\n- Results: 441, 531, 333, 522, 450, ...\n\n### Excited State Patterns (3 balls)\n- state: `1,0,1,1,0`\n- Results: Patterns that pass through this state\n\n## OR Logic for States\n\n| Filter | Meaning |\n|--------|---------|\n| `1,1,1,0,0\\|1,0,1,1,0` | Ground state OR specific excited state |\n\n## Practical Applications\n\n1. **Finding transitions**: \n   State filters help find patterns that switch between specific states\n\n2. **Learnability**: \n   Ground state patterns are easier to start and stop\n\n3. **Combination with other filters**: \n   State + Occurrence = Specific patterns in desired state"
+  },
+  {
+    "uri": "resource://mcp/get_passing_filters",
+    "name": "get_passing_filters",
+    "description": "Passing filters - special filters for passing siteswaps",
+    "text": ""
+  },
+  {
+    "uri": "resource://mcp/get_not_filter_and_logic",
+    "name": "get_not_filter_and_logic",
+    "description": "Not filter and logical combinations - negation and complex logic",
+    "text": "# Not Filter and Logical Combinations\n\n## Not Filter (Negation Filter)\n\nThe not filter excludes certain patterns.\n\n### Format\n`filterType:value` or with OR: `filterType:value|filterType:value`\n\n### Available Filter Types\n| Type | Description |\n|------|-------------|\n| minOccurrence | Negates minimum frequency |\n| maxOccurrence | Negates maximum frequency |\n| exactOccurrence | Negates exact frequency |\n| pattern | Negates pattern |\n| state | Negates state |\n| flexiblePattern | Negates flexible pattern |\n| numberOfPasses | Negates pass count |\n\n### Examples\n| Not Filter | Meaning | Effect |\n|------------|---------|--------|\n| `minOccurrence:5:2` | NOT at least 2 fives | Max 1 five or none |\n| `pattern:5,3,1` | NOT 531 | Everything except 531 |\n| `exactOccurrence:3:3` | NOT exactly 3 threes | 0,1,2 or 4+ threes |\n| `state:1,1,1,0,0` | NOT ground state | Only excited state patterns |\n\n### OR in Not Filter\n| Not Filter | Meaning |\n|------------|---------|\n| `pattern:5,3,1\\|pattern:4,4,1` | NOT (531 OR 441) |\n| `minOccurrence:5:2\\|minOccurrence:6:2` | NOT (2+ fives OR 2+ sixes) |\n\n## Logical Combinations (Overview)\n\n### AND Logic (Default)\nAll top-level filters are combined with AND:\n- minOccurrence: `5:1` + maxOccurrence: `5:2` \n- → Exactly 1 or 2 fives\n\n### OR Logic (with Pipe)\nWithin a filter using `|`:\n- minOccurrence: `5:2|6:2`\n- → At least 2 fives OR at least 2 sixes\n\n## Complex Examples\n\n### \"Find 3-ball patterns without shower\"\n- period: 3\n- numberOfObjects: 3\n- notFilter: `pattern:5,1,1|pattern:1,5,1|pattern:1,1,5`\n\n### \"Excited state, but not specific ones\"\n- state: `1,0,1,1,0|1,1,0,1,0` (OR for multiple excited states)\n- notFilter: `state:1,0,1,1,0` (excludes one)\n\n### \"No boring patterns\"\n- minOccurrence: `3:1,5:1` (at least one 3 AND one 5)\n- notFilter: `exactOccurrence:3:3` (not only 333)"
+  },
+  {
+    "uri": "resource://mcp/get_special_filters",
+    "name": "get_special_filters",
+    "description": "Special filters and advanced options",
+    "text": "# Special Filters and Advanced Options\n\n## useDefaultFilter\n\nActivates the \"RightAmountOfBalls\" filter (default: true).\n\n| Value | Effect |\n|-------|--------|\n| true | Only valid siteswaps with correct ball count |\n| false | Invalid combinations also possible |\n\n**Recommendation**: Always keep true, except for special analyses.\n\n## useNoFilter\n\nDeactivates all automatic filters.\n\n| Value | Effect |\n|-------|--------|\n| true | Accepts all combinations |\n| false | Normal filtering (default) |\n\n**Warning**: Produces many invalid results!\n\n## Efficient Filtering\n\n### Filter Evaluation Order\n1. Occurrence filters (fast)\n2. State filters (medium)\n3. Pattern filters (slow)\n4. Flexible pattern (slow)\n\n### Performance Tips\n- Set strict occurrence filters early → faster search\n- Limit maxHeight → exponentially fewer possibilities\n- Keep period short → fewer combinations\n\n### Example: Efficient Search\nSearch for 5-ball patterns with exactly one 9:\n```\nGood:\n- exactOccurrence: 9:1 (limits early)\n- maxHeight: 9 (reduces search space)\n\nBad:\n- Only pattern: -1,-1,-1,-1,9 (must search all)\n```\n\n## Timeout and Limits\n\n| Parameter | Recommended Value | Description |\n|-----------|-------------------|-------------|\n| maxResults | 100-1000 | More = longer |\n| timeoutSeconds | 30-60 | Abort for complex searches |\n\n## Debugging\n\nIf you get unexpectedly few results:\n1. Test filters individually\n2. Reduce period/maxHeight\n3. Loosen occurrence filters\n4. Check NOT filters (may exclude too much)"
+  },
+  {
+    "uri": "resource://mcp/get_practical_examples",
+    "name": "get_practical_examples",
+    "description": "Practical example scenarios for the Siteswap Generator",
+    "text": "# Practical Example Scenarios\n\n## Scenario 1: Beginner-Friendly 3-Ball Patterns\n\n**Goal**: Simple patterns without high throws or fast transfers\n\n```\nperiod: 3\nnumberOfObjects: 3\nminHeight: 2\nmaxHeight: 5\nmaxOccurrence: 1:0  (no zips)\n```\n\n**Results**: 423, 441, 522, 333, 342, ...\n\n## Scenario 2: Spectacular 4-Ball Patterns\n\n**Goal**: Patterns with at least one high throw\n\n```\nperiod: 4\nnumberOfObjects: 4\nminHeight: 0\nmaxHeight: 9\nminOccurrence: 7:1  (at least one 7)\n```\n\n**Results**: 7531, 7441, 7333, 7522, ...\n\n## Scenario 3: Symmetric Patterns\n\n**Goal**: Patterns that \"mirror\" (equal number high/low)\n\n```\nperiod: 4\nnumberOfObjects: 4\nexactOccurrence: 5:2  (exactly two 5s)\nexactOccurrence: 3:2  (exactly two 3s)\n```\n\n**Results**: 5353, 5533, 3355, ...\n\n## Scenario 4: 2-Person Passing (6 Clubs)\n\n**Goal**: Beginner-friendly passing with few passes\n\n```\nperiod: 4\nnumberOfObjects: 6\nnumberOfJugglers: 2\nminHeight: 2\nmaxHeight: 8\nnumberOfPasses: 1  (only 1 pass per period)\n```\n\n**Results**: 7662, 7444, 9642, ...\n\n## Scenario 5: Jim's Shower (7 Clubs)\n\n**Goal**: All variations of the 7-club shower for 2 people\n\n```\nperiod: 4\nnumberOfObjects: 7\nnumberOfJugglers: 2\nminHeight: 2\nmaxHeight: 10\nnumberOfPasses: 4  (all throws are passes)\n```\n\n**Results**: 7777, 9577, 9559, 7979, ...\n\n## Scenario 6: Ground State Transitions\n\n**Goal**: Patterns that can be easily started/stopped\n\n```\nperiod: 3\nnumberOfObjects: 3\nminHeight: 0\nmaxHeight: 7\nstate: 1,1,1,0,0,0,0  (ground state for 3 balls)\n```\n\n**Results**: All ground state patterns\n\n## Scenario 7: No 441 or 531\n\n**Goal**: Discover new patterns (no classics)\n\n```\nperiod: 3\nnumberOfObjects: 3\nminHeight: 0\nmaxHeight: 7\nnotFilter: pattern:4,4,1|pattern:5,3,1\n```\n\n**Results**: 522, 603, 612, 711, 630, ...\n\n## Scenario 8: Self-Passes for Juggler A\n\n**Goal**: Passing where juggler A makes specific throws\n\n```\nperiod: 4\nnumberOfObjects: 7\nnumberOfJugglers: 2\njugglerIndex: 0\npersonalizedNumberFilter: 7:2:exact:0  (Juggler A throws exactly two 7s)\n```\n\n## Scenario 9: Excited State Exploration\n\n**Goal**: Find unusual states\n\n```\nperiod: 4\nnumberOfObjects: 3\nminHeight: 0\nmaxHeight: 7\nstate: 1,0,1,1,0,0,0  (excited state with gap)\nnotFilter: state:1,1,1,0,0,0,0  (not ground state)\n```\n\n## Scenario 10: Variation of a Known Pattern\n\n**Goal**: Find patterns similar to 531\n\n```\nperiod: 3\nnumberOfObjects: 3\nminHeight: 0\nmaxHeight: 7\nminOccurrence: 5:1  (at least one 5 like in 531)\nminOccurrence: 1:1  (at least one 1 like in 531)\nnotFilter: pattern:5,3,1  (but not 531 itself)\n```\n\n**Results**: 501, 510, 612 (with 5 and 1, but different 3rd throw)"
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_syntax_overview",
+    "name": "filter_dsl_syntax_overview",
+    "description": "filter:dsl:syntax:overview",
+    "text": "The Filter-DSL is a domain-specific language for filtering siteswaps. It supports:\n- Logical operators: AND, OR, NOT (case-insensitive)\n- Parentheses for grouping: (A OR B) AND C\n- Function calls with arguments: minOcc(5, 2)\n- Keywords without arguments: ground, excited\n- Wildcards in patterns: pattern(5, *, 1)\n- Number lists: occ([5,7,9], 2)\n\nOperator precedence (highest to lowest): NOT > AND > OR"
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_syntax_operators",
+    "name": "filter_dsl_syntax_operators",
+    "description": "filter:dsl:syntax:operators",
+    "text": "Logical Operators:\n\nAND - Both conditions must be true\n    Example: ground AND noZeros\n    \nOR - At least one condition must be true\n    Example: ground OR excited\n    \nNOT - Negates the following condition\n    Example: NOT ground\n\nOperator Precedence:\n1. NOT (highest) - binds tightest\n2. AND\n3. OR (lowest)\n\nExamples:\n- \"A OR B AND C\" is parsed as \"A OR (B AND C)\"\n- \"NOT A AND B\" is parsed as \"(NOT A) AND B\"\n- Use parentheses to override: \"(A OR B) AND C\""
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_syntax_arguments",
+    "name": "filter_dsl_syntax_arguments",
+    "description": "filter:dsl:syntax:arguments",
+    "text": "Argument Types:\n\n1. Numbers - Integer values\n   Example: minOcc(5, 2)\n   \n2. Wildcards (*) - Matches any value in pattern()\n   Example: pattern(5, *, 1) - matches 531, 541, 551, etc.\n   \n3. Pass/Self (p/s) - Matches pass or self in pattern() (requires numberOfJugglers)\n   Example: pattern(p, s, p) - Pass, Self, Pass sequence\n   p: matches pass throws (ungerade Zahlen bei Passing)\n   s: matches self throws (gerade Zahlen bei Passing)\n   \n4. Number Lists [n1, n2, ...] - Multiple allowed values\n   Example: occ([5,7,9], 2) - throw value can be 5, 7, or 9\n   \nWhitespace is flexible:\n- minOcc(5,2) and minOcc( 5 , 2 ) are equivalent\n- [5,7,9] and [ 5, 7, 9 ] are equivalent"
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_syntax_grammar",
+    "name": "filter_dsl_syntax_grammar",
+    "description": "filter:dsl:syntax:grammar",
+    "text": "Formal Grammar (EBNF-style):\n\nExpression  = Term { \"OR\" Term }\nTerm        = Factor { \"AND\" Factor }\nFactor      = \"NOT\" Factor | Atom | \"(\" Expression \")\"\nAtom        = Identifier [ \"(\" ArgList \")\" ]\nArgList     = Argument { \",\" Argument }\nArgument    = Number | Wildcard | NumberList | Identifier\nNumber      = Digit+\nWildcard    = \"*\"\nNumberList  = \"[\" Number { \",\" Number } \"]\"\nIdentifier  = Letter { Letter | Digit | \"_\" }\n\nKeywords (AND, OR, NOT) are case-insensitive."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_min_occ",
+    "name": "filter_dsl_function_min_occ",
+    "description": "filter:dsl:function:minOcc",
+    "text": "minOcc(throw, count)\n\nFilters siteswaps where a specific throw value appears at least 'count' times.\n\nParameters:\n- throw: The siteswap throw value (integer)\n- count: Minimum number of occurrences (integer)\n\nExamples:\n- minOcc(5, 2) - must contain at least two 5s\n- minOcc(7, 1) - must contain at least one 7\n\nUse case: Find patterns with multiple high throws."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_max_occ",
+    "name": "filter_dsl_function_max_occ",
+    "description": "filter:dsl:function:maxOcc",
+    "text": "maxOcc(throw, count)\n\nFilters siteswaps where a specific throw value appears at most 'count' times.\n\nParameters:\n- throw: The siteswap throw value (integer)\n- count: Maximum number of occurrences (integer)\n\nExamples:\n- maxOcc(2, 1) - at most one 2 (hold)\n- maxOcc(0, 0) - no zeros allowed (same as noZeros)\n\nUse case: Limit certain throw types."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_exact_occ",
+    "name": "filter_dsl_function_exact_occ",
+    "description": "filter:dsl:function:exactOcc",
+    "text": "exactOcc(throw, count)\n\nFilters siteswaps where a specific throw value appears exactly 'count' times.\n\nParameters:\n- throw: The siteswap throw value (integer)\n- count: Exact number of occurrences (integer)\n\nExamples:\n- exactOcc(5, 2) - exactly two 5s\n- exactOcc(1, 1) - exactly one 1 (zip)\n\nUse case: Precise control over pattern composition."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_occ",
+    "name": "filter_dsl_function_occ",
+    "description": "filter:dsl:function:occ",
+    "text": "occ(throw, min, max)\n\nFilters siteswaps where a throw value appears between 'min' and 'max' times.\n\nParameters:\n- throw: The siteswap throw value (integer or number list)\n- min: Minimum occurrences (integer)\n- max: Maximum occurrences (integer)\n\nExamples:\n- occ(5, 1, 3) - between 1 and 3 fives\n- occ([5,7], 2, 4) - between 2 and 4 total 5s and 7s\n\nUse case: Flexible occurrence constraints."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_pattern",
+    "name": "filter_dsl_function_pattern",
+    "description": "filter:dsl:function:pattern",
+    "text": "pattern(values...)\n\nFilters siteswaps that match a specific pattern with wildcards.\n\nParameters:\n- values: Sequence of throw values, wildcards (*), or pass/self indicators (p/s)\n\nWildcards and Indicators:\n- * : matches any throw value\n- p : matches pass (ungerade Zahlen bei Passing-Patterns, requires numberOfJugglers)\n- s : matches self (gerade Zahlen bei Passing-Patterns, requires numberOfJugglers)\n\nExamples:\n- pattern(5, 3, 1) - matches exactly \"531\"\n- pattern(5, *, 1) - matches \"531\", \"541\", \"551\", etc.\n- pattern(*, *, 1) - any pattern ending with 1\n- pattern(p, s, p) - pass, self, pass (bei 2 Jongleuren)\n- pattern(5, p, s) - genau 5, dann Pass, dann Self\n\nUse case: Find patterns with specific structure.\nNote: p and s require numberOfJugglers parameter in generate_siteswaps."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_starts_with",
+    "name": "filter_dsl_function_starts_with",
+    "description": "filter:dsl:function:startsWith",
+    "text": "startsWith(values...)\n\nFilters siteswaps that start with specific throw values.\n\nParameters:\n- values: Sequence of throw values at the beginning\n\nExamples:\n- startsWith(5) - starts with a 5\n- startsWith(5, 3) - starts with 53\n- startsWith(7, 4, 4) - starts with 744\n\nUse case: Find patterns starting with high/low throws."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_ends_with",
+    "name": "filter_dsl_function_ends_with",
+    "description": "filter:dsl:function:endsWith",
+    "text": "endsWith(values...)\n\nFilters siteswaps that end with specific throw values.\n\nParameters:\n- values: Sequence of throw values at the end\n\nExamples:\n- endsWith(1) - ends with a 1 (zip)\n- endsWith(4, 1) - ends with 41\n\nUse case: Find patterns with specific endings."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_contains",
+    "name": "filter_dsl_function_contains",
+    "description": "filter:dsl:function:contains",
+    "text": "contains(values...)\n\nFilters siteswaps that contain a specific subsequence.\n\nParameters:\n- values: Sequence of throw values that must appear\n\nExamples:\n- contains(5, 1) - contains \"51\" somewhere\n- contains(4, 4) - contains two consecutive 4s\n\nUse case: Find patterns containing specific throw combinations."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_height",
+    "name": "filter_dsl_function_height",
+    "description": "filter:dsl:function:height",
+    "text": "height(min, max)\n\nFilters siteswaps where all throw values are within a height range.\n\nParameters:\n- min: Minimum throw height (integer)\n- max: Maximum throw height (integer)\n\nExamples:\n- height(3, 7) - all throws between 3 and 7\n- height(1, 5) - no throws higher than 5, none lower than 1\n\nUse case: Limit difficulty by constraining throw heights."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_max_height",
+    "name": "filter_dsl_function_max_height",
+    "description": "filter:dsl:function:maxHeight",
+    "text": "maxHeight(max)\n\nFilters siteswaps where no throw exceeds the maximum height.\n\nParameters:\n- max: Maximum allowed throw height (integer)\n\nExamples:\n- maxHeight(7) - no throws higher than 7\n- maxHeight(5) - no throws higher than 5\n\nUse case: Find patterns suitable for skill level."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_min_height",
+    "name": "filter_dsl_function_min_height",
+    "description": "filter:dsl:function:minHeight",
+    "text": "minHeight(min)\n\nFilters siteswaps where all throws are at least the minimum height.\n\nParameters:\n- min: Minimum throw height (integer)\n\nExamples:\n- minHeight(3) - no throws lower than 3\n- minHeight(5) - all throws are 5 or higher\n\nUse case: Find patterns with consistently high throws."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_ground",
+    "name": "filter_dsl_function_ground",
+    "description": "filter:dsl:function:ground",
+    "text": "ground\n\nFilters for ground-state siteswaps only.\n\nNo parameters.\n\nA ground-state siteswap can be entered directly from the basic pattern \n(cascade for odd numbers, fountain for even) without transition throws.\n\nExamples:\n- ground - only ground-state patterns\n- ground AND minOcc(5, 2) - ground-state with at least two 5s\n\nUse case: Find patterns easy to enter and exit."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_excited",
+    "name": "filter_dsl_function_excited",
+    "description": "filter:dsl:function:excited",
+    "text": "excited\n\nFilters for excited-state siteswaps only.\n\nNo parameters.\n\nAn excited-state siteswap requires special transition throws to enter \nand exit the pattern. The juggling state differs from the basic pattern.\n\nExamples:\n- excited - only excited-state patterns\n- excited AND noZeros - excited-state patterns without zeros\n\nUse case: Find more challenging patterns requiring transitions."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_state",
+    "name": "filter_dsl_function_state",
+    "description": "filter:dsl:function:state",
+    "text": "state(values...)\n\nFilters siteswaps with a specific starting state.\n\nParameters:\n- values: The state representation (binary or landing schedule)\n\nExamples:\n- state(1, 1, 1) - 3-ball ground state\n- state(1, 1, 0, 1) - specific 3-ball excited state\n\nUse case: Find patterns in a specific juggling state."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_no_zeros",
+    "name": "filter_dsl_function_no_zeros",
+    "description": "filter:dsl:function:noZeros",
+    "text": "noZeros\n\nFilters siteswaps that contain no zero throws.\n\nNo parameters.\n\nA zero throw means an empty hand pause. Patterns without zeros \nhave continuous throwing from both hands.\n\nExamples:\n- noZeros - no empty hand pauses\n- noZeros AND ground - ground-state without gaps\n\nUse case: Find patterns with consistent rhythm."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_has_zeros",
+    "name": "filter_dsl_function_has_zeros",
+    "description": "filter:dsl:function:hasZeros",
+    "text": "hasZeros\n\nFilters siteswaps that contain at least one zero throw.\n\nNo parameters.\n\nPatterns with zeros have pauses where one hand is empty.\n\nExamples:\n- hasZeros - patterns with gaps\n- hasZeros AND ground - ground-state with pauses\n\nUse case: Find patterns with deliberate pauses."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_passes",
+    "name": "filter_dsl_function_passes",
+    "description": "filter:dsl:function:passes",
+    "text": "passes(count)\n\nFilters passing patterns with exactly 'count' passes per period.\n\nParameters:\n- count: Number of passes (integer)\n\nIn 4-handed siteswap, odd numbers (5, 7, 9...) are passes.\n\nExamples:\n- passes(2) - exactly two passes per period\n- passes(1) - one-count passing pattern\n\nUse case: Find passing patterns with specific pass frequency."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_function_pass_ratio",
+    "name": "filter_dsl_function_pass_ratio",
+    "description": "filter:dsl:function:passRatio",
+    "text": "passRatio(min, max)\n\nFilters passing patterns by the ratio of passes to total throws.\n\nParameters:\n- min: Minimum pass ratio (0.0 to 1.0)\n- max: Maximum pass ratio (0.0 to 1.0)\n\nExamples:\n- passRatio(0.3, 0.5) - 30% to 50% of throws are passes\n- passRatio(0.5, 1.0) - at least half are passes\n\nUse case: Find patterns with balanced self/pass ratio."
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_examples_basic",
+    "name": "filter_dsl_examples_basic",
+    "description": "filter:dsl:examples:basic",
+    "text": "Basic Filter Examples:\n\n1. Simple keywords:\n   - ground           → Ground-state patterns only\n   - noZeros          → No empty hand pauses\n   - prime            → Prime (non-composite) patterns\n\n2. Single function calls:\n   - maxHeight(7)     → No throws higher than 7\n   - minOcc(5, 2)     → At least two 5s\n   - exactOcc(1, 1)   → Exactly one zip\n\n3. Simple combinations:\n   - ground AND noZeros\n   - NOT excited"
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_examples_pattern",
+    "name": "filter_dsl_examples_pattern",
+    "description": "filter:dsl:examples:pattern",
+    "text": "Pattern Matching Examples:\n\n1. Exact pattern match:\n   - pattern(5, 3, 1)       → Only \"531\"\n\n2. Wildcard patterns:\n   - pattern(5, *, 1)       → \"5x1\" where x is any throw\n   - pattern(*, 4, *)       → Any pattern with 4 in middle\n\n3. Pass/Self patterns (requires numberOfJugglers):\n   - pattern(p, s, p)       → Pass, Self, Pass sequence\n   - pattern(5, p, *)       → 5, then Pass, then any\n   - pattern(p, p, s, s)    → Two Passes, then two Selfs\n\n4. Prefix/suffix matching:\n   - startsWith(7)          → Patterns starting with 7\n   - endsWith(1)            → Patterns ending with zip\n   - contains(4, 4)         → Has consecutive 4s\n\n5. Combined with filters:\n   - pattern(5, *, 1) AND ground\n   - pattern(p, s, p) AND minOcc(5,1)\n   - startsWith(7) AND maxHeight(9)"
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_examples_occurrence",
+    "name": "filter_dsl_examples_occurrence",
+    "description": "filter:dsl:examples:occurrence",
+    "text": "Occurrence Filter Examples:\n\n1. Minimum occurrences:\n   - minOcc(5, 2)           → At least two 5s\n   - minOcc(7, 1)           → At least one 7\n\n2. Maximum occurrences:\n   - maxOcc(2, 1)           → At most one hold\n   - maxOcc(0, 0)           → No zeros (same as noZeros)\n\n3. Exact occurrences:\n   - exactOcc(4, 2)         → Exactly two 4s\n\n4. Range occurrences:\n   - occ(5, 1, 3)           → Between 1 and 3 fives\n   - occ([5,7], 2, 4)       → 2-4 high throws (5s or 7s)\n\n5. Combined:\n   - minOcc(5, 2) AND maxOcc(7, 1)\n   - exactOcc(5, 2) AND ground"
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_examples_complex",
+    "name": "filter_dsl_examples_complex",
+    "description": "filter:dsl:examples:complex",
+    "text": "Complex Filter Examples:\n\n1. Multiple conditions with AND:\n   - ground AND noZeros AND prime\n   - maxHeight(7) AND minOcc(5, 2) AND ground\n\n2. Alternative conditions with OR:\n   - ground OR excited\n   - minOcc(5, 2) OR minOcc(7, 1)\n\n3. Negation:\n   - NOT ground              → Excited-state only\n   - NOT hasZeros            → Same as noZeros\n   - NOT (hasZeros OR ground)\n\n4. Mixed operators with parentheses:\n   - (ground OR excited) AND noZeros\n   - (minOcc(5, 2) OR minOcc(7, 1)) AND maxHeight(9)\n   - ground AND (pattern(5, *, 1) OR pattern(*, 3, 1))\n\n5. Deeply nested expressions:\n   - ((ground AND prime) OR excited) AND noZeros\n   - NOT ((minOcc(5, 3) AND ground) OR hasZeros)"
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_examples_passing",
+    "name": "filter_dsl_examples_passing",
+    "description": "filter:dsl:examples:passing",
+    "text": "Passing Pattern Filter Examples:\n\n1. Basic passing filters:\n   - passes(2)              → Two passes per period\n\n2. Pass ratio:\n   - passRatio(0.3, 0.5)    → 30-50% passes\n\n3. Combined passing filters:\n   - passes(1) AND maxHeight(9)\n   - passRatio(0.4, 0.6) AND noZeros\n   - passes(2) AND ground"
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_examples_use_cases",
+    "name": "filter_dsl_examples_use_cases",
+    "description": "filter:dsl:examples:use-cases",
+    "text": "Practical Use Case Examples:\n\n1. Beginner-friendly patterns:\n   - ground AND maxHeight(5) AND noZeros\n\n2. Intermediate patterns with specific throws:\n   - minOcc(5, 2) AND maxHeight(7) AND ground\n\n3. Advanced excited-state patterns:\n   - excited AND prime AND minHeight(5)\n\n4. Patterns for specific practice:\n   - pattern(5, *, 1) AND ground     → 5x1 variations\n   - contains(4, 4) AND noZeros      → Double-4 patterns\n\n5. Passing patterns for mixed skill:\n   - passes(1) AND ground AND maxHeight(7)\n\n6. Excluding unwanted patterns:\n   - ground AND NOT hasZeros AND NOT pattern(3)"
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_reference_all_functions",
+    "name": "filter_dsl_reference_all_functions",
+    "description": "filter:dsl:reference:all-functions",
+    "text": "Filter-DSL Function Quick Reference:\n\nOCCURRENCE FILTERS:\n- minOcc(throw, count)     → At least count occurrences\n- maxOcc(throw, count)     → At most count occurrences\n- exactOcc(throw, count)   → Exactly count occurrences\n- occ(throw, min, max)     → Between min and max occurrences\n\nPATTERN FILTERS:\n- pattern(values...)       → Match pattern with wildcards (*)\n- startsWith(values...)    → Pattern starts with values\n- endsWith(values...)      → Pattern ends with values\n- contains(values...)      → Pattern contains subsequence\n\nHEIGHT FILTERS:\n- height(min, max)         → All throws in range\n- maxHeight(max)           → No throw exceeds max\n- minHeight(min)           → All throws at least min\n\nSTATE FILTERS:\n- ground                   → Ground-state only\n- excited                  → Excited-state only\n- state(values...)         → Specific starting state\n\nPROPERTY FILTERS:\n- noZeros                  → No zero throws\n- hasZeros                 → Has zero throws\n\nORBIT & PASS FILTERS:\n- orbits(count)            → Exactly count orbits\n- passes(count)            → Exactly count passes\n- passRatio(min, max)      → Pass ratio in range\n\nOPERATORS:\n- AND                      → Both conditions\n- OR                       → Either condition\n- NOT                      → Negate condition\n- ( )                      → Group expressions"
+  },
+  {
+    "uri": "resource://mcp/filter_dsl_reference_cheat_sheet",
+    "name": "filter_dsl_reference_cheat_sheet",
+    "description": "filter:dsl:reference:cheat-sheet",
+    "text": "Filter-DSL Cheat Sheet:\n\nSYNTAX:\ncondition AND condition    → Both must be true\ncondition OR condition     → At least one true\nNOT condition              → Condition must be false\n(condition)                → Group for precedence\n\nARGUMENTS:\n5                          → Number\n*                          → Wildcard (any value)\n[5,7,9]                    → Number list (any of these)\n\nCOMMON PATTERNS:\nground                     → Easy to enter/exit\nground AND noZeros         → Continuous throwing\nmaxHeight(7)               → Manageable difficulty\nminOcc(5, 2)               → Multiple high throws\npattern(5, *, 1)           → Specific structure\nprime AND ground           → Fundamental patterns\n\nTIPS:\n- Keywords are case-insensitive (AND = and = And)\n- Spaces around operators are required (A AND B, not AandB)\n- Use parentheses to clarify complex expressions\n- Wildcards (*) only work in pattern()"
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_siteswap",
+    "name": "siteswap_definition_siteswap",
+    "description": "siteswap:definition:siteswap",
+    "text": "Siteswap is a numeric notation system for juggling patterns. A siteswap sequence describes the order in which objects are thrown and caught, and only that."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_vanilla_siteswap",
+    "name": "siteswap_definition_vanilla_siteswap",
+    "description": "siteswap:definition:vanilla-siteswap",
+    "text": "Vanilla siteswap describes asynchronous patterns where hands alternate throwing, one object per hand per throw time."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_throw_value",
+    "name": "siteswap_definition_throw_value",
+    "description": "siteswap:definition:throw-value",
+    "text": "A siteswap value n indicates that the object will be thrown again n beats later. n corresponds to the number of beats that pass before the same object is thrown again."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_beat",
+    "name": "siteswap_definition_beat",
+    "description": "siteswap:definition:beat",
+    "text": "A beat is a uniformly spaced time unit at which throws occur. All throws happen at strictly regular beats."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_period",
+    "name": "siteswap_definition_period",
+    "description": "siteswap:definition:period",
+    "text": "The period of a siteswap is the number of beats before the sequence repeats, ignoring which hand throws."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_full_period",
+    "name": "siteswap_definition_full_period",
+    "description": "siteswap:definition:full-period",
+    "text": "The full period is the number of beats before the pattern repeats when hands are considered distinguishable but props are not."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_throw0",
+    "name": "siteswap_definition_throw0",
+    "description": "siteswap:definition:throw-0",
+    "text": "A 0 throw is a pause with an empty hand. The hand that would throw on this beat does nothing because it has nothing to throw."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_throw1",
+    "name": "siteswap_definition_throw1",
+    "description": "siteswap:definition:throw-1",
+    "text": "A 1 throw is a quick pass straight across to the other hand, also called a handoff, feed, zip, or vamp."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_throw2",
+    "name": "siteswap_definition_throw2",
+    "description": "siteswap:definition:throw-2",
+    "text": "A passive 2 throw is a pause with an object held in the hand that would otherwise be thrown on this beat."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_odd_even_crossing",
+    "name": "siteswap_definition_odd_even_crossing",
+    "description": "siteswap:definition:odd-even-crossing",
+    "text": "In vanilla siteswap: Odd numbers represent throws that go to the other hand (crossing). Even numbers represent throws that are caught by the same hand (non-crossing)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_alphanumeric_notation",
+    "name": "siteswap_definition_alphanumeric_notation",
+    "description": "siteswap:definition:alphanumeric-notation",
+    "text": "Values greater than 9 are written as letters: 10=a, 11=b, 12=c, etc. This is not hexadecimal, but serves to avoid ambiguous multi-digit numbers."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_ground_state",
+    "name": "siteswap_definition_ground_state",
+    "description": "siteswap:definition:ground-state",
+    "text": "Ground-state siteswaps can be entered directly from the basic pattern (cascade/fountain) without special transition throws."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_excited_state",
+    "name": "siteswap_definition_excited_state",
+    "description": "siteswap:definition:excited-state",
+    "text": "Excited-state siteswaps require special transition throws to reach them from the basic pattern."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_orbit",
+    "name": "siteswap_definition_orbit",
+    "description": "siteswap:definition:orbit",
+    "text": "An orbit is a closed loop of throws that a single object or group of objects follows. Each object stays within its orbit."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_juggling_state",
+    "name": "siteswap_definition_juggling_state",
+    "description": "siteswap:definition:juggling-state",
+    "text": "A juggling state (landing schedule) describes at which future beats objects will land. Marked with x/1 for landing, -/0 for no landing."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_synchronous_siteswap",
+    "name": "siteswap_definition_synchronous_siteswap",
+    "description": "siteswap:definition:synchronous-siteswap",
+    "text": "Synchronous siteswaps describe patterns where both hands throw simultaneously. Throws are grouped in parentheses: (right, left)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_multiplex",
+    "name": "siteswap_definition_multiplex",
+    "description": "siteswap:definition:multiplex",
+    "text": "A multiplex throw is when multiple objects are thrown simultaneously from one hand. Notated in square brackets: [33] means two objects are thrown simultaneously."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_passing_siteswap",
+    "name": "siteswap_definition_passing_siteswap",
+    "description": "siteswap:definition:passing-siteswap",
+    "text": "Passing siteswap describes patterns with multiple jugglers. Instead of 2 hands in total we have 2 hands per juggler. The normal hand order is Ar Br Cr...Al Bl Cl for juggler A,B,C with hands r and l. A fraction means the throw is passed to a partner."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition4_handed_siteswap",
+    "name": "siteswap_definition4_handed_siteswap",
+    "description": "siteswap:definition:4-handed-siteswap",
+    "text": "4-handed siteswap describes fully asynchronous passing patterns where all four hands throw alternately. Even numbers are selfs, odd numbers are passes."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_local_siteswap",
+    "name": "siteswap_definition_local_siteswap",
+    "description": "siteswap:definition:local-siteswap",
+    "text": "A local siteswap shows only the throws of one person in a passing pattern. The global siteswap shows all throws of both people in order."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_global_siteswap",
+    "name": "siteswap_definition_global_siteswap",
+    "description": "siteswap:definition:global-siteswap",
+    "text": "A global siteswap shows all throws of all jugglers in the order they are made. In 4-handed siteswap, the order is typically: Juggler A right, Juggler B right, Juggler A left, Juggler B left."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_hijacking",
+    "name": "siteswap_definition_hijacking",
+    "description": "siteswap:definition:hijacking",
+    "text": "Hijacking is a passing technique where one passer actively changes the pattern and passively transitions their partner into a compatible pattern. The active passer gains one club locally (+1)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_lowjacking",
+    "name": "siteswap_definition_lowjacking",
+    "description": "siteswap:definition:lowjacking",
+    "text": "Lowjacking is a passing technique where one passer actively changes the pattern and passively transitions their partner into a compatible pattern. The active passer loses one club locally (-1)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_space_time_diagram",
+    "name": "siteswap_definition_space_time_diagram",
+    "description": "siteswap:definition:space-time-diagram",
+    "text": "A space-time diagram (ladder diagram) shows the flight paths of objects over time. The horizontal axis is time, the vertical axis is space between the hands."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_prime_siteswap",
+    "name": "siteswap_definition_prime_siteswap",
+    "description": "siteswap:definition:prime-siteswap",
+    "text": "A prime siteswap is a siteswap whose path in the state diagram does not traverse any state more than once. Siteswaps that are not prime are called composite."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_composite_siteswap",
+    "name": "siteswap_definition_composite_siteswap",
+    "description": "siteswap:definition:composite-siteswap",
+    "text": "A composite siteswap can be split into shorter valid patterns with the same number of props. Example: 44404413 can be split into 4440, 441, and 3."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_transition_throw",
+    "name": "siteswap_definition_transition_throw",
+    "description": "siteswap:definition:transition-throw",
+    "text": "A transition throw is a throw that is not part of the pattern being transitioned to or from. It is used to switch between patterns."
+  },
+  {
+    "uri": "resource://mcp/siteswap_definition_programming",
+    "name": "siteswap_definition_programming",
+    "description": "siteswap:definition:programming",
+    "text": "Programming is a collective term for hijacking and lowjacking. A passer 'programs' their partner by actively changing the pattern."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_averaging_theorem",
+    "name": "siteswap_rule_averaging_theorem",
+    "description": "siteswap:rule:averaging-theorem",
+    "text": "The number of objects in a siteswap pattern is the average of the numbers in the sequence. Formula: Number of objects = (Sum of all values) / (Number of values). The average must be an integer."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_validity_condition",
+    "name": "siteswap_rule_validity_condition",
+    "description": "siteswap:rule:validity-condition",
+    "text": "A vanilla siteswap is valid if no two throws land at the same time. Equivalent: At each beat, exactly one object is caught (except for 0 throws, where none is caught)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_modular_validity",
+    "name": "siteswap_rule_modular_validity",
+    "description": "siteswap:rule:modular-validity",
+    "text": "A vanilla siteswap sequence a₀a₁...aₙ₋₁ with period n is valid if the set S = {(aᵢ + i) mod n | 0 ≤ i < n} has exactly n elements (no duplicates)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_orbit_ball_count",
+    "name": "siteswap_rule_orbit_ball_count",
+    "description": "siteswap:rule:orbit-ball-count",
+    "text": "The number of objects in an orbit is the sum of the values in that orbit divided by the period of the entire pattern."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_state_transition",
+    "name": "siteswap_rule_state_transition",
+    "description": "siteswap:rule:state-transition",
+    "text": "From a state: Remove the leftmost x (next landing), shift everything one position left, add a - on the right. If an object was caught, a 0 cannot be thrown. Place an x at position n-1 for an n throw, if there is a - there."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_sync_even_numbers",
+    "name": "siteswap_rule_sync_even_numbers",
+    "description": "siteswap:rule:sync-even-numbers",
+    "text": "Synchronous siteswaps contain only even numbers. Odd numbers are not allowed in synchronous patterns."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_sync_crossing_x",
+    "name": "siteswap_rule_sync_crossing_x",
+    "description": "siteswap:rule:sync-crossing-x",
+    "text": "In synchronous siteswaps: An 'x' after an even number means the throw goes to the other hand. An 'x' after an odd number (only in transitions) means the throw goes to the same hand."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_sync_empty_beat",
+    "name": "siteswap_rule_sync_empty_beat",
+    "description": "siteswap:rule:sync-empty-beat",
+    "text": "In synchronous patterns, two beats are counted for each pair of synchronous throws, even though both throws occur simultaneously. There is an 'empty beat' after each synchronous pair."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_sync_asterisk",
+    "name": "siteswap_rule_sync_asterisk",
+    "description": "siteswap:rule:sync-asterisk",
+    "text": "An asterisk (*) at the end of a synchronous sequence means the roles of the hands reverse on each repetition. (4,2x)* is short for (4,2x)(2x,4)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_sync_exclamation",
+    "name": "siteswap_rule_sync_exclamation",
+    "description": "siteswap:rule:sync-exclamation",
+    "text": "An exclamation mark (!) after a synchronous pair means there is no empty beat after it. Used in transitions between sync and async patterns."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_multiplex_averaging",
+    "name": "siteswap_rule_multiplex_averaging",
+    "description": "siteswap:rule:multiplex-averaging",
+    "text": "For multiplex siteswaps: Add all numbers inside brackets and outside, divide by the number of throw times (not the number of objects thrown)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_multiplex_zero_ignore",
+    "name": "siteswap_rule_multiplex_zero_ignore",
+    "description": "siteswap:rule:multiplex-zero-ignore",
+    "text": "A 0 in multiplex brackets can be ignored. [30] can be simplified to 3."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_multiplex2_hold",
+    "name": "siteswap_rule_multiplex2_hold",
+    "description": "siteswap:rule:multiplex-2-hold",
+    "text": "If multiplex brackets contain a 2, it means one object stays in the hand instead of being thrown. It may not be an actual multiplex throw."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_multiplex1_sliced",
+    "name": "siteswap_rule_multiplex1_sliced",
+    "description": "siteswap:rule:multiplex-1-sliced",
+    "text": "If multiplex brackets contain a 1, it is a sliced throw."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule4_handed_even_self",
+    "name": "siteswap_rule4_handed_even_self",
+    "description": "siteswap:rule:4-handed-even-self",
+    "text": "In 4-handed siteswap: Even numbers are always self throws (not passed), the type of throw that would be notated as half that number in a solo siteswap. Odd numbers are passes."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule4_handed_diagonal_straight",
+    "name": "siteswap_rule4_handed_diagonal_straight",
+    "description": "siteswap:rule:4-handed-diagonal-straight",
+    "text": "In 4-handed siteswap: If the global throwing order is Juggler #1 right, #2 right, #1 left, #2 left, then Juggler #1 passes diagonally on 1s, 5s, etc. and straight on 3s, 7s, etc. Juggler #2 does the opposite."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_passing_p_notation",
+    "name": "siteswap_rule_passing_p_notation",
+    "description": "siteswap:rule:passing-p-notation",
+    "text": "A 'p' after a number in passing siteswap means the throw is passed to the partner. Without 'p' it is a self throw."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_passing_multiple_jugglers",
+    "name": "siteswap_rule_passing_multiple_jugglers",
+    "description": "siteswap:rule:passing-multiple-jugglers",
+    "text": "With more than two jugglers, a number after the 'p' can specify which juggler to pass to. Juggler #1 is the leftmost in |, #2 is next, etc."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_passing_fraction",
+    "name": "siteswap_rule_passing_fraction",
+    "description": "siteswap:rule:passing-fraction",
+    "text": "Fractions in passing siteswap mean the juggler after | throws half a beat later, and all fractions are passes. Example: <4.5 3 3|3 4 3.5>."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_height_formula",
+    "name": "siteswap_rule_height_formula",
+    "description": "siteswap:rule:height-formula",
+    "text": "The actual height of a throw (from hand height to peak) is h = g × (st - 2dt)² / 8, where g = acceleration due to gravity (9.8 m/s²), s = siteswap number, t = time between throws, d = dwell ratio."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_relative_heights",
+    "name": "siteswap_rule_relative_heights",
+    "description": "siteswap:rule:relative-heights",
+    "text": "To compare relative heights of two siteswap numbers: Subtract 1 from each number, square the results, divide the squares. Example: (9-1)²/(5-1)² = 64/16 = 4, so a 9 is about four times as high as a 5."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_hijacking_period_pass",
+    "name": "siteswap_rule_hijacking_period_pass",
+    "description": "siteswap:rule:hijacking-period-pass",
+    "text": "A 'pass' for hijacking is defined as period + 2. In period-5 patterns, a pass is a 7, in period-3 patterns a 5 (zap)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_hijacking_empty_hand_zip",
+    "name": "siteswap_rule_hijacking_empty_hand_zip",
+    "description": "siteswap:rule:hijacking-empty-hand-zip",
+    "text": "If you have an empty hand because you did not receive a 'pass', zip into the empty hand."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_hijacking_zip_to_pass",
+    "name": "siteswap_rule_hijacking_zip_to_pass",
+    "description": "siteswap:rule:hijacking-zip-to-pass",
+    "text": "If you were going to zip into a hand, but a pass is coming to that hand, throw a 'pass' instead."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_hijacking_period_constant",
+    "name": "siteswap_rule_hijacking_period_constant",
+    "description": "siteswap:rule:hijacking-period-constant",
+    "text": "The period of the pattern before and after a hijacking transition must be the same."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_hijacking_club_change",
+    "name": "siteswap_rule_hijacking_club_change",
+    "description": "siteswap:rule:hijacking-club-change",
+    "text": "A hijacking transition results in one passer gaining one club locally, the other losing one club locally."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_hijacking_transition_throws",
+    "name": "siteswap_rule_hijacking_transition_throws",
+    "description": "siteswap:rule:hijacking-transition-throws",
+    "text": "There can be 0 or 1 active transition throws (a throw that is not part of the pattern being transitioned to or from)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_hijacking_passive_throws",
+    "name": "siteswap_rule_hijacking_passive_throws",
+    "description": "siteswap:rule:hijacking-passive-throws",
+    "text": "All throws on the passive side must belong to a pattern being transitioned to or from."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_hijacking_minimal_change",
+    "name": "siteswap_rule_hijacking_minimal_change",
+    "description": "siteswap:rule:hijacking-minimal-change",
+    "text": "The passive responder must make a causally minimal change to their juggling in response to an active transition."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_hijacking_global_validity",
+    "name": "siteswap_rule_hijacking_global_validity",
+    "description": "siteswap:rule:hijacking-global-validity",
+    "text": "All global patterns with twice the local period must be valid 4-handed siteswaps."
+  },
+  {
+    "uri": "resource://mcp/siteswap_rule_hijacking_passes_required",
+    "name": "siteswap_rule_hijacking_passes_required",
+    "description": "siteswap:rule:hijacking-passes-required",
+    "text": "All patterns must have one or more passes. Not just period+2 passes, but any pass satisfies this condition."
+  },
+  {
+    "uri": "resource://mcp/siteswap_transformation_rotation",
+    "name": "siteswap_transformation_rotation",
+    "description": "siteswap:transformation:rotation",
+    "text": "Move a throw from the beginning of the notation to the end to get another representation of the same pattern. Example: 423 becomes 234."
+  },
+  {
+    "uri": "resource://mcp/siteswap_transformation_repetition",
+    "name": "siteswap_transformation_repetition",
+    "description": "siteswap:transformation:repetition",
+    "text": "Repeat the same sequence of numbers to get another way of writing the same pattern. Example: 3 becomes 33."
+  },
+  {
+    "uri": "resource://mcp/siteswap_transformation_period_addition",
+    "name": "siteswap_transformation_period_addition",
+    "description": "siteswap:transformation:period-addition",
+    "text": "Add the period to a number (or subtract it) to get a pattern with one more (or less) object. Example: 42 becomes 62 or 22 when the first throw is changed."
+  },
+  {
+    "uri": "resource://mcp/siteswap_transformation_uniform_increment",
+    "name": "siteswap_transformation_uniform_increment",
+    "description": "siteswap:transformation:uniform-increment",
+    "text": "Add 1 to each number (or subtract 1) to get a pattern with one more (or less) object. Example: 441 becomes 552 or 330."
+  },
+  {
+    "uri": "resource://mcp/siteswap_transformation_swap_property",
+    "name": "siteswap_transformation_swap_property",
+    "description": "siteswap:transformation:swap-property",
+    "text": "Swap two consecutive numbers, add 1 to the first and subtract 1 from the second. This corresponds to swapping the landing times of those two throws. Example: 522 becomes 531 when the 2s are swapped."
+  },
+  {
+    "uri": "resource://mcp/siteswap_transformation_swap_non_consecutive",
+    "name": "siteswap_transformation_swap_non_consecutive",
+    "description": "siteswap:transformation:swap-non-consecutive",
+    "text": "Swap two non-consecutive numbers, add the distance to the first and subtract the distance from the second. Example: In 5511, the second 5 and second 1 are two beats apart. Swap them (to 5115), add 2 to the first, subtract 2 from the second: becomes 5313."
+  },
+  {
+    "uri": "resource://mcp/siteswap_transformation_time_reversal",
+    "name": "siteswap_transformation_time_reversal",
+    "description": "siteswap:transformation:time-reversal",
+    "text": "Move each number that many positions to the right (with wrap-around), then read the resulting sequence backwards to get the time-reversed version. Example: 603 becomes 360."
+  },
+  {
+    "uri": "resource://mcp/siteswap_transformation_dual",
+    "name": "siteswap_transformation_dual",
+    "description": "siteswap:transformation:dual",
+    "text": "Subtract each number from twice the number of objects, then read the sequence backwards to get the dual. Example: Subtract each number in 504 from 6: becomes 162, read backwards: 261 (normally written as 612)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_transformation_state_replacement",
+    "name": "siteswap_transformation_state_replacement",
+    "description": "siteswap:transformation:state-replacement",
+    "text": "Replace a section of a siteswap with a different sequence of throws that starts and ends in the same state as that section. Example: 531 becomes 73131 (both sequences 5 and 731 end in state 11001, starting from ground state 111)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_transformation_state_combination",
+    "name": "siteswap_transformation_state_combination",
+    "description": "siteswap:transformation:state-combination",
+    "text": "Combine two patterns that visit the same state by switching to the other pattern when you reach that state. Example: 51 visits state 10101 after the 5, 60 visits this state before the 6, combined: 5601."
+  },
+  {
+    "uri": "resource://mcp/siteswap_transformation_sync_swap",
+    "name": "siteswap_transformation_sync_swap",
+    "description": "siteswap:transformation:sync-swap",
+    "text": "Swap a pair of synchronous throws and change each of those throws to a crossing throw if it was non-crossing, or vice versa. Example: (6x,4)(2,4x) becomes (4x,6)(2,4x) or (6x,4)(4,2x)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_transformation_slide_property",
+    "name": "siteswap_transformation_slide_property",
+    "description": "siteswap:transformation:slide-property",
+    "text": "Convert a synchronous sequence (a₀,a₁)(a₂,a₃)... into two vanilla sequences b₀b₁... and c₀c₁..., where bᵢ = aᵢ+1 if i is even and aᵢ crosses, aᵢ-1 if i is odd and aᵢ crosses, otherwise aᵢ. cᵢ = aᵢ+2 if i is even and aᵢ crosses, aᵢ-2 if i is odd and aᵢ crosses, aᵢ+1 if i is even and aᵢ does not cross, aᵢ-1 if i is odd and aᵢ does not cross."
+  },
+  {
+    "uri": "resource://mcp/siteswap_transformation_shower_conversion",
+    "name": "siteswap_transformation_shower_conversion",
+    "description": "siteswap:transformation:shower-conversion",
+    "text": "Turn a vanilla siteswap into a showered version by replacing each number with the notation for a shower with that number of objects. Example: 534 becomes 915171."
+  },
+  {
+    "uri": "resource://mcp/siteswap_transformation_one_handed_conversion",
+    "name": "siteswap_transformation_one_handed_conversion",
+    "description": "siteswap:transformation:one-handed-conversion",
+    "text": "Turn a vanilla siteswap into a one-handed version by replacing each number with the notation for a one-handed pattern with that number of objects. Example: 534 becomes a06080."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_cascade3",
+    "name": "siteswap_example_cascade3",
+    "description": "siteswap:example:cascade-3",
+    "text": "3 is the 3-ball cascade. Every throw is a 3, which goes to the other hand. Sequence: ...333333..."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_shower51",
+    "name": "siteswap_example_shower51",
+    "description": "siteswap:example:shower-51",
+    "text": "51 is the 3-ball shower. One hand throws high 5s, the other hand throws quick 1s (handoffs). Sequence: ...515151..."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_fountain4",
+    "name": "siteswap_example_fountain4",
+    "description": "siteswap:example:fountain-4",
+    "text": "4 is the 4-ball fountain. Every throw is a 4, which returns to the same hand. Sequence: ...444444..."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern441",
+    "name": "siteswap_example_pattern441",
+    "description": "siteswap:example:pattern-441",
+    "text": "441 is a 3-ball pattern. Mostly non-crossing 4s are thrown, every three beats a ball is passed directly to the other hand (1). Average: (4+4+1)/3 = 3."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern531",
+    "name": "siteswap_example_pattern531",
+    "description": "siteswap:example:pattern-531",
+    "text": "531 is a 3-ball pattern. High crossing throw (5), lower crossing throw (3), pass straight to the other hand (1). Average: (5+3+1)/3 = 3."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern423",
+    "name": "siteswap_example_pattern423",
+    "description": "siteswap:example:pattern-423",
+    "text": "423 is a 3-ball pattern. Non-crossing throw (4), pause with ball in hand (2), lower crossing throw (3). Average: (4+2+3)/3 = 3."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern53",
+    "name": "siteswap_example_pattern53",
+    "description": "siteswap:example:pattern-53",
+    "text": "53 is the 4-ball half-shower. One hand throws like a 5-ball cascade, the other like a 3-ball cascade. Average: (5+3)/2 = 4."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern20",
+    "name": "siteswap_example_pattern20",
+    "description": "siteswap:example:pattern-20",
+    "text": "20: One hand holds a ball (2), the other hand is empty (0). Average: (2+0)/2 = 1."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern31",
+    "name": "siteswap_example_pattern31",
+    "description": "siteswap:example:pattern-31",
+    "text": "31 is the 2-ball shower. One hand throws 3s, the other throws 1s. Average: (3+1)/2 = 2."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern330",
+    "name": "siteswap_example_pattern330",
+    "description": "siteswap:example:pattern-330",
+    "text": "330: Mostly 3s are thrown like a 3-ball cascade, but every three beats one hand is empty (0), because only 2 balls are used. Average: (3+3+0)/3 = 2."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern411",
+    "name": "siteswap_example_pattern411",
+    "description": "siteswap:example:pattern-411",
+    "text": "411 is a 3-ball pattern. Throw like a 4-ball fountain, then pass to the other hand, then pass back. Average: (4+1+1)/3 = 2, but actually 3 balls."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern522",
+    "name": "siteswap_example_pattern522",
+    "description": "siteswap:example:pattern-522",
+    "text": "522 is a 3-ball pattern. A ball is only thrown every three beats (5), the other two beats are 2s (ball is held). Actually a slower version of 3."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern633",
+    "name": "siteswap_example_pattern633",
+    "description": "siteswap:example:pattern-633",
+    "text": "633 is a 3-ball pattern. One high non-crossing throw like a 6-ball fountain, then two lower crossing throws like a 3-ball cascade."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern201",
+    "name": "siteswap_example_pattern201",
+    "description": "siteswap:example:pattern-201",
+    "text": "201: One hand holds a ball (2), the other is empty (0), then the ball is passed to the other hand (1). A slower version of 1."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern312",
+    "name": "siteswap_example_pattern312",
+    "description": "siteswap:example:pattern-312",
+    "text": "312 is a 3-ball pattern. Crossing throw (3), pass to the other hand (1), pause with ball in hand (2)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern420",
+    "name": "siteswap_example_pattern420",
+    "description": "siteswap:example:pattern-420",
+    "text": "420 is a 2-ball pattern. Non-crossing throw (4), pause with ball (2), empty hand (0). A slower version of 2 with active 2s."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern642",
+    "name": "siteswap_example_pattern642",
+    "description": "siteswap:example:pattern-642",
+    "text": "642 is a 4-ball pattern. High non-crossing throw (6), lower non-crossing throw (4), pause with ball (2). Average: (6+4+2)/3 = 4."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern4400",
+    "name": "siteswap_example_pattern4400",
+    "description": "siteswap:example:pattern-4400",
+    "text": "4400 is a 2-ball pattern. Two non-crossing throws (4,4), then two empty hands (0,0). Average: (4+4+0+0)/4 = 2."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern5511",
+    "name": "siteswap_example_pattern5511",
+    "description": "siteswap:example:pattern-5511",
+    "text": "5511 is a 4-ball pattern. Each hand makes a high non-crossing throw (5), then each hand passes a ball directly (1). Average: (5+5+1+1)/4 = 3, but actually 4 balls."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern6622",
+    "name": "siteswap_example_pattern6622",
+    "description": "siteswap:example:pattern-6622",
+    "text": "6622 is a 4-ball pattern. Two high non-crossing throws (6,6), alternating with two beats where balls are held (2,2). Average: (6+6+2+2)/4 = 4."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern744",
+    "name": "siteswap_example_pattern744",
+    "description": "siteswap:example:pattern-744",
+    "text": "744 is a 5-ball pattern. Average: (7+4+4)/3 = 5. Ground-state, can be entered directly from the cascade."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern771",
+    "name": "siteswap_example_pattern771",
+    "description": "siteswap:example:pattern-771",
+    "text": "771 is a 5-ball pattern. Average: (7+7+1)/3 = 5. Excited-state, requires transition throws to enter."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern55550",
+    "name": "siteswap_example_pattern55550",
+    "description": "siteswap:example:pattern-55550",
+    "text": "55550 is a 4-ball pattern. Like a 5-ball cascade, except the last ball is missing, so an empty hand (0) instead of a 5. Average: (5+5+5+5+0)/5 = 4."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern55500",
+    "name": "siteswap_example_pattern55500",
+    "description": "siteswap:example:pattern-55500",
+    "text": "55500 is a 3-ball pattern. A 5-ball cascade with two balls missing. Average: (5+5+5+0+0)/5 = 3."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_pattern50505",
+    "name": "siteswap_example_pattern50505",
+    "description": "siteswap:example:pattern-50505",
+    "text": "50505 is a 3-ball pattern. A 5-ball cascade with two balls missing, but not two consecutive ones. Average: (5+0+5+0+5)/5 = 3."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_sync_shower",
+    "name": "siteswap_example_sync_shower",
+    "description": "siteswap:example:sync-shower",
+    "text": "(4x,2x) is the synchronous 3-ball shower. Both hands throw simultaneously: one hand throws high crossing 4s, the other quick crossing 2s."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_sync_box",
+    "name": "siteswap_example_sync_box",
+    "description": "siteswap:example:sync-box",
+    "text": "(4,2x)(2x,4) or (4,2x)* is the 3-ball box pattern. One hand throws high non-crossing 4s, the other quick crossing 2s, then roles switch."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_sync2x2x",
+    "name": "siteswap_example_sync2x2x",
+    "description": "siteswap:example:sync-2x-2x",
+    "text": "(2x,2x) is a synchronous pattern. Every throw is a 2x: two throws are made (simultaneously) before the same ball is thrown again (because of the 2), and the ball goes to the other hand (because of the x)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_sync40",
+    "name": "siteswap_example_sync40",
+    "description": "siteswap:example:sync-4-0",
+    "text": "(4,0) is a synchronous pattern. One hand throws like a 4-ball fountain, the other hand is empty. This is half of a 4-ball pattern."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_sync64",
+    "name": "siteswap_example_sync64",
+    "description": "siteswap:example:sync-6-4",
+    "text": "(6,4) is a synchronous pattern. One side throws like a 6-ball fountain (3 in one hand), the other side like a 4-ball fountain (2 in one hand)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_sync4x2x_star",
+    "name": "siteswap_example_sync4x2x_star",
+    "description": "siteswap:example:sync-4x-2x-star",
+    "text": "(4x,2x)* or (4x,2x)(2x,4) is a synchronous pattern. One hand throws high crossing 4s, the other quick crossing 2s, then roles switch."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_multiplex_duplex",
+    "name": "siteswap_example_multiplex_duplex",
+    "description": "siteswap:example:multiplex-duplex",
+    "text": "[33]33 is a 3-ball cascade with duplex stacks. A pair of balls is always thrown together ([33]), then a single ball (3), then the pair again."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_multiplex4323",
+    "name": "siteswap_example_multiplex4323",
+    "description": "siteswap:example:multiplex-43-23",
+    "text": "[43]23 is a 4-ball multiplex pattern. Average: (4+3+2+3)/4 = 12/4 = 3, but actually 4 balls, since [43] counts as one throw time."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_passing2_count",
+    "name": "siteswap_example_passing2_count",
+    "description": "siteswap:example:passing-2-count",
+    "text": "<3p 3|3p 3> is a 6-prop 2-count passing pattern. All left-hand throws are passes (3p), all right-hand throws are selfs (3)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_passing_social",
+    "name": "siteswap_example_passing_social",
+    "description": "siteswap:example:passing-social",
+    "text": "<4p 3|3 4p> becomes 4p 3 as a social siteswap, since both jugglers juggle the same pattern, only time-shifted."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_hijacking855",
+    "name": "siteswap_example_hijacking855",
+    "description": "siteswap:example:hijacking-855",
+    "text": "855 is a period-3 passing pattern. Transition out of 855: [855][885] active transition goes up 1 club (hijack), [585][582] passive response goes down 1 club."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_hijacking975",
+    "name": "siteswap_example_hijacking975",
+    "description": "siteswap:example:hijacking-975",
+    "text": "975 (Holy Grail) is a period-3 passing pattern. Transition out of 975: [579][879] active transition goes up 1 club (hijack), [957][927] passive response goes down 1 club."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_hijacking_period5",
+    "name": "siteswap_example_hijacking_period5",
+    "description": "siteswap:example:hijacking-period-5",
+    "text": "In period-5 patterns, the hijackable passes are singles: 5+2=7. Classic hijacks by Aidan Burns fall into this category."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_hijacking_period7",
+    "name": "siteswap_example_hijacking_period7",
+    "description": "siteswap:example:hijacking-period-7",
+    "text": "In period-7 patterns, the hijackable passes are: 7+2=9. Example: 9788827 can transition to 9797226 vs 9797888."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_orbit561",
+    "name": "siteswap_example_orbit561",
+    "description": "siteswap:example:orbit-561",
+    "text": "561 has two orbits: (5,1) with 2 balls (sum 6, period 3, 6/3=2) and (6) with 2 balls (sum 6, period 3, 6/3=2)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_orbit72312",
+    "name": "siteswap_example_orbit72312",
+    "description": "siteswap:example:orbit-72312",
+    "text": "72312 has two orbits: (7,3) with 2 balls and (2,1,2) with 1 ball. The (7,3) orbit has 2 balls going in opposite directions."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_orbit5241",
+    "name": "siteswap_example_orbit5241",
+    "description": "siteswap:example:orbit-5241",
+    "text": "5241 has two orbits: (5,2,1) with 2 balls (sum 8, period 4, 8/4=2) and (4) with 1 ball (sum 4, period 4, 4/4=1)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_orbit5551",
+    "name": "siteswap_example_orbit5551",
+    "description": "siteswap:example:orbit-5551",
+    "text": "5551 has only one orbit (5,5,5,1) with 4 balls (sum 16, period 4, 16/4=4). This pattern mixes the balls completely."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_orbit55514",
+    "name": "siteswap_example_orbit55514",
+    "description": "siteswap:example:orbit-55514",
+    "text": "55514 has four orbits, each with 1 ball: (5), (5), (5), (1,4). Each ball stays in its own orbit."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_state_xxx",
+    "name": "siteswap_example_state_xxx",
+    "description": "siteswap:example:state-xxx",
+    "text": "State xxx means: One ball lands now (next beat), one ball lands in one beat, one ball lands in two beats. This is the ground state for 3 balls."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_state_transition3",
+    "name": "siteswap_example_state_transition3",
+    "description": "siteswap:example:state-transition-3",
+    "text": "From state xxx: Throw a 3. Remove leftmost x, shift: xx-, place x at position 2: xxx. The state remains xxx (ground state)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_state_transition4",
+    "name": "siteswap_example_state_transition4",
+    "description": "siteswap:example:state-transition-4",
+    "text": "From state xxx: Throw a 4. Remove leftmost x, shift: xx-, place x at position 3: xx-x. New state: xx-x."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_state_binary",
+    "name": "siteswap_example_state_binary",
+    "description": "siteswap:example:state-binary",
+    "text": "A state can be represented as a binary number: 1 for ball lands, 0 for no landing. Example: xxx-x becomes 11101 (binary) or 29 (decimal)."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_state_multiplex",
+    "name": "siteswap_example_state_multiplex",
+    "description": "siteswap:example:state-multiplex",
+    "text": "In multiplex states, the binary representation can contain numbers greater than 1: 2 means 2 balls land. Example: State 2-1-0 means 2 balls land now, 1 in one beat, 0 in two beats."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_invalid543",
+    "name": "siteswap_example_invalid543",
+    "description": "siteswap:example:invalid-543",
+    "text": "543 is invalid despite integer average (4+3)/2=4. All three throws land at the same time: 5 lands at beat 5, 4 at beat 4, 3 at beat 3, but all are part of the same 3-beat sequence and collide."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_invalid513",
+    "name": "siteswap_example_invalid513",
+    "description": "siteswap:example:invalid-513",
+    "text": "513 is invalid. Calculation: (5+0) mod 3 = 2, (1+1) mod 3 = 2, (3+2) mod 3 = 2. All values are 2, therefore duplicates. The sequence is invalid."
+  },
+  {
+    "uri": "resource://mcp/siteswap_example_valid531",
+    "name": "siteswap_example_valid531",
+    "description": "siteswap:example:valid-531",
+    "text": "531 is valid. Calculation: (5+0) mod 3 = 2, (3+1) mod 3 = 1, (1+2) mod 3 = 0. Values 2, 1, 0 are all unique, therefore valid."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_throw2_zip",
+    "name": "passing4_hsw_throw2_zip",
+    "description": "passing:4hsw:throw:2-zip",
+    "text": "In four-handed siteswap, a 2 is called a 'Zip'. It's a hand-across without rotation, equivalent to 1 in solo siteswap. The club moves directly from one hand to the other of the same juggler."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_throw4_flip",
+    "name": "passing4_hsw_throw4_flip",
+    "description": "passing:4hsw:throw:4-flip",
+    "text": "In four-handed siteswap, a 4 is called a 'Flip'. It means holding or flipping a club in the same hand, equivalent to 2 in solo siteswap. The club stays in the same hand for the next beat."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_throw5_zap",
+    "name": "passing4_hsw_throw5_zap",
+    "description": "passing:4hsw:throw:5-zap",
+    "text": "In four-handed siteswap, a 5 is called a 'Zap'. It's a fast, low pass with a half rotation. Crossing for passer A, straight for passer B. Zaps are quick and require precise timing."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_throw6_self",
+    "name": "passing4_hsw_throw6_self",
+    "description": "passing:4hsw:throw:6-self",
+    "text": "In four-handed siteswap, a 6 is a normal 'Self'. Equivalent to 3 in solo siteswap, it's a crossing throw to your other hand at normal cascade height."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_throw7_single",
+    "name": "passing4_hsw_throw7_single",
+    "description": "passing:4hsw:throw:7-single",
+    "text": "In four-handed siteswap, a 7 is called a 'Single'. It's a lofty pass with a single rotation. Straight for passer A, crossing for passer B. The most common pass in four-handed siteswaps."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_throw8_heff",
+    "name": "passing4_hsw_throw8_heff",
+    "description": "passing:4hsw:throw:8-heff",
+    "text": "In four-handed siteswap, an 8 is called a 'Heff'. It's a double-spin self to the same hand, like in a basic four-club solo fountain. Equivalent to 4 in solo siteswap."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_throw9_double",
+    "name": "passing4_hsw_throw9_double",
+    "description": "passing:4hsw:throw:9-double",
+    "text": "In four-handed siteswap, a 9 is called a 'Double'. It's a double-spin pass. Crossing for passer A, straight for passer B. Higher and slower than a single pass."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_throw_a_trelf",
+    "name": "passing4_hsw_throw_a_trelf",
+    "description": "passing:4hsw:throw:a-trelf",
+    "text": "In four-handed siteswap, an 'a' (10) is called a 'Trelf'. It's a triple-spin self. A high self throw with three rotations, giving extra time for complex sequences."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_throw_b_triple",
+    "name": "passing4_hsw_throw_b_triple",
+    "description": "passing:4hsw:throw:b-triple",
+    "text": "In four-handed siteswap, a 'b' (11) is a triple pass. Very high pass with three rotations. Less common due to difficulty, but used in advanced patterns like 9ab5678."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_notation_reading_sequence",
+    "name": "passing4_hsw_notation_reading_sequence",
+    "description": "passing:4hsw:notation:reading-sequence",
+    "text": "In four-handed siteswap, the number sequence describes alternating actions of TWO passers: first digit = first action of passer A, second digit = first action of passer B, third digit = second action of passer A, and so forth. Both passers do the same sequence but start at different positions."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_notation_two_row_format",
+    "name": "passing4_hsw_notation_two_row_format",
+    "description": "passing:4hsw:notation:two-row-format",
+    "text": "To read a four-handed siteswap, repeat it twice and alternate between two rows. Example for 75864: Passer A does 7-8-4-5-6, Passer B does 5-6-4-7-8. Both do the same sequence (7-5-8-6-4) starting at different points."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_notation_starting_pattern",
+    "name": "passing4_hsw_notation_starting_pattern",
+    "description": "passing:4hsw:notation:starting-pattern",
+    "text": "Starting a four-handed siteswap: Passer A always starts with a right-hand action (first digit). Passer B follows slightly afterward with a right-hand action (second digit). Technically B starts between A's first and second action, but timing can be fudged slightly."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_notation_pattern_shifting",
+    "name": "passing4_hsw_notation_pattern_shifting",
+    "description": "passing:4hsw:notation:pattern-shifting",
+    "text": "A siteswap can start on any beat of the sequence. For example, 786 = 867 = 678 are all the same pattern with different starting points. Shifting doesn't change the pattern, only where you enter it."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_notation_crossing_rules",
+    "name": "passing4_hsw_notation_crossing_rules",
+    "description": "passing:4hsw:notation:crossing-rules",
+    "text": "In four-handed siteswap, one passer throws crossing passes, the other straight. For 5s (zaps) and 9s (doubles): crossing for passer A, straight for passer B. For 7s (singles): straight for passer A, crossing for passer B. This alternation is fundamental to the pattern structure."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_rule_even_odd",
+    "name": "passing4_hsw_rule_even_odd",
+    "description": "passing:4hsw:rule:even-odd",
+    "text": "In four-handed siteswap: Even numbers (2, 4, 6, 8, a) are always SELF throws - they stay with the same juggler. Odd numbers (3, 5, 7, 9, b) are always PASSES - they go to the partner."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_rule_solo_conversion",
+    "name": "passing4_hsw_rule_solo_conversion",
+    "description": "passing:4hsw:rule:solo-conversion",
+    "text": "Four-handed siteswap numbers are double the solo siteswap equivalents: 2→1 (zip), 4→2 (flip/hold), 6→3 (self), 8→4 (heff). This is because each hand throws every second beat rather than alternating."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_rule_asynchronous_rhythm",
+    "name": "passing4_hsw_rule_asynchronous_rhythm",
+    "description": "passing:4hsw:rule:asynchronous-rhythm",
+    "text": "Four-handed siteswaps are fully asynchronous: all four hands throw at different times, creating an interleaved rhythm. Order is typically: A right, B right, A left, B left, then repeating."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_pattern744",
+    "name": "passing4_hsw_pattern744",
+    "description": "passing:4hsw:pattern:744",
+    "text": "744 is a 5-club four-handed siteswap. Pattern: single pass (7), flip (4), flip (4). Both passers do the same sequence. The basic one-count for 5 clubs. Ground state, easy to start. Often used as the simpler half in compatible siteswap pairs."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_pattern726",
+    "name": "passing4_hsw_pattern726",
+    "description": "passing:4hsw:pattern:726",
+    "text": "726 is a 5-club four-handed siteswap. Pattern: single pass (7), zip (2), self (6). Introduces the zip throw while maintaining regular passing rhythm. Ground state."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_pattern786",
+    "name": "passing4_hsw_pattern786",
+    "description": "passing:4hsw:pattern:786",
+    "text": "786 (French Three-Count) is a 7-club four-handed siteswap. Pattern: single pass (7), heff (8), self (6). One of the most popular intermediate patterns. Compatible with 744 for mixed-skill passing."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_pattern966",
+    "name": "passing4_hsw_pattern966",
+    "description": "passing:4hsw:pattern:966",
+    "text": "966 is a 7-club four-handed siteswap. Pattern: double pass (9), self (6), self (6). Features double passes with selfs. Good for learning doubles in a 4-handed context."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_pattern77722",
+    "name": "passing4_hsw_pattern77722",
+    "description": "passing:4hsw:pattern:77722",
+    "text": "77722 is a 5-club four-handed siteswap with period 5. Three single passes followed by two zips. Creates a rhythm of pass-pass-pass-zip-zip that's satisfying once mastered."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_pattern756",
+    "name": "passing4_hsw_pattern756",
+    "description": "passing:4hsw:pattern:756",
+    "text": "756 is a 6-club four-handed siteswap. Pattern: single (7), zap (5), self (6). Introduces zaps - the fast, low passes that require precise timing."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_pattern975_holy_grail",
+    "name": "passing4_hsw_pattern975_holy_grail",
+    "description": "passing:4hsw:pattern:975-holygrail",
+    "text": "975 (Holy Grail) is a 7-club four-handed siteswap. Pattern: double (9), single (7), zap (5). Creates a 'stack' - three different passes landing on the same hand in sequence. One of the most celebrated advanced patterns."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_pattern95678",
+    "name": "passing4_hsw_pattern95678",
+    "description": "passing:4hsw:pattern:95678",
+    "text": "95678 is the best known sequence pattern. This 7-club pattern produces a large stack: zap (5), self (6), single (7), heff (8), double (9) - a sequence of passes all to the same hand. Permutations: 97586 (counting up), 96857 (counting down)."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_pattern56784_suicide_bunny",
+    "name": "passing4_hsw_pattern56784_suicide_bunny",
+    "description": "passing:4hsw:pattern:56784-suicide-bunny",
+    "text": "56784 (Suicide Bunny) is a 6-club sequence pattern from 4 to 8. Challenging for remembering the many different throws rather than physical difficulty. Permutations: 75864 and 57468."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_pattern789a6",
+    "name": "passing4_hsw_pattern789a6",
+    "description": "passing:4hsw:pattern:789a6",
+    "text": "789a6 is an 8-club pattern from 6 to a (trelf). Combines a stack with the common solo siteswap 345. Features heffs and trelfs with passes. Permutations: 97a86 and a7968."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_pattern9968926_why_not",
+    "name": "passing4_hsw_pattern9968926_why_not",
+    "description": "passing:4hsw:pattern:9968926-why-not",
+    "text": "9968926 (Why Not) is a 7-club pattern that integrates heffs and doubles. A named pattern in the four-handed siteswap repertoire."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_pattern9969788_poem",
+    "name": "passing4_hsw_pattern9969788_poem",
+    "description": "passing:4hsw:pattern:9969788-poem",
+    "text": "9969788 (Poem) is a challenging 8-club pattern. One of the harder named patterns requiring solid control of all throw types."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_compatible_definition",
+    "name": "passing4_hsw_compatible_definition",
+    "description": "passing:4hsw:compatible:definition",
+    "text": "Compatible siteswaps are different four-handed patterns that can be combined, with each passer doing a different pattern. Two patterns are compatible if they have: 1) Same length (period), 2) Same sequence of pass/non-pass catches. This allows mixed-skill passing."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_compatible744786",
+    "name": "passing4_hsw_compatible744786",
+    "description": "passing:4hsw:compatible:744-786",
+    "text": "744 + 786: Classic compatible pair. 744 (5 clubs, easier) with 786 'French Three-Count' (7 clubs, harder). Total: 6 clubs between both passers. Perfect for teaching or mixed-skill sessions."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_compatible_benefits",
+    "name": "passing4_hsw_compatible_benefits",
+    "description": "passing:4hsw:compatible:benefits",
+    "text": "Benefits of compatible siteswaps: 1) Mixed skill levels can pass together, 2) Learning tool - practice hard pattern while helper does easy version, 3) Teaching aid, 4) Creates variety from existing patterns."
+  },
+  {
+    "uri": "resource://mcp/passing4_hsw_compatible_finding",
+    "name": "passing4_hsw_compatible_finding",
+    "description": "passing:4hsw:compatible:finding",
+    "text": "To find compatible patterns: 1) List patterns with same period, 2) Analyze pass positions (odd numbers), 3) Match patterns where passes occur at same positions, 4) Verify club counts work. For period-3: 744, 786, 966, 948, 969, 996 are all potentially compatible."
+  },
+  {
+    "uri": "resource://mcp/passing_modern_definition",
+    "name": "passing_modern_definition",
+    "description": "passing:modern:definition",
+    "text": "Modern club passing is: ambidextrous, combining passes at different heights (zaps, singles, doubles) with zips, flips, heffs, and triple selfs. It emphasizes control, embraces manipulator and walking patterns with 3+ people, and is for the passer's challenge rather than audience entertainment."
+  },
+  {
+    "uri": "resource://mcp/passing_modern_ambidextrous",
+    "name": "passing_modern_ambidextrous",
+    "description": "passing:modern:ambidextrous",
+    "text": "Modern passing is ambidextrous: every pattern is performed equally with both hands. This is a core principle that distinguishes modern passing from traditional patterns where one hand dominates."
+  },
+  {
+    "uri": "resource://mcp/passing_modern_source",
+    "name": "passing_modern_source",
+    "description": "passing:modern:source",
+    "text": "Source for four-handed siteswap patterns and modern passing concepts: Christian Kästner's 'Modern Club Passing' book at https://ckaestne.github.io/modernpassing/"
+  },
+  {
+    "uri": "resource://mcp/get_basics",
+    "name": "get_basics",
+    "description": "Basic concepts of siteswap notation - what it describes and how it works",
+    "text": "# Siteswap Basics\n\nThe idea behind siteswap is to keep track of the order that balls are thrown and caught, \nand ONLY that. Since no matter how you juggle, you're catching and throwing in SOME order, \nthere will always be some siteswap describing it.\n\n## What Siteswap Describes\n- The order of throws and catches\n- How long each ball is in the air (relative to other throws)\n- The rhythm of the pattern\n\n## What Siteswap Does NOT Describe\n- WHERE balls are thrown from and to (like in Mills' Mess)\n- The visual appearance of the pattern\n- Specific throwing techniques\n\n## Key Principle\nWhile each ball is in its arc, a certain number of other throws occur. \nIn a 3-ball cascade, while each ball is in its arc, exactly TWO other throws occur.\nThis is why the cascade is notated as \"3\" - each throw allows for 2 intervening throws \nbefore that hand needs to catch again."
+  },
+  {
+    "uri": "resource://mcp/get_notation",
+    "name": "get_notation",
+    "description": "How to read and write vanilla siteswap notation",
+    "text": "# Siteswap Notation (Vanilla)\n\n## Numbers and Their Meaning\nEach number represents how many \"beats\" until that hand needs to be free again.\n\n- 0: Empty hand (no throw)\n- 1: Quick pass to the other hand (zip)\n- 2: Hold the ball (or very small throw that returns to same hand)\n- 3: Standard cascade throw (crosses to other hand)\n- 4: Fountain throw (returns to same hand, like in 4-ball fountain)\n- 5: High crossing throw\n- 6: High same-hand throw\n- 7, 8, 9...: Even higher throws\n- a, b, c...: For values 10, 11, 12... (hex notation)\n\n## Odd vs Even Numbers\n- ODD numbers (1, 3, 5, 7...): Ball crosses to the OTHER hand\n- EVEN numbers (2, 4, 6, 8...): Ball returns to the SAME hand\n\n## The Averaging Rule\nThe average of all numbers in a valid siteswap equals the number of balls.\n\nExamples:\n- 3 → average is 3 → 3 balls (cascade)\n- 441 → (4+4+1)/3 = 3 → 3 balls\n- 531 → (5+3+1)/3 = 3 → 3 balls\n- 534 → (5+3+4)/3 = 4 → 4 balls\n- 744 → (7+4+4)/3 = 5 → 5 balls"
+  },
+  {
+    "uri": "resource://mcp/get_states",
+    "name": "get_states",
+    "description": "Understanding ground state vs excited state patterns",
+    "text": "# Juggling States\n\n## What is a State?\nA \"juggling state\" or \"landing schedule\" describes which beats will have balls landing.\nIt's represented as a series of x's and -'s:\n- x = a ball will land on this beat\n- - = no ball landing on this beat\n\nExample: For 3 balls, the ground state is \"xx-\" meaning:\n- A ball lands on beat 0 (must throw)\n- A ball lands on beat 1 (must throw)\n- No ball lands on beat 2 (hand is free)\n\n## Ground State vs Excited State\n\n### Ground State\nThe \"basic\" state for a given number of balls. For n balls, it's n consecutive x's.\n- 3 balls: xx-\n- 4 balls: xx--\n- 5 balls: xxx--\n\nGround state patterns can be entered and exited easily. You can start and stop \njuggling them naturally.\n\n### Excited State\nAny state that is NOT the ground state. These patterns require a \"setup\" to enter\nand a \"transition\" to exit cleanly.\n\nExample: The pattern \"441\" keeps you in ground state (xx-), but \"531\" is also \nground state. However, \"51\" (3-ball shower) cycles through excited states.\n\n## Finding Transitions\nTo get from one pattern to another, you need to find a transition sequence.\nThe state diagram shows all possible transitions between states for a given \nnumber of balls."
+  },
+  {
+    "uri": "resource://mcp/get_examples",
+    "name": "get_examples",
+    "description": "Common siteswap patterns with explanations",
+    "text": "# Common Siteswap Examples\n\n## 3-Ball Patterns\n- 3: Basic cascade\n- 333: Same as \"3\" (just repeated)\n- 423: One high throw (4), one low crossing throw (2 is hold), cascade throw\n- 441: Two fountain throws followed by a zip\n- 531: High-low-zip combination\n- 51: 3-ball shower (high throws one way, quick passes back)\n- 50505: 3-ball snake (shower with gaps)\n- 4440: \"3 out of 4 fountain\" - pause in 4-ball pattern\n\n## 4-Ball Patterns\n- 4: Basic fountain\n- 534: Adds a crossing 5 and 3 to fountain\n- 633: Two high same-hand throws with cascade\n- 71: 4-ball shower\n- 7531: Popular 4-ball pattern mixing heights\n\n## 5-Ball Patterns\n- 5: Basic 5-ball cascade\n- 645: Common 5-ball variation\n- 744: High throw with two fountain throws\n- 91: 5-ball shower\n\n## Site Swaps (the original meaning!)\nThe name comes from SWAPPING SITES where balls land:\n\nStarting with: 55 (cascade)\nSwap positions: 55 → 64 (swap landing times)\n\nMore examples:\n- 555 → 753 (swap first and third)\n- 5555 → 8552 (swap first and fourth)\n- 534 → 552 (swap second and third)\n- 534 → 444 (swap first and second)"
+  }
+]
