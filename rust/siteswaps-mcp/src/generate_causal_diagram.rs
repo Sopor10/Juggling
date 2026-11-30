@@ -8,9 +8,9 @@ fn default_hands() -> i32 {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub(super) struct GenerateCausalDiagramArgs {
-    /// Siteswap string (e.g., '531', '441', 'a7242').
+    /// Siteswap string (e.g., '531', '441', 'a7242')
     pub(super) siteswap: String,
-    /// Number of hands (default: 2).
+    /// Number of hands (default: 2)
     #[serde(default = "default_hands", rename = "numberOfHands")]
     pub(super) number_of_hands: i32,
 }

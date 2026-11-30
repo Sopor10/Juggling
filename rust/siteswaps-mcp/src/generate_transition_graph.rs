@@ -4,9 +4,9 @@ use siteswaps_domain::{Siteswap, TransitionCalculator};
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub(super) struct GenerateTransitionGraphArgs {
-    /// Comma-separated list of siteswaps (e.g., '531,441,423').
+    /// Comma-separated list of siteswaps (e.g., '531,441,423')
     pub(super) siteswaps: String,
-    /// Maximum transition length (number of throws in transition paths).
+    /// Maximum transition length (number of throws in transition paths)
     #[serde(rename = "maxLength")]
     pub(super) max_length: i32,
 }

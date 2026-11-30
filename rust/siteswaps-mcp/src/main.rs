@@ -26,39 +26,40 @@ mod generate_transition_graph;
 mod normalize_siteswap;
 mod simulate_throw;
 mod swap_positions;
+mod tool_response;
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 struct GenerateSiteswapsArgs {
-    /// Period of the siteswap.
-    period: usize,
-    /// Number of objects (balls).
+    /// Period of the siteswap
+    period: i32,
+    /// Number of objects (balls)
     #[serde(rename = "numberOfObjects")]
     number_of_objects: i32,
-    /// Minimum throw height.
+    /// Minimum throw height
     #[serde(rename = "minHeight")]
     min_height: i32,
-    /// Maximum throw height.
+    /// Maximum throw height
     #[serde(rename = "maxHeight")]
     max_height: i32,
-    /// Maximum number of results to return.
+    /// Maximum number of results to return
     #[serde(default = "default_max_results", rename = "maxResults")]
-    max_results: usize,
-    /// Timeout in seconds.
+    max_results: i32,
+    /// Timeout in seconds
     #[serde(default = "default_timeout_seconds", rename = "timeoutSeconds")]
-    timeout_seconds: u64,
-    /// Optional siteswap filter in the MCP Filter DSL.
+    timeout_seconds: i32,
+    /// Filter expression using DSL syntax. Examples: 'minOcc(5,2)', 'ground AND noZeros', '(minOcc(7,2) OR exactOcc(9,1)) AND ground', 'pattern(5,*,1)'. Functions: minOcc(throw,count), maxOcc(throw,count), exactOcc(throw,count), pattern(...), contains(...), passes(count), state(...), height(min,max), maxHeight(max), minHeight(min). Keywords (no args): ground, excited, noZeros, hasZeros. Operators: AND, OR, NOT. Use parentheses for grouping. Wildcards (*) in pattern for 'any throw'.
     #[serde(default)]
     filter: Option<String>,
-    /// Number of jugglers (used by the filter DSL).
+    /// Number of jugglers (required for pattern/passes functions)
     #[serde(default, rename = "numberOfJugglers")]
-    number_of_jugglers: Option<usize>,
+    number_of_jugglers: Option<i32>,
 }
 
-fn default_max_results() -> usize {
+fn default_max_results() -> i32 {
     100
 }
 
-fn default_timeout_seconds() -> u64 {
+fn default_timeout_seconds() -> i32 {
     30
 }
 
@@ -84,11 +85,13 @@ fn build_request(args: &GenerateSiteswapsArgs) -> Result<Request, String> {
                 compile(
                     &expression,
                     CompileContext {
-                        period: args.period,
+                        period: usize::try_from(args.period).unwrap_or_default(),
                         balls: args.number_of_objects,
                         min_height: args.min_height,
                         max_height: args.max_height,
-                        number_of_jugglers: args.number_of_jugglers,
+                        number_of_jugglers: args
+                            .number_of_jugglers
+                            .and_then(|value| usize::try_from(value).ok()),
                     },
                 )
                 .map_err(|error| format!("Filter-DSL compile error: {error}"))?,
@@ -98,12 +101,14 @@ fn build_request(args: &GenerateSiteswapsArgs) -> Result<Request, String> {
     };
     Ok(Request {
         config: Config {
-            period: args.period,
+            period: usize::try_from(args.period).unwrap_or_default(),
             balls: args.number_of_objects,
             min: args.min_height,
             max: args.max_height,
-            limit: args.max_results,
-            timeout_ms: args.timeout_seconds.saturating_mul(1_000),
+            limit: usize::try_from(args.max_results).unwrap_or_default(),
+            timeout_ms: u64::try_from(args.timeout_seconds.max(0))
+                .unwrap_or_default()
+                .saturating_mul(1_000),
         },
         filter,
     })
@@ -132,8 +137,33 @@ fn arg<'a>(args: &'a Option<serde_json::Map<String, Value>>, key: &str) -> &'a s
         .unwrap_or("")
 }
 
+fn arg_number(args: &Option<serde_json::Map<String, Value>>, key: &str, default: i64) -> i64 {
+    args.as_ref()
+        .and_then(|values| values.get(key))
+        .and_then(|value| {
+            value
+                .as_i64()
+                .or_else(|| value.as_str().and_then(|text| text.parse().ok()))
+        })
+        .unwrap_or(default)
+}
+
 fn prompt_message(text: String) -> Vec<PromptMessage> {
     vec![PromptMessage::new_text(Role::User, text)]
+}
+
+fn prompt_definition(name: &str, description: &str, args: &[(&str, Option<&str>, bool)]) -> Prompt {
+    let arguments = args
+        .iter()
+        .map(|(name, description, required)| {
+            let argument = PromptArgument::new(*name).with_required(*required);
+            match description {
+                Some(description) => argument.with_description(*description),
+                None => argument,
+            }
+        })
+        .collect();
+    Prompt::new(name, Some(description), Some(arguments))
 }
 
 #[derive(Debug, Serialize, schemars::JsonSchema)]
@@ -156,17 +186,17 @@ struct GetResourceArgs {
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 struct ValidateSiteswapArgs {
-    /// The siteswap string to validate (e.g., '531', '441', 'a7242').
+    /// The siteswap string to validate (e.g., '531', '441', 'a7242')
     siteswap: String,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 struct GetLocalSiteswapArgs {
-    /// Global siteswap string (e.g., '531', 'a7242').
+    /// Global siteswap string (e.g., '531', 'a7242')
     siteswap: String,
-    /// Juggler index (zero based).
+    /// Juggler index (0-based, e.g., 0 for first juggler, 1 for second juggler)
     juggler: i32,
-    /// Number of jugglers in the passing pattern.
+    /// Number of jugglers in the passing pattern
     #[serde(rename = "numberOfJugglers")]
     number_of_jugglers: i32,
 }
@@ -177,9 +207,9 @@ fn default_number_of_jugglers() -> i32 {
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 struct AnalyzeSiteswapArgs {
-    /// The siteswap string to analyze (e.g., '531', '441', 'a7242').
+    /// The siteswap string to analyze (e.g., '531', '441', 'a7242')
     siteswap: String,
-    /// Number of jugglers (defaults to 2).
+    /// Number of jugglers (defaults to 2)
     #[serde(default = "default_number_of_jugglers", rename = "numberOfJugglers")]
     number_of_jugglers: i32,
 }
@@ -233,141 +263,235 @@ fn local_siteswap_info(args: GetLocalSiteswapArgs) -> Result<LocalSiteswapInfo, 
 #[tool_router]
 impl SiteswapsServer {
     #[tool(
-        name = "GenerateTransitionGraph",
+        name = "generate_transition_graph",
         description = "Generates a transition graph for a list of siteswaps showing all possible transitions between them. Returns nodes (siteswaps) and edges (transitions)."
     )]
     async fn generate_transition_graph(
         &self,
         Parameters(args): Parameters<generate_transition_graph::GenerateTransitionGraphArgs>,
-    ) -> Result<Json<generate_transition_graph::TransitionGraphInfo>, McpError> {
-        generate_transition_graph::generate(args.siteswaps, args.max_length)
-            .map(Json)
-            .map_err(|error| McpError::invalid_params(error, None))
+    ) -> Result<
+        Json<tool_response::ToolResponse<generate_transition_graph::TransitionGraphInfo>>,
+        McpError,
+    > {
+        let response = match generate_transition_graph::generate(args.siteswaps, args.max_length) {
+            Ok(data) => tool_response::ToolResponse::success(data),
+            Err(error) => {
+                let parameter = if error.contains("Maximum transition length") {
+                    "maxLength"
+                } else {
+                    "siteswaps"
+                };
+                tool_response::ToolResponse::failure(error, Some(parameter))
+            }
+        };
+        Ok(Json(response))
     }
 
     #[tool(
-        name = "SimulateThrow",
+        name = "simulate_throw",
         description = "Simulates a single throw in a siteswap and returns the resulting state and siteswap. Is also commonly referred to as rotating."
     )]
     async fn simulate_throw(
         &self,
         Parameters(args): Parameters<simulate_throw::SimulateThrowArgs>,
-    ) -> Result<Json<simulate_throw::ThrowSimulationResult>, McpError> {
-        simulate_throw::simulate(args.siteswap)
-            .map(Json)
-            .map_err(|error| McpError::invalid_params(error, None))
+    ) -> Result<Json<tool_response::ToolResponse<simulate_throw::ThrowSimulationResult>>, McpError>
+    {
+        let response = match simulate_throw::simulate(args.siteswap) {
+            Ok(data) => tool_response::ToolResponse::success(data),
+            Err(error) => tool_response::ToolResponse::failure(error, Some("siteswap")),
+        };
+        Ok(Json(response))
     }
 
     #[tool(
-        name = "SwapPositions",
+        name = "swap_positions",
         description = "Swaps two positions in a siteswap and adjusts values accordingly. Returns the modified siteswap."
     )]
     async fn swap_positions(
         &self,
         Parameters(args): Parameters<swap_positions::SwapPositionsArgs>,
-    ) -> Result<Json<String>, McpError> {
-        swap_positions::swap(args.siteswap, args.position1, args.position2)
-            .map(Json)
-            .map_err(|error| McpError::invalid_params(error, None))
+    ) -> Result<Json<tool_response::ToolResponse<String>>, McpError> {
+        let parameter = if args.position1 < 0 {
+            "position1"
+        } else if args.position2 < 0 {
+            "position2"
+        } else if args.position1 as usize >= args.siteswap.len() {
+            "position1"
+        } else if args.position2 as usize >= args.siteswap.len() {
+            "position2"
+        } else {
+            "siteswap"
+        };
+        let response = match swap_positions::swap(args.siteswap, args.position1, args.position2) {
+            Ok(data) => tool_response::ToolResponse::success(data),
+            Err(error) => {
+                let parameter = if error.contains("Position indices") {
+                    parameter
+                } else if error.contains("position1 (") {
+                    "position1"
+                } else if error.contains("position2 (") {
+                    "position2"
+                } else {
+                    "siteswap"
+                };
+                tool_response::ToolResponse::failure(error, Some(parameter))
+            }
+        };
+        Ok(Json(response))
     }
 
     #[tool(
-        name = "GenerateStateGraph",
+        name = "generate_state_graph",
         description = "Generates a state graph for a siteswap showing all state transitions. Returns nodes (states) and edges (transitions with throw values) that represent the complete state diagram."
     )]
     async fn generate_state_graph(
         &self,
         Parameters(args): Parameters<generate_state_graph::GenerateStateGraphArgs>,
-    ) -> Result<Json<generate_state_graph::StateGraphInfo>, McpError> {
-        generate_state_graph::generate(args.siteswap)
-            .map(Json)
-            .map_err(|error| McpError::invalid_params(error, None))
+    ) -> Result<Json<tool_response::ToolResponse<generate_state_graph::StateGraphInfo>>, McpError>
+    {
+        let response = match generate_state_graph::generate(args.siteswap) {
+            Ok(data) => tool_response::ToolResponse::success(data),
+            Err(error) => tool_response::ToolResponse::failure(error, Some("siteswap")),
+        };
+        Ok(Json(response))
     }
 
     #[tool(
-        name = "GenerateCausalDiagram",
+        name = "generate_causal_diagram",
         description = "Generates a causal diagram representation of a siteswap showing ball movements between hands. Returns nodes (throws) and transitions (ball paths)."
     )]
     async fn generate_causal_diagram(
         &self,
         Parameters(args): Parameters<generate_causal_diagram::GenerateCausalDiagramArgs>,
-    ) -> Result<Json<generate_causal_diagram::CausalDiagramInfo>, McpError> {
-        generate_causal_diagram::generate(args.siteswap, args.number_of_hands)
-            .map(Json)
-            .map_err(|error| McpError::invalid_params(error, None))
+    ) -> Result<
+        Json<tool_response::ToolResponse<generate_causal_diagram::CausalDiagramInfo>>,
+        McpError,
+    > {
+        let response = match generate_causal_diagram::generate(args.siteswap, args.number_of_hands)
+        {
+            Ok(data) => tool_response::ToolResponse::success(data),
+            Err(error) => {
+                let parameter = if error.contains("Number of hands") {
+                    "numberOfHands"
+                } else {
+                    "siteswap"
+                };
+                tool_response::ToolResponse::failure(error, Some(parameter))
+            }
+        };
+        Ok(Json(response))
     }
 
     #[tool(
-        name = "NormalizeSiteswap",
+        name = "normalize_siteswap",
         description = "Normalizes a siteswap to its unique representation (canonical form). This ensures that different rotations of the same siteswap are represented identically."
     )]
     async fn normalize_siteswap(
         &self,
         Parameters(args): Parameters<normalize_siteswap::NormalizeSiteswapArgs>,
-    ) -> Result<Json<String>, McpError> {
-        normalize_siteswap::normalize(args.siteswap)
-            .map(Json)
-            .map_err(|error| McpError::invalid_params(error, None))
+    ) -> Result<Json<tool_response::ToolResponse<String>>, McpError> {
+        let response = match normalize_siteswap::normalize(args.siteswap) {
+            Ok(data) => tool_response::ToolResponse::success(data),
+            Err(error) => tool_response::ToolResponse::failure(error, Some("siteswap")),
+        };
+        Ok(Json(response))
     }
 
     #[tool(
-        name = "CalculateTransitions",
+        name = "calculate_transitions",
         description = "Calculates all possible transitions between two siteswaps. Returns a list of transition paths showing how to move from the source siteswap to the target siteswap."
     )]
     async fn calculate_transitions(
         &self,
         Parameters(args): Parameters<calculate_transitions::CalculateTransitionsArgs>,
-    ) -> Result<Json<Vec<calculate_transitions::TransitionInfo>>, McpError> {
-        calculate_transitions::calculate(args)
-            .map(Json)
-            .map_err(|error| McpError::invalid_params(error, None))
+    ) -> Result<
+        Json<tool_response::ToolResponse<Vec<calculate_transitions::TransitionInfo>>>,
+        McpError,
+    > {
+        let response = match calculate_transitions::calculate(args) {
+            Ok(data) => tool_response::ToolResponse::success(data),
+            Err(error) => {
+                let parameter = if error.contains("Source siteswap") {
+                    "fromSiteswap"
+                } else if error.contains("Maximum transition length") {
+                    "maxLength"
+                } else {
+                    "toSiteswap"
+                };
+                tool_response::ToolResponse::failure(error, Some(parameter))
+            }
+        };
+        Ok(Json(response))
     }
 
     #[tool(
-        name = "AnalyzeSiteswap",
+        name = "analyze_siteswap",
         description = "Analyzes a siteswap and returns detailed information including orbits, states, period, number of objects, and other properties."
     )]
     async fn analyze_siteswap(
         &self,
         Parameters(args): Parameters<AnalyzeSiteswapArgs>,
-    ) -> Result<Json<analyze_siteswap::SiteswapAnalysis>, McpError> {
-        analyze_siteswap::analyze(&args.siteswap, args.number_of_jugglers)
-            .map(Json)
-            .map_err(|error| McpError::invalid_params(error, None))
+    ) -> Result<Json<tool_response::ToolResponse<analyze_siteswap::SiteswapAnalysis>>, McpError>
+    {
+        let response = match analyze_siteswap::analyze(&args.siteswap, args.number_of_jugglers) {
+            Ok(data) => tool_response::ToolResponse::success(data),
+            Err(error) => {
+                let parameter = if error.contains("Number of jugglers") {
+                    "numberOfJugglers"
+                } else {
+                    "siteswap"
+                };
+                tool_response::ToolResponse::failure(error, Some(parameter))
+            }
+        };
+        Ok(Json(response))
     }
 
     #[tool(
-        name = "ValidateSiteswap",
+        name = "validate_siteswap",
         description = "Validates whether a siteswap string is valid. Returns true if the siteswap is valid, false otherwise."
     )]
     async fn validate_siteswap(
         &self,
         Parameters(args): Parameters<ValidateSiteswapArgs>,
-    ) -> Result<Json<bool>, McpError> {
-        Ok(Json(validate_siteswap(&args.siteswap)))
+    ) -> Result<Json<tool_response::ToolResponse<bool>>, McpError> {
+        Ok(Json(tool_response::ToolResponse::success(
+            validate_siteswap(&args.siteswap),
+        )))
     }
 
     #[tool(
-        name = "GetLocalSiteswap",
+        name = "get_local_siteswap",
         description = "Converts a global siteswap to local notation for a specific juggler in a passing pattern. Returns the local siteswap notation, global notation, average objects per juggler, and validation information."
     )]
     async fn get_local_siteswap(
         &self,
         Parameters(args): Parameters<GetLocalSiteswapArgs>,
-    ) -> Result<Json<LocalSiteswapInfo>, McpError> {
-        local_siteswap_info(args)
-            .map(Json)
-            .map_err(|error| McpError::invalid_params(error, None))
+    ) -> Result<Json<tool_response::ToolResponse<LocalSiteswapInfo>>, McpError> {
+        let response = match local_siteswap_info(args) {
+            Ok(data) => tool_response::ToolResponse::success(data),
+            Err(error) => {
+                let parameter = if error.contains("Juggler index") {
+                    "juggler"
+                } else if error.contains("Number of jugglers") {
+                    "numberOfJugglers"
+                } else {
+                    "siteswap"
+                };
+                tool_response::ToolResponse::failure(error, Some(parameter))
+            }
+        };
+        Ok(Json(response))
     }
 
     #[tool(
-        name = "ListAllResources",
+        name = "list_all_resources",
         description = "Lists all available MCP resources."
     )]
     async fn list_all_resources(
         &self,
         Parameters(args): Parameters<ListResourcesArgs>,
-    ) -> Result<Json<Vec<ResourceListItem>>, McpError> {
+    ) -> Result<Json<tool_response::ToolResponse<Vec<ResourceListItem>>>, McpError> {
         let query = args.contains.as_deref().filter(|v| !v.trim().is_empty());
         let mut items: Vec<_> = resources()
             .into_iter()
@@ -379,44 +503,46 @@ impl SiteswapsServer {
             })
             .collect();
         items.sort_by(|a, b| a.uri.cmp(&b.uri));
-        Ok(Json(items))
+        Ok(Json(tool_response::ToolResponse::success(items)))
     }
 
     #[tool(
-        name = "GetResource",
+        name = "get_resource",
         description = "Reads the full content of a single MCP resource by its URI."
     )]
     async fn get_resource(
         &self,
         Parameters(args): Parameters<GetResourceArgs>,
-    ) -> Result<Json<String>, McpError> {
-        if args.uri.trim().is_empty() {
-            return Err(McpError::invalid_params("URI cannot be empty", None));
-        }
-        resources()
-            .into_iter()
-            .find(|r| r.uri.eq_ignore_ascii_case(&args.uri))
-            .map(|r| Json(r.text))
-            .ok_or_else(|| {
-                McpError::invalid_params(
-                    format!("Resource with URI '{}' not found.", args.uri),
-                    None,
-                )
-            })
+    ) -> Result<Json<tool_response::ToolResponse<String>>, McpError> {
+        let response = if args.uri.trim().is_empty() {
+            tool_response::ToolResponse::failure("URI cannot be empty.", Some("uri"))
+        } else {
+            resources()
+                .into_iter()
+                .find(|r| r.uri.eq_ignore_ascii_case(&args.uri))
+                .map(|r| tool_response::ToolResponse::success(r.text))
+                .unwrap_or_else(|| {
+                    tool_response::ToolResponse::failure(
+                        format!("Resource with URI '{}' not found.", args.uri),
+                        Some("uri"),
+                    )
+                })
+        };
+        Ok(Json(response))
     }
 
     #[tool(
-        name = "GenerateSiteswaps",
-        description = "Generates siteswaps from period, object count and throw-height bounds. Returns siteswap strings. Optional Filter DSL supports juggler-dependent pattern and pass filters when numberOfJugglers is provided."
+        name = "generate_siteswaps",
+        description = "Generates siteswaps based on the specified parameters. Returns a list of siteswap patterns. Use the 'filter' parameter with DSL syntax for powerful filtering. Examples: 'minOcc(5,2) AND ground', 'pattern(5,*,1) OR pattern(7,*,1)', 'NOT hasZeros AND minOcc(7,1)'. Available functions: minOcc, maxOcc, exactOcc, pattern, contains, startsWith, endsWith, passes, state, height, maxHeight, minHeight. Keywords: ground, excited, noZeros, hasZeros. Operators: AND, OR, NOT (with parentheses for grouping).More details can be found in the resources of this MCP server."
     )]
     async fn generate_siteswaps(
         &self,
         Parameters(args): Parameters<GenerateSiteswapsArgs>,
     ) -> Result<Json<Vec<String>>, McpError> {
-        if args.period == 0 {
+        if args.period <= 0 {
             return Err(McpError::invalid_params("period must be at least 1", None));
         }
-        if args.max_results == 0 {
+        if args.max_results <= 0 {
             return Err(McpError::invalid_params(
                 "maxResults must be at least 1",
                 None,
@@ -446,12 +572,14 @@ impl SiteswapsServer {
 
 #[tool_handler(name = "Siteswaps.Mcp.Server", version = "1.0.0")]
 impl ServerHandler for SiteswapsServer {
+    #[allow(deprecated)] // Preserve the capability advertised by the C# MCP server.
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(
             ServerCapabilities::builder()
                 .enable_tools()
                 .enable_resources()
                 .enable_prompts()
+                .enable_logging()
                 .build(),
         )
         .with_server_info(Implementation::new("Siteswaps.Mcp.Server", "1.0.0"))
@@ -467,7 +595,7 @@ impl ServerHandler for SiteswapsServer {
             .map(|r| {
                 Resource::new(r.uri, r.name)
                     .with_description(r.description)
-                    .with_mime_type("text/plain")
+                    .with_mime_type("application/octet-stream")
             })
             .collect();
         Ok(ListResourcesResult::with_all_items(items))
@@ -487,7 +615,11 @@ impl ServerHandler for SiteswapsServer {
                     None,
                 )
             })?;
-        Ok(ReadResourceResult::new(vec![ResourceContents::text(found.text, found.uri)]).into())
+        Ok(
+            ReadResourceResult::new(vec![ResourceContents::text(found.text, found.uri)
+                .with_mime_type("application/octet-stream")])
+            .into(),
+        )
     }
 
     async fn list_prompts(
@@ -495,28 +627,14 @@ impl ServerHandler for SiteswapsServer {
         _request: Option<rmcp::model::PaginatedRequestParams>,
         _context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<ListPromptsResult, McpError> {
-        let definitions = [
-            ("ExplainSiteswap", "Analyzes and explains a siteswap in detail. Uses the analyze_siteswap tool and relevant resources.", &["siteswap"][..]),
-            ("GenerateSiteswapsForLevel", "Generates siteswaps based on skill level and preferences.", &["numberOfObjects", "level", "preference"][..]),
-            ("FindTransitions", "Finds and explains transitions between two siteswaps.", &["fromSiteswap", "toSiteswap", "maxLength"][..]),
-            ("LearnConcept", "Explains a siteswap concept using the knowledge resources.", &["concept"][..]),
-            ("CreatePracticePlan", "Creates a practice plan for learning a specific siteswap.", &["targetSiteswap", "knownPatterns"][..]),
-            ("CompareSiteswaps", "Compares multiple siteswaps and shows similarities/differences.", &["siteswaps"][..]),
+        let prompts = vec![
+            prompt_definition("explain_siteswap", "Analyzes and explains a siteswap in detail. Uses the analyze_siteswap tool and relevant resources.", &[("siteswap", Some("The siteswap to explain (e.g., '531', '441', '97531')"), true)]),
+            prompt_definition("generate_siteswaps_for_level", "Generates siteswaps based on skill level and preferences.", &[("numberOfObjects", Some("Number of objects (e.g., 3, 4, 5)"), true), ("level", Some("Skill level: 'beginner', 'intermediate', 'advanced'"), true), ("preference", Some("Optional preference"), false)]),
+            prompt_definition("find_transitions", "Finds and explains transitions between two siteswaps.", &[("fromSiteswap", None, true), ("toSiteswap", None, true), ("maxLength", None, false)]),
+            prompt_definition("learn_concept", "Explains a siteswap concept using the knowledge resources.", &[("concept", None, true)]),
+            prompt_definition("create_practice_plan", "Creates a practice plan for learning a specific siteswap.", &[("targetSiteswap", None, true), ("knownPatterns", None, true)]),
+            prompt_definition("compare_siteswaps", "Compares multiple siteswaps and shows similarities/differences.", &[("siteswaps", None, true)]),
         ];
-        let prompts = definitions
-            .into_iter()
-            .map(|(name, desc, args)| {
-                Prompt::new(
-                    name,
-                    Some(desc),
-                    Some(
-                        args.iter()
-                            .map(|a| PromptArgument::new(*a).with_required(*a != "preference"))
-                            .collect(),
-                    ),
-                )
-            })
-            .collect();
         Ok(ListPromptsResult::with_all_items(prompts))
     }
 
@@ -528,11 +646,11 @@ impl ServerHandler for SiteswapsServer {
         let args = request.arguments;
         let a = |key| arg(&args, key);
         let message = match request.name.as_str() {
-            "ExplainSiteswap" => format!(
+            "explain_siteswap" => format!(
                 "Analyze and explain the siteswap \"{}\" in detail.",
                 a("siteswap")
             ),
-            "GenerateSiteswapsForLevel" => {
+            "generate_siteswaps_for_level" => {
                 let level = a("level");
                 let details = match level.to_lowercase().as_str() {
                     "beginner" => "short periods (2-3), low throws, ground state patterns",
@@ -545,28 +663,22 @@ impl ServerHandler for SiteswapsServer {
                     .and_then(|x| x.get("preference"))
                     .and_then(Value::as_str)
                     .map(str::to_owned)
-                    .unwrap_or_else(|| "null".to_owned());
+                    .unwrap_or_default();
                 format!(
                     "Generate suitable siteswaps for {} objects at {} ({}). Preference: {}",
-                    args.as_ref()
-                        .and_then(|x| x.get("numberOfObjects"))
-                        .and_then(Value::as_i64)
-                        .unwrap_or(0),
+                    arg_number(&args, "numberOfObjects", 0),
                     level,
                     details,
                     preference
                 )
             }
-            "FindTransitions" => format!(
+            "find_transitions" => format!(
                 "Find transitions from \"{}\" to \"{}\" with maximum length {}.",
                 a("fromSiteswap"),
                 a("toSiteswap"),
-                args.as_ref()
-                    .and_then(|x| x.get("maxLength"))
-                    .and_then(Value::as_i64)
-                    .unwrap_or(3)
+                arg_number(&args, "maxLength", 3)
             ),
-            "LearnConcept" => {
+            "learn_concept" => {
                 let concept = a("concept");
                 let resource = match concept.to_lowercase().as_str() {
                     "orbit" | "orbits" => "siteswap:definition:orbit",
@@ -581,12 +693,12 @@ impl ServerHandler for SiteswapsServer {
                     "Explain the siteswap concept \"{concept}\". Recommended resource: {resource}."
                 )
             }
-            "CreatePracticePlan" => format!(
+            "create_practice_plan" => format!(
                 "Create a practice plan to learn \"{}\". Known patterns: {}.",
                 a("targetSiteswap"),
                 a("knownPatterns")
             ),
-            "CompareSiteswaps" => format!("Compare the following siteswaps: {}.", a("siteswaps")),
+            "compare_siteswaps" => format!("Compare the following siteswaps: {}.", a("siteswaps")),
             _ => {
                 return Err(McpError::invalid_params(
                     format!("Prompt '{}' not found.", request.name),
@@ -628,12 +740,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .parse()?;
     let service = rmcp::transport::streamable_http_server::StreamableHttpService::new(
         || Ok(SiteswapsServer),
-        rmcp::transport::streamable_http_server::session::local::LocalSessionManager::default()
+        rmcp::transport::streamable_http_server::session::never::NeverSessionManager::default()
             .into(),
         rmcp::transport::streamable_http_server::StreamableHttpServerConfig::default()
+            .with_legacy_session_mode(false)
             .with_json_response(true),
     );
-    let app = Router::new().route_service("/mcp", service);
+    let app = Router::new()
+        .route_service("/", service.clone())
+        .route_service("/mcp", service);
     let listener = TcpListener::bind(bind_address).await?;
     tracing::info!(%bind_address, "siteswaps MCP server listening");
     axum::serve(listener, app)
@@ -698,7 +813,7 @@ mod tests {
             max_results: 100,
             timeout_seconds: 5,
             filter: filter.map(str::to_owned),
-            number_of_jugglers: jugglers,
+            number_of_jugglers: jugglers.map(|value| value as i32),
         }
     }
 

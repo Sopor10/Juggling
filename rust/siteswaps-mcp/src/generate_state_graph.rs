@@ -4,7 +4,7 @@ use siteswaps_domain::Siteswap;
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub(super) struct GenerateStateGraphArgs {
-    /// Siteswap string (e.g., '531', '441', 'a7242').
+    /// Siteswap string (e.g., '531', '441', 'a7242')
     pub(super) siteswap: String,
 }
 

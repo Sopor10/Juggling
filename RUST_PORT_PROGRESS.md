@@ -31,7 +31,7 @@ C# application code.
 | Causal diagrams and editor model | Partial | Core diagrams, standard/passing builders, and full DiagramSet JIF export with prop/limb permutations and unknown-field preservation are ported. Editor/SVG UI remains; malformed HighJack `588825` and exact .NET decimal precision remain parity gaps. |
 | Browser UI and navigation | Partial | Leptos maps all eight paths; initial generator, Details analysis, and Settings flows now work. Wizard parity and Feeding, Siteswap Lab, causal editor, transition graph, and localization remain. |
 | Feeding and passing workflows | Not started | Includes local results and interface compatibility. |
-| MCP server and tool protocol | Partial | rmcp/Axum transport, all 13 known tools, static resources, and six prompts are ported; verify exact resource/prompt parity and HTTP deployment remains. 27 MCP tests pass. |
+| MCP server and tool protocol | Partial | rmcp/Axum matches all 13 tools, 204 resources, six prompts, schemas, and stateless HTTP behavior; additive structuredContent/outputSchema and Docker deployment remain. 27 MCP tests pass. |
 | Persistence, settings, URL state, PWA | Partial | Rust Settings persists preferences under the existing `settings` localStorage key; URL compatibility, install/update, offline behavior, and parity remain. |
 | Test suite and golden-master parity | Partial | 8 C# golden-master generator cases and filter parity pass; domain/MCP/DSL have 53/27/12 Rust tests; mobile E2E covers generator, Details, and Settings. Remaining workflows still need parity suites. |
 | Build, CI, packaging, deployment | Partial | Rust CI now checks formatting/tests for generator, DSL, domain, MCP and WASM app; production Pages and preview deployment still use .NET. |
@@ -85,6 +85,8 @@ C# application code.
   generation, full vanilla/passing JIF mapping and prop permutations, and more
   MCP tools. The invalid C# HighJack fixture `588825` still cannot pass Rust's
   validated Siteswap constructor, and f64 timestamps may differ from decimal.
+  MCP live audit confirms all resource metadata/content and tool/prompt contracts;
+  the Rust server is stateless like .NET, with only additive rmcp response fields.
   Re-ran the C# golden-master adapter: all 8 generator cases and the filter
   parity case pass. The 390px mobile browser test now covers the Rust worker,
   generated Details links, and persisted Settings. Full route parity and

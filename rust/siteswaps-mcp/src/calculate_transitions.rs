@@ -4,16 +4,16 @@ use siteswaps_domain::{Siteswap, TransitionCalculator};
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub(super) struct CalculateTransitionsArgs {
-    /// Source siteswap string (e.g., '531', '441').
+    /// Source siteswap string (e.g., '531', '441')
     #[serde(rename = "fromSiteswap")]
     from_siteswap: String,
-    /// Target siteswap string (e.g., '531', '441').
+    /// Target siteswap string (e.g., '531', '441')
     #[serde(rename = "toSiteswap")]
     to_siteswap: String,
-    /// Maximum transition length (number of throws in the transition path).
+    /// Maximum transition length (number of throws in the transition path)
     #[serde(rename = "maxLength")]
     max_length: i32,
-    /// Maximum throw height (optional, defaults to max of both siteswaps).
+    /// Maximum throw height (optional, defaults to max of both siteswaps)
     #[serde(default, rename = "maxHeight")]
     max_height: Option<i32>,
 }
