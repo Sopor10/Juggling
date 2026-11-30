@@ -31,7 +31,7 @@ C# application code.
 | Causal diagrams and editor model | Partial | Core causal diagram values and standard siteswap diagram building are ported; SVG geometry/rendering and editor interactions remain. |
 | Browser UI and navigation | Partial | New Leptos/Trunk shell has eight route placeholders and PWA groundwork; route behavior remains unported. |
 | Feeding and passing workflows | Not started | Includes local results and interface compatibility. |
-| MCP server and tool protocol | Partial | rmcp/Axum transport, static resources/prompts, resource tools, GenerateSiteswaps+DSL, ValidateSiteswap, GetLocalSiteswap, and AnalyzeSiteswap are ported; additional application tools remain. 12 MCP tests pass. |
+| MCP server and tool protocol | Partial | rmcp/Axum transport, static resources/prompts, resource tools, GenerateSiteswaps+DSL, ValidateSiteswap, GetLocalSiteswap, AnalyzeSiteswap, NormalizeSiteswap, and CalculateTransitions are ported; additional application tools remain. 17 MCP tests pass. |
 | Persistence, settings, URL state, PWA | Not started | Inventory needed across app and browser assets. |
 | Test suite and golden-master parity | Partial | Generator parity exists; rest remains .NET-only. |
 | Build, CI, packaging, deployment | Not started | Replace .NET toolchain and deployment only after Rust app covers current behavior. |
@@ -61,8 +61,9 @@ C# application code.
   (implementation delegated; route behavior remains unported).
 - `rust/siteswaps-mcp`: rmcp/Axum transport, 204 resources, six prompts,
   resource access, GenerateSiteswaps with DSL, ValidateSiteswap, and
-  GetLocalSiteswap, and AnalyzeSiteswap are implemented; CalculateTransitions
-  is the next active tool port and NormalizeSiteswap needs canonicalization.
+  GetLocalSiteswap, AnalyzeSiteswap, NormalizeSiteswap, and
+  CalculateTransitions are implemented; GenerateStateGraph and
+  GenerateCausalDiagram are the next domain-backed MCP tools.
 - `rust/siteswaps-filter-dsl`: standalone recursive-descent parser and typed AST
   plus function registry, validation, and compilation to the Rust generator's
   filter tree, added by the primary agent and used by MCP GenerateSiteswaps.
@@ -76,6 +77,6 @@ C# application code.
   ported core values and state graph primitives; MCP agent added 204 resources,
   six prompts, and generator/filter integration; UI agent scaffolded the eight
   route shell and PWA. Added MCP validation and local-siteswap tools; domain
-  (45 tests), MCP (12 tests), filter DSL (12 tests), and the Leptos WASM check
+  (45 tests), MCP (17 tests), filter DSL (12 tests), and the Leptos WASM check
   pass. Implemented canonical rotation plus core causal diagram/standard
   diagram generation. Functional route parity and review are ongoing.
