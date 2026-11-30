@@ -29,8 +29,8 @@ C# application code.
 | Generator, filters, state graphs | Partial | Rust siteswaps generator, filter contract, DSL compiler, and state graph foundations exist; parity and remaining graph/filter cases remain. |
 | Filter DSL parser and AST | Partial | Rust AST/parser, function registry, semantic validation, and generator filter compilation are implemented and connected to MCP GenerateSiteswaps. |
 | Causal diagrams and editor model | Partial | Core diagrams, standard/passing builders, and full DiagramSet JIF export with prop/limb permutations and unknown-field preservation are ported. Editor/SVG UI remains; malformed HighJack `588825` and exact .NET decimal precision remain parity gaps. |
-| Browser UI and navigation | Partial | Leptos maps all eight paths; initial generator, Details analysis, Settings, and a basic editable Siteswap Lab work. Full Wizard parity, advanced Lab/Feeding flows, causal editor, transition graph, and localization remain. |
-| Feeding and passing workflows | Partial | Siteswap Lab supports basic throw editing; feeding generation and local results/interface compatibility remain. |
+| Browser UI and navigation | Partial | Leptos maps all eight paths; initial generator, Details analysis, Settings, and a basic editable Siteswap Lab work. The 390×844 mobile E2E checks the full current slice. Full Wizard parity, advanced Lab/Feeding flows, causal editor, transition graph, and localization remain. |
+| Feeding and passing workflows | Partial | Siteswap Lab supports basic throw editing, beat addition, and collision/validity feedback with a 44×44 CSS px touch target; feeding generation and local results/interface compatibility remain. |
 | MCP server and tool protocol | Partial | rmcp/Axum matches all 13 tools, 204 resources, six prompts, schemas, and stateless HTTP behavior; additive structuredContent/outputSchema and Docker deployment remain. 27 MCP tests pass. |
 | Persistence, settings, URL state, PWA | Partial | Rust Settings persists preferences under the existing `settings` localStorage key; URL compatibility, install/update, offline behavior, and parity remain. |
 | Test suite and golden-master parity | Partial | 8 C# golden-master generator cases and filter parity pass; domain/MCP/DSL have 53/27/12 Rust tests; mobile E2E covers generator, Details, and Settings. Remaining workflows still need parity suites. |
@@ -89,5 +89,7 @@ C# application code.
   the Rust server is stateless like .NET, with only additive rmcp response fields.
   Re-ran the C# golden-master adapter: all 8 generator cases and the filter
   parity case pass. The 390px mobile browser test now covers the Rust worker,
-  generated Details links, and persisted Settings. Full route parity and
-  deployment cutover remain.
+  generated Details links, persisted Settings, and Lab editing/validity. Local
+  validation on commit `101d7f63` passes: C# generator parity 9/9, domain 53,
+  MCP 27, DSL 12, CSharpier, all Rust format checks, and `git diff --check`.
+  Full route parity and deployment cutover remain; PR validation is running.
