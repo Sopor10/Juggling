@@ -33,7 +33,7 @@ C# application code.
 | Feeding and passing workflows | Not started | Includes local results and interface compatibility. |
 | MCP server and tool protocol | Partial | rmcp/Axum transport, static resources/prompts, resource tools, GenerateSiteswaps+DSL, ValidateSiteswap, GetLocalSiteswap, AnalyzeSiteswap, NormalizeSiteswap, CalculateTransitions, GenerateStateGraph, and GenerateCausalDiagram are ported; additional application tools remain. 21 MCP tests pass. |
 | Persistence, settings, URL state, PWA | Not started | Inventory needed across app and browser assets. |
-| Test suite and golden-master parity | Partial | Generator parity exists; rest remains .NET-only. |
+| Test suite and golden-master parity | Partial | 8 C# golden-master generator cases pass against the Rust CLI; domain and MCP currently have 47/21 Rust tests; remaining workflows still need parity suites. |
 | Build, CI, packaging, deployment | Partial | Rust CI now checks formatting/tests for generator, DSL, domain, MCP and WASM app; production Pages and preview deployment still use .NET. |
 | Performance and correctness reports | Partial | Generator benchmark report exists; broaden per subsystem and end-to-end UI. |
 
@@ -82,4 +82,5 @@ C# application code.
   Leptos WASM check and Trunk release build pass. Added a PR CI job for Rust
   crates. Implemented canonical rotation, core causal diagram/standard diagram
   generation, vanilla JIF mapping, and two more MCP tools. Functional route
-  parity and deployment cutover remain.
+  parity and deployment cutover remain. Re-ran the C# golden-master adapter:
+  all 8 generator parity cases pass.
