@@ -25,13 +25,13 @@ C# application code.
 | Area | Status | Notes |
 | --- | --- | --- |
 | Repository architecture inventory | Complete | 341 C# files, 74 Razor files, 96 test files; 8 routes, MCP surface and deployment mapped. |
-| Siteswap domain model, notation, transitions, orbits | Not started | `Siteswap.Details` and related model code. |
+| Siteswap domain model, notation, transitions, orbits | Partial | Foundational value types are in review; graph/transition/orbit/diagram APIs remain. |
 | Generator, filters, state graphs | Partial | Rust siteswaps generator and filter contract exist; state/transition graph generation remains to audit and port. |
-| Filter DSL parser and AST | Partial | New dependency-free Rust AST/parser is in progress with precedence, whitespace, primitive, and error tests; semantic validation and generator compilation remain. |
+| Filter DSL parser and AST | Partial | Rust AST/parser, function registry, semantic validation, and generator filter compilation are implemented with focused tests; MCP integration remains. |
 | Causal diagrams and editor model | Not started | Includes geometry, editing interactions, and rendering. |
-| Browser UI and navigation | Not started | Current UI is Blazor/Razor; Rust UI framework and migration plan pending inventory. |
+| Browser UI and navigation | Partial | New Leptos/Trunk shell has eight route placeholders and PWA groundwork; route behavior remains unported. |
 | Feeding and passing workflows | Not started | Includes local results and interface compatibility. |
-| MCP server and tool protocol | Not started | Current server is .NET. |
+| MCP server and tool protocol | Partial | New rmcp/Axum server serves initialization and `GenerateSiteswaps`; remaining tools/resources/prompts/DSL integration remain. |
 | Persistence, settings, URL state, PWA | Not started | Inventory needed across app and browser assets. |
 | Test suite and golden-master parity | Partial | Generator parity exists; rest remains .NET-only. |
 | Build, CI, packaging, deployment | Not started | Replace .NET toolchain and deployment only after Rust app covers current behavior. |
@@ -61,11 +61,14 @@ C# application code.
 - `rust/siteswaps-mcp`: rmcp/Axum server scaffold and initial generator tool
   (implementation delegated; remaining tools/resources/prompts/DSL remain).
 - `rust/siteswaps-filter-dsl`: standalone recursive-descent parser and typed AST
-  added by the primary agent; validator and filter compiler remain.
+  plus function registry, validation, and compilation to the Rust generator's
+  filter tree, added by the primary agent. MCP integration remains.
 
 ## Work log
 
 - 2026-11-30: Set the full-port goal; started a 15-minute heartbeat process;
   completed independent architecture audits for domain, UI, and MCP/operations;
-  delegated the first three isolated Rust implementation slices. Added the first
-  dependency-free Filter DSL parser crate; its five focused tests pass.
+  delegated the first three isolated Rust implementation slices. Added the
+  Filter DSL parser/validator/compiler crate (12 focused tests pass). Agents
+  produced initial Rust domain, UI shell, and MCP server slices; review and
+  parity work are ongoing.

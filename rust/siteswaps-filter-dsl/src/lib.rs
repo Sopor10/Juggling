@@ -3,6 +3,9 @@
 //! This crate deliberately keeps syntax separate from generator/domain
 //! semantics so the MCP server and command-line clients can share it.
 
+mod compiler;
+pub use compiler::{CompileContext, CompileError, compile};
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Argument {
     Number(i32),
@@ -35,6 +38,294 @@ impl std::fmt::Display for ParseError {
 }
 
 impl std::error::Error for ParseError {}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ParameterType {
+    Number,
+    NumberOrList,
+    NumberOrWildcard,
+    Any,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ParameterDefinition {
+    pub name: &'static str,
+    pub parameter_type: ParameterType,
+    pub optional: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FunctionDefinition {
+    pub name: &'static str,
+    pub parameters: Vec<ParameterDefinition>,
+    pub allows_variable_args: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ValidationErrorType {
+    UnknownFunction,
+    InvalidArgumentCount,
+    InvalidArgumentType,
+    ReservedKeyword,
+    WildcardNotAllowed,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ValidationError {
+    pub error_type: ValidationErrorType,
+    pub message: String,
+    pub function_name: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ValidationResult {
+    pub is_valid: bool,
+    pub errors: Vec<ValidationError>,
+}
+
+impl ValidationResult {
+    fn success() -> Self {
+        Self {
+            is_valid: true,
+            errors: vec![],
+        }
+    }
+
+    fn failure(error: ValidationError) -> Self {
+        Self {
+            is_valid: false,
+            errors: vec![error],
+        }
+    }
+
+    fn merge(mut self, other: Self) -> Self {
+        self.errors.extend(other.errors);
+        self.is_valid = self.errors.is_empty();
+        self
+    }
+}
+
+pub fn function_definition(name: &str) -> Option<FunctionDefinition> {
+    let number = |name| ParameterDefinition {
+        name,
+        parameter_type: ParameterType::Number,
+        optional: false,
+    };
+    let number_or_list = |name| ParameterDefinition {
+        name,
+        parameter_type: ParameterType::NumberOrList,
+        optional: false,
+    };
+    let function = match name.to_ascii_lowercase().as_str() {
+        "minocc" => (
+            "minOcc",
+            vec![number_or_list("throw"), number("count")],
+            false,
+        ),
+        "maxocc" => (
+            "maxOcc",
+            vec![number_or_list("throw"), number("count")],
+            false,
+        ),
+        "exactocc" => (
+            "exactOcc",
+            vec![number_or_list("throw"), number("count")],
+            false,
+        ),
+        "occ" => (
+            "occ",
+            vec![number_or_list("throw"), number("min"), number("max")],
+            false,
+        ),
+        "pattern" => ("pattern", vec![], true),
+        "startswith" => ("startsWith", vec![], true),
+        "endswith" => ("endsWith", vec![], true),
+        "contains" => ("contains", vec![], true),
+        "height" => ("height", vec![number("min"), number("max")], false),
+        "maxheight" => ("maxHeight", vec![number("max")], false),
+        "minheight" => ("minHeight", vec![number("min")], false),
+        "orbits" => ("orbits", vec![number("count")], false),
+        "passes" => ("passes", vec![number("count")], false),
+        "passratio" => ("passRatio", vec![number("min"), number("max")], false),
+        "state" => ("state", vec![], true),
+        "ground" => ("ground", vec![], false),
+        "excited" => ("excited", vec![], false),
+        "nozeros" => ("noZeros", vec![], false),
+        "haszeros" => ("hasZeros", vec![], false),
+        _ => return None,
+    };
+    Some(FunctionDefinition {
+        name: function.0,
+        parameters: function.1,
+        allows_variable_args: function.2,
+    })
+}
+
+pub fn is_reserved_keyword(name: &str) -> bool {
+    matches!(name.to_ascii_uppercase().as_str(), "AND" | "OR" | "NOT")
+}
+
+pub fn registered_functions() -> Vec<FunctionDefinition> {
+    [
+        "minOcc",
+        "maxOcc",
+        "exactOcc",
+        "occ",
+        "pattern",
+        "startsWith",
+        "endsWith",
+        "contains",
+        "height",
+        "maxHeight",
+        "minHeight",
+        "orbits",
+        "passes",
+        "passRatio",
+        "state",
+        "ground",
+        "excited",
+        "noZeros",
+        "hasZeros",
+    ]
+    .into_iter()
+    .filter_map(function_definition)
+    .collect()
+}
+
+pub fn registered_keywords() -> Vec<String> {
+    registered_functions()
+        .into_iter()
+        .filter(|f| f.parameters.is_empty() && !f.allows_variable_args)
+        .map(|f| f.name.to_owned())
+        .collect()
+}
+
+pub fn validate(expression: &FilterExpression) -> ValidationResult {
+    match expression {
+        FilterExpression::And(left, right) | FilterExpression::Or(left, right) => {
+            validate(left).merge(validate(right))
+        }
+        FilterExpression::Not(inner) => validate(inner),
+        FilterExpression::Identifier(name) => validate_name(name, &[], true),
+        FilterExpression::FunctionCall { name, args } => validate_name(name, args, false),
+    }
+}
+
+fn validate_name(name: &str, args: &[Argument], identifier: bool) -> ValidationResult {
+    if is_reserved_keyword(name) {
+        let label = if identifier {
+            "Funktionsname"
+        } else {
+            "Funktionsname"
+        };
+        return ValidationResult::failure(ValidationError {
+            error_type: ValidationErrorType::ReservedKeyword,
+            message: format!(
+                "'{name}' ist ein reserviertes Keyword und kann nicht als {label} verwendet werden."
+            ),
+            function_name: Some(name.to_owned()),
+        });
+    }
+    let Some(function) = function_definition(name) else {
+        let message = if identifier {
+            format!("Unbekannte Funktion: '{name}'")
+        } else {
+            format!("Unbekannte Funktion: '{name}'")
+        };
+        return ValidationResult::failure(ValidationError {
+            error_type: ValidationErrorType::UnknownFunction,
+            message,
+            function_name: Some(name.to_owned()),
+        });
+    };
+    if !identifier && !function.allows_variable_args {
+        let required = function.parameters.iter().filter(|p| !p.optional).count();
+        let max = function.parameters.len();
+        if args.len() < required || args.len() > max {
+            let expectation = if args.len() < required {
+                "mindestens"
+            } else {
+                "maximal"
+            };
+            let count = if args.len() < required { required } else { max };
+            return ValidationResult::failure(ValidationError {
+                error_type: ValidationErrorType::InvalidArgumentCount,
+                message: format!(
+                    "Funktion '{name}' erwartet {expectation} {count} Argument(e), aber {} wurden übergeben.",
+                    args.len()
+                ),
+                function_name: Some(name.to_owned()),
+            });
+        }
+    }
+    let errors = args
+        .iter()
+        .zip(function.parameters.iter())
+        .filter_map(|(arg, param)| {
+            let detail = match arg {
+                Argument::Wildcard => "Wildcard (*)",
+                Argument::NumberList(_) => "Nummernliste",
+                Argument::Pass => "Pass (p)",
+                Argument::SelfThrow => "Self (s)",
+                Argument::Number(_) | Argument::Identifier(_) => "Argument",
+            };
+            let error_type = match arg {
+                Argument::Number(_) | Argument::Identifier(_) => None,
+                Argument::NumberList(_)
+                    if matches!(
+                        param.parameter_type,
+                        ParameterType::NumberOrList | ParameterType::Any
+                    ) =>
+                {
+                    None
+                }
+                Argument::Wildcard
+                    if matches!(
+                        param.parameter_type,
+                        ParameterType::NumberOrWildcard | ParameterType::Any
+                    ) =>
+                {
+                    None
+                }
+                Argument::Pass | Argument::SelfThrow
+                    if matches!(
+                        param.parameter_type,
+                        ParameterType::NumberOrWildcard | ParameterType::Any
+                    ) =>
+                {
+                    None
+                }
+                Argument::Wildcard => Some(ValidationErrorType::WildcardNotAllowed),
+                Argument::NumberList(_) | Argument::Pass | Argument::SelfThrow => {
+                    Some(ValidationErrorType::InvalidArgumentType)
+                }
+            }?;
+            let reason = match error_type {
+                ValidationErrorType::WildcardNotAllowed => format!(
+                    "Wildcard (*) ist für Parameter '{}' in Funktion '{name}' nicht erlaubt.",
+                    param.name
+                ),
+                _ => format!(
+                    "{detail} ist für Parameter '{}' in Funktion '{name}' nicht erlaubt.",
+                    param.name
+                ),
+            };
+            Some(ValidationError {
+                error_type,
+                message: reason,
+                function_name: Some(name.to_owned()),
+            })
+        })
+        .collect::<Vec<_>>();
+    if errors.is_empty() {
+        ValidationResult::success()
+    } else {
+        ValidationResult {
+            is_valid: false,
+            errors,
+        }
+    }
+}
 
 struct Parser<'a> {
     chars: Vec<char>,
@@ -362,6 +653,52 @@ mod tests {
         assert_eq!(
             parse("AND").unwrap(),
             FilterExpression::Identifier("AND".into())
+        );
+    }
+
+    #[test]
+    fn validates_registry_case_insensitively() {
+        assert_eq!(function_definition("minocc").unwrap().name, "minOcc");
+        assert_eq!(function_definition("MINOCC").unwrap().parameters.len(), 2);
+        assert!(function_definition("notAFunction").is_none());
+        assert!(is_reserved_keyword("and"));
+        assert!(!is_reserved_keyword("ground"));
+        assert!(registered_keywords().contains(&"ground".to_owned()));
+    }
+
+    #[test]
+    fn validates_argument_counts_types_and_reserved_names() {
+        let valid = parse("minOcc([5,7],2) AND pattern(5,*,p,s)").unwrap();
+        assert!(validate(&valid).is_valid);
+
+        assert_eq!(
+            validate(&parse("minOcc(5)").unwrap()).errors[0].error_type,
+            ValidationErrorType::InvalidArgumentCount
+        );
+        assert_eq!(
+            validate(&parse("minOcc(*,2)").unwrap()).errors[0].error_type,
+            ValidationErrorType::WildcardNotAllowed
+        );
+        assert_eq!(
+            validate(&FilterExpression::Identifier("AND".into())).errors[0].error_type,
+            ValidationErrorType::ReservedKeyword
+        );
+    }
+
+    #[test]
+    fn validation_collects_errors_from_both_sides() {
+        let expression = FilterExpression::And(
+            Box::new(FilterExpression::Identifier("unknownLeft".into())),
+            Box::new(FilterExpression::Identifier("unknownRight".into())),
+        );
+        let result = validate(&expression);
+        assert!(!result.is_valid);
+        assert_eq!(result.errors.len(), 2);
+        assert!(
+            result
+                .errors
+                .iter()
+                .all(|e| e.error_type == ValidationErrorType::UnknownFunction)
         );
     }
 }
