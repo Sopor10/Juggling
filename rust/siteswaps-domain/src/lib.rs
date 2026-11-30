@@ -1,5 +1,6 @@
 mod causal_diagram;
 mod cyclic_array;
+mod jif;
 mod local_period;
 mod local_siteswap;
 mod orbit;
@@ -18,6 +19,10 @@ pub use causal_diagram::{
     Transition as CausalTransition,
 };
 pub use cyclic_array::{CyclicArray, CyclicArrayIter};
+pub use jif::{
+    JifHighLevelDescription, JifJuggler, JifLimb, JifMapper, JifMeta, JifObject, JifPattern,
+    JifRepetition, JifThrow,
+};
 pub use local_period::LocalPeriod;
 pub use local_siteswap::LocalSiteswap;
 pub use orbit::Orbit;
