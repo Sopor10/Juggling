@@ -1,4 +1,6 @@
 using System.Runtime.CompilerServices;
+using Microsoft.JSInterop;
+using Siteswaps.Generator.Components.Rust;
 using Siteswaps.Generator.Components.State;
 using Siteswaps.Generator.Components.WizardPage;
 using Siteswaps.Generator.Core.Generator;
@@ -14,10 +16,22 @@ public static class SiteswapListGeneration
     public static async Task<IReadOnlyList<Siteswap>> GenerateAsync(
         WizardState state,
         CancellationToken cancellationToken = default
+    ) => await GenerateCoreAsync(state, null, cancellationToken);
+
+    public static async Task<IReadOnlyList<Siteswap>> GenerateAsync(
+        WizardState state,
+        IJSRuntime jsRuntime,
+        CancellationToken cancellationToken = default
+    ) => await GenerateCoreAsync(state, jsRuntime, cancellationToken);
+
+    private static async Task<IReadOnlyList<Siteswap>> GenerateCoreAsync(
+        WizardState state,
+        IJSRuntime? jsRuntime,
+        CancellationToken cancellationToken
     )
     {
         var results = new List<Siteswap>();
-        await foreach (var siteswap in GenerateStreamAsync(state, cancellationToken))
+        await foreach (var siteswap in GenerateStreamCoreAsync(state, jsRuntime, cancellationToken))
         {
             results.Add(siteswap);
         }
@@ -25,11 +39,30 @@ public static class SiteswapListGeneration
         return results;
     }
 
-    public static async IAsyncEnumerable<Siteswap> GenerateStreamAsync(
+    public static IAsyncEnumerable<Siteswap> GenerateStreamAsync(
         WizardState state,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default
+    ) => GenerateStreamCoreAsync(state, null, cancellationToken);
+
+    public static IAsyncEnumerable<Siteswap> GenerateStreamAsync(
+        WizardState state,
+        IJSRuntime jsRuntime,
+        CancellationToken cancellationToken = default
+    ) => GenerateStreamCoreAsync(state, jsRuntime, cancellationToken);
+
+    private static async IAsyncEnumerable<Siteswap> GenerateStreamCoreAsync(
+        WizardState state,
+        IJSRuntime? jsRuntime,
+        [EnumeratorCancellation] CancellationToken cancellationToken
     )
     {
+        if (jsRuntime is not null)
+        {
+            await foreach (var siteswap in RustSiteswapGeneration.GenerateAsync(state, jsRuntime, cancellationToken))
+                yield return siteswap;
+            yield break;
+        }
+
         var generators = FilterTranslation.CreateGenerators(state);
 
         foreach (var generator in generators)

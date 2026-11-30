@@ -24,6 +24,7 @@ internal static class WizardGenerationCacheKey
         var dto = new WizardGenerationInputDto
         {
             Jugglers = state.NumberOfJugglers,
+            GeneratorEngine = state.GeneratorEngine.ToString(),
             Period = state.Period.Value,
             ClubsMin = state.Clubs.MinNumber,
             ClubsMax = state.Clubs.MaxNumber,
@@ -64,6 +65,7 @@ internal static class WizardGenerationCacheKey
     private sealed class WizardGenerationInputDto
     {
         public int Jugglers { get; init; }
+        public string GeneratorEngine { get; init; } = "Rust";
         public int Period { get; init; }
         public int ClubsMin { get; init; }
         public int ClubsMax { get; init; }

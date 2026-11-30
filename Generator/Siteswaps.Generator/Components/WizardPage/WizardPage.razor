@@ -68,6 +68,20 @@
                                         TreeChanged="OnFilterTreeChanged" />
                             <button type="button" class="wizard-add-filter-btn" @onpointerdown:stopPropagation="true" @onclick="OpenAddFilterSheet">@L["+ Add filter"]</button>
                         </div>
+                        <div class="wizard-field wizard-generator-picker" role="group" aria-label="@L["Generator engine"]">
+                            <h3 class="wizard-section-label">@L["Generator engine"]</h3>
+                            <div class="wizard-generator-options">
+                                <button type="button" class="wizard-chip @(State.GeneratorEngine == GeneratorEngineMode.Rust ? "active" : "")"
+                                        aria-pressed="@(State.GeneratorEngine == GeneratorEngineMode.Rust)"
+                                        @onclick="() => SetGeneratorEngine(GeneratorEngineMode.Rust)">@L["Rust"]</button>
+                                <button type="button" class="wizard-chip @(State.GeneratorEngine == GeneratorEngineMode.DotNet ? "active" : "")"
+                                        aria-pressed="@(State.GeneratorEngine == GeneratorEngineMode.DotNet)"
+                                        @onclick="() => SetGeneratorEngine(GeneratorEngineMode.DotNet)">@L["C#"]</button>
+                                <button type="button" data-testid="wizard-generator-compare" class="wizard-chip @(State.GeneratorEngine == GeneratorEngineMode.Compare ? "active" : "")"
+                                        aria-pressed="@(State.GeneratorEngine == GeneratorEngineMode.Compare)"
+                                        @onclick="() => SetGeneratorEngine(GeneratorEngineMode.Compare)">@L["Compare both"]</button>
+                            </div>
+                        </div>
                     </div>
                 </WizardStepPanel>
             </div>
@@ -107,13 +121,28 @@ else
 {
     <SectionContent SectionName="@WizardShellSections.Body">
         <div @ref="_swipeHost" id="wizard-panel-3" class="wizard-results-panel" aria-labelledby="wizard-step-tab-3">
-            <ResultsView @ref="_resultsView"
-                         Results="State.Results"
-                         IsGenerating="State.Phase == WizardPhase.Generating"
-                         NumberOfJugglers="State.NumberOfJugglers"
-                         CancelRequested="CancelGeneration"
-                         BackToEditingRequested="BackToEditing"
-                         StartOverRequested="StartOver" />
+            @if (State.GeneratorEngine == GeneratorEngineMode.Compare)
+            {
+                <GeneratorComparisonResults @ref="_comparisonResultsView"
+                                            RustResults="State.RustComparisonResults"
+                                            DotNetResults="State.DotNetComparisonResults"
+                                            IsGenerating="State.Phase == WizardPhase.Generating"
+                                            WasCancelled="State.WasCancelled"
+                                            NumberOfJugglers="State.NumberOfJugglers"
+                                            CancelRequested="CancelGeneration"
+                                            BackToEditingRequested="BackToEditing"
+                                            StartOverRequested="StartOver" />
+            }
+            else
+            {
+                <ResultsView @ref="_resultsView"
+                             Results="State.Results"
+                             IsGenerating="State.Phase == WizardPhase.Generating"
+                             NumberOfJugglers="State.NumberOfJugglers"
+                             CancelRequested="CancelGeneration"
+                             BackToEditingRequested="BackToEditing"
+                             StartOverRequested="StartOver" />
+            }
         </div>
     </SectionContent>
 }

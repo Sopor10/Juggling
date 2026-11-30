@@ -31,6 +31,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
     private FilterBottomSheet? _filterSheet;
     private ResultsView? _resultsView;
+    private GeneratorComparisonResults? _comparisonResultsView;
 
     private bool _isStepTransitioning;
     private bool _isStartingGeneration;
@@ -162,14 +163,16 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
     private async Task FocusResultsHeadingAsync()
     {
-        if (_resultsView is null)
-        {
-            return;
-        }
-
         try
         {
-            await _resultsView.FocusTitleAsync();
+            if (State.GeneratorEngine == GeneratorEngineMode.Compare && _comparisonResultsView is { } comparisonView)
+            {
+                await comparisonView.FocusTitleAsync();
+            }
+            else if (_resultsView is { } resultsView)
+            {
+                await resultsView.FocusTitleAsync();
+            }
         }
         catch (JSException)
         {
@@ -563,6 +566,8 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
         State.GenerationCancellation = cts;
 
         State.Results.Clear();
+        State.RustComparisonResults.Clear();
+        State.DotNetComparisonResults.Clear();
         State.WasCancelled = false;
         State.Phase = WizardPhase.Generating;
         State.MarkVisited(WizardState.ResultsStepIndex);
@@ -586,6 +591,12 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
         var cacheKey = WizardGenerationCacheKey.From(State);
         var startedAt = Environment.TickCount64;
+        if (State.GeneratorEngine == GeneratorEngineMode.Compare)
+        {
+            await RunComparisonAsync(cts);
+            return;
+        }
+
         if (await TryLoadCachedResultsAsync(cacheKey))
         {
             var remaining = MinSpinnerVisibleMs - (int)(Environment.TickCount64 - startedAt);
@@ -626,7 +637,9 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
         try
         {
             await foreach (
-                var siteswap in SiteswapListGeneration.GenerateStreamAsync(State, cts.Token)
+                var siteswap in State.GeneratorEngine == GeneratorEngineMode.Rust
+                    ? SiteswapListGeneration.GenerateStreamAsync(State, JsRuntime, cts.Token)
+                    : SiteswapListGeneration.GenerateStreamAsync(State, cts.Token)
             )
             {
                 if (cts.IsCancellationRequested)
@@ -687,6 +700,52 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
         }
 
         State.WasCancelled = true;
+    }
+
+    private async Task RunComparisonAsync(
+        CancellationTokenSource cts
+    )
+    {
+        var token = cts.Token;
+        try
+        {
+            // Start the web worker before scheduling the .NET calculation.
+            var rustTask = SiteswapListGeneration.GenerateAsync(State, JsRuntime, token);
+            var dotNetTask = Task.Run(() => SiteswapListGeneration.GenerateAsync(State, token), token);
+            await Task.WhenAll(rustTask, dotNetTask);
+            token.ThrowIfCancellationRequested();
+
+            State.RustComparisonResults.AddRange(await rustTask);
+            State.DotNetComparisonResults.AddRange(await dotNetTask);
+            State.Results.AddRange(State.RustComparisonResults);
+        }
+        catch (OperationCanceledException)
+        {
+            State.WasCancelled = true;
+        }
+
+        if (State.Phase == WizardPhase.Generating)
+        {
+            State.Phase = WizardPhase.Results;
+            _isStartingGeneration = false;
+            await ReplaceResultsUrlStateAsync();
+            await InvokeAsync(StateHasChanged);
+            if (_jsModule is not null)
+            {
+                await _jsModule.InvokeVoidAsync("scrollIntoView", ".wizard-results");
+            }
+
+            await FocusResultsHeadingAsync();
+        }
+        _isStartingGeneration = false;
+    }
+
+    private void SetGeneratorEngine(GeneratorEngineMode mode)
+    {
+        State.GeneratorEngine = mode;
+        State.Results.Clear();
+        State.RustComparisonResults.Clear();
+        State.DotNetComparisonResults.Clear();
     }
 
     private async Task<bool> TryLoadCachedResultsAsync(string cacheKey)

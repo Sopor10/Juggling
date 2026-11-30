@@ -1,0 +1,47 @@
+.comparison-status {
+    text-align: center;
+    font-weight: 700;
+    margin: 0 0 1rem;
+}
+
+.comparison-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+}
+
+.comparison-engine {
+    min-width: 0;
+}
+
+.comparison-engine h2 {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-size: 1rem;
+}
+
+.comparison-engine h2 span {
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.comparison-result-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    gap: 0.5rem;
+}
+
+.comparison-engine > button {
+    min-height: 44px;
+}
+
+@media (max-width: 700px) {
+    .comparison-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

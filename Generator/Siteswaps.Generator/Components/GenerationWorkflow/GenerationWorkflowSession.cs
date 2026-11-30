@@ -2,6 +2,7 @@ using Siteswaps.Generator.Components.State;
 using Siteswaps.Generator.Components.State.FilterTrees;
 using Siteswaps.Generator.Components.WizardPage;
 using Siteswaps.Generator.Core.Generator;
+using Microsoft.JSInterop;
 
 namespace Siteswaps.Generator.Components.GenerationWorkflow;
 
@@ -135,10 +136,17 @@ public sealed class GenerationWorkflowSession
 
     public Task<IReadOnlyList<Siteswap>> GenerateAsync(
         CancellationToken cancellationToken = default
+    ) => GenerateAsync(null, cancellationToken);
+
+    internal Task<IReadOnlyList<Siteswap>> GenerateAsync(
+        IJSRuntime? jsRuntime,
+        CancellationToken cancellationToken
     )
     {
         EnforceLocks();
-        return SiteswapListGeneration.GenerateAsync(State.Inner, cancellationToken);
+        return jsRuntime is null
+            ? SiteswapListGeneration.GenerateAsync(State.Inner, cancellationToken)
+            : SiteswapListGeneration.GenerateAsync(State.Inner, jsRuntime, cancellationToken);
     }
 
     private void ApplyConfig()

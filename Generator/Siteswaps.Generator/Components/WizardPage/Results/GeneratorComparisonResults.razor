@@ -1,0 +1,136 @@
+@using Microsoft.AspNetCore.Components.Sections
+@using Microsoft.AspNetCore.Components
+@using Microsoft.JSInterop
+@using Siteswaps.Generator.Components.Internal
+@using Siteswaps.Generator.Core.Generator
+@using Siteswaps.Components.Layout
+@inject IStringLocalizer<GeneratorComparisonResults> L
+
+<div class="wizard-results generator-comparison">
+    <h2 @ref="_titleHeading" class="wizard-results-title" tabindex="-1">@L["Generator comparison"]</h2>
+    @if (IsGenerating)
+    {
+        <p class="comparison-status" role="status" aria-live="polite">@L["Both generators are running…"]</p>
+        <div class="wizard-spinner" role="status" aria-label="@L["Generating results"]">
+            <div class="wizard-spinner-dot"></div>
+            <div class="wizard-spinner-dot"></div>
+            <div class="wizard-spinner-dot"></div>
+        </div>
+        <button type="button" class="wizard-btn-ghost" @onclick="Cancel">@L["Cancel"]</button>
+    }
+    else
+    {
+        <p class="comparison-status" role="status" aria-live="polite">
+            @if (WasCancelled)
+            {
+                @L["Generation cancelled."]
+            }
+            else if (SameResults)
+            {
+                @L["Both generators returned the same {0} siteswaps.", RustResults.Count]
+            }
+            else
+            {
+                @L["The result sets differ."]
+            }
+        </p>
+    }
+
+    <div class="comparison-columns">
+        <section class="comparison-engine" aria-label="@L["Rust results"]">
+            <h2>@L["Rust"] <span>@L["{0} results", RustResults.Count]</span></h2>
+            @if (RustResults.Count == 0 && !IsGenerating)
+            {
+                <p>@L["No matching patterns found."]</p>
+            }
+            <div class="comparison-result-grid" role="list">
+                @foreach (var result in RustResults.Take(_rustVisible))
+                {
+                    <SiteswapCard @key="result" Siteswap="result" NumberOfJugglers="NumberOfJugglers" DenseMode="true" />
+                }
+            </div>
+            @if (_rustVisible < RustResults.Count)
+            {
+                <button type="button" class="wizard-btn-ghost" @onclick="() => _rustVisible += BatchSize">
+                    @L["Load more"]
+                </button>
+            }
+        </section>
+        <section class="comparison-engine" aria-label="@L["C# results"]">
+            <h2>@L["C#"] <span>@L["{0} results", DotNetResults.Count]</span></h2>
+            @if (DotNetResults.Count == 0 && !IsGenerating)
+            {
+                <p>@L["No matching patterns found."]</p>
+            }
+            <div class="comparison-result-grid" role="list">
+                @foreach (var result in DotNetResults.Take(_dotNetVisible))
+                {
+                    <SiteswapCard @key="result" Siteswap="result" NumberOfJugglers="NumberOfJugglers" DenseMode="true" />
+                }
+            </div>
+            @if (_dotNetVisible < DotNetResults.Count)
+            {
+                <button type="button" class="wizard-btn-ghost" @onclick="() => _dotNetVisible += BatchSize">
+                    @L["Load more"]
+                </button>
+            }
+        </section>
+    </div>
+
+</div>
+
+@if (!IsGenerating)
+{
+    <SectionContent SectionName="@WizardShellSections.Footer">
+        <div class="wizard-results-actions">
+            <div class="wizard-measure">
+                <div class="wizard-nav-buttons">
+                    <button type="button" class="wizard-btn-ghost wizard-back-btn" @onclick="BackToEditing">@L["Back"]</button>
+                    <button type="button" class="wizard-btn-primary wizard-flex-1" @onclick="StartOver">@L["New search"]</button>
+                </div>
+            </div>
+        </div>
+    </SectionContent>
+}
+
+@code {
+    private const int BatchSize = 40;
+    private int _rustVisible = BatchSize;
+    private int _dotNetVisible = BatchSize;
+    private ElementReference _titleHeading;
+
+    [Parameter, EditorRequired] public List<Siteswap> RustResults { get; set; } = [];
+    [Parameter, EditorRequired] public List<Siteswap> DotNetResults { get; set; } = [];
+    [Parameter] public bool IsGenerating { get; set; }
+    [Parameter] public bool WasCancelled { get; set; }
+    [Parameter] public int NumberOfJugglers { get; set; }
+    [Parameter] public EventCallback CancelRequested { get; set; }
+    [Parameter] public EventCallback BackToEditingRequested { get; set; }
+    [Parameter] public EventCallback StartOverRequested { get; set; }
+
+    private bool SameResults => RustResults.Count == DotNetResults.Count
+        && RustResults.Select(x => x.ToString()).ToHashSet(StringComparer.Ordinal)
+            .SetEquals(DotNetResults.Select(x => x.ToString()));
+
+    protected override void OnParametersSet()
+    {
+        _rustVisible = Math.Max(BatchSize, Math.Min(_rustVisible, RustResults.Count));
+        _dotNetVisible = Math.Max(BatchSize, Math.Min(_dotNetVisible, DotNetResults.Count));
+    }
+
+    private Task BackToEditing() => BackToEditingRequested.InvokeAsync();
+    private Task StartOver() => StartOverRequested.InvokeAsync();
+    private Task Cancel() => CancelRequested.InvokeAsync();
+
+    public async Task FocusTitleAsync()
+    {
+        try
+        {
+            await _titleHeading.FocusAsync();
+        }
+        catch (JSException)
+        {
+            // Heading may not be attached during phase changes.
+        }
+    }
+}
