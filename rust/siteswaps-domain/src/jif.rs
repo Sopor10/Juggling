@@ -1,6 +1,9 @@
-use crate::{Siteswap, SiteswapDiagramBuilder};
+use crate::{DiagramSet, Siteswap, SiteswapDiagramBuilder};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, HashMap, VecDeque};
+use std::fmt::{Display, Formatter};
 
 fn is_none<T>(value: &Option<T>) -> bool {
     value.is_none()
@@ -192,6 +195,39 @@ const ORBIT_COLORS: [&str; 8] = [
 ];
 
 pub struct JifMapper;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum JifMappingError {
+    InvalidDiagram(&'static str),
+    NoPositiveThrows,
+    InconsistentPropAssignment,
+    AssignmentDidNotRepeat,
+    ExpansionTooLarge,
+    InvalidPermutation,
+}
+impl Display for JifMappingError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidDiagram(message) => formatter.write_str(message),
+            Self::NoPositiveThrows => {
+                formatter.write_str("the causal diagram contains no positive-height throws")
+            }
+            Self::InconsistentPropAssignment => formatter.write_str(
+                "the passing pattern does not have a consistent periodic prop assignment",
+            ),
+            Self::AssignmentDidNotRepeat => formatter
+                .write_str("could not find a repeating prop assignment within 512 pattern periods"),
+            Self::ExpansionTooLarge => {
+                formatter.write_str("Passist needs an expansion larger than this pattern supports")
+            }
+            Self::InvalidPermutation => {
+                formatter.write_str("diagram permutations must be valid bijections")
+            }
+        }
+    }
+}
+impl std::error::Error for JifMappingError {}
+
 impl JifMapper {
     /// Maps the vanilla siteswap subset to the Passist-compatible JIF structure.
     pub fn map(siteswap: &Siteswap, number_of_jugglers: usize) -> JifPattern {
@@ -295,6 +331,357 @@ impl JifMapper {
             ..Default::default()
         }
     }
+
+    /// Maps an already-built causal event model, including Passist's periodic prop assignment.
+    pub fn map_diagram(
+        diagram: &DiagramSet,
+        prop_type: &str,
+        pattern_type: &str,
+        name: Option<&str>,
+        description: Option<&str>,
+        color_orbits: bool,
+    ) -> Result<JifPattern, JifMappingError> {
+        if diagram.hands.is_empty() || diagram.jugglers.is_empty() || diagram.step_count == 0 {
+            return Err(JifMappingError::InvalidDiagram(
+                "causal diagram needs jugglers, limbs, and a positive period",
+            ));
+        }
+        if diagram.limb_permutation.len() != diagram.hands.len() {
+            return Err(JifMappingError::InvalidDiagram(
+                "limb permutation must match the diagram limbs",
+            ));
+        }
+        if prop_type.trim().is_empty() || pattern_type.trim().is_empty() {
+            return Err(JifMappingError::InvalidDiagram(
+                "prop and pattern types cannot be empty",
+            ));
+        }
+        validate_permutation(&diagram.limb_permutation)?;
+
+        let mut ordered: Vec<_> = diagram.throws.iter().collect();
+        ordered.sort_by(|left, right| left.time.total_cmp(&right.time));
+        let mut jif_throws = Vec::new();
+        for node in ordered {
+            let Some(height) = diagram.height_of(node) else {
+                continue;
+            };
+            let from = diagram
+                .hands
+                .iter()
+                .position(|hand| *hand == node.hand)
+                .ok_or(JifMappingError::InvalidDiagram(
+                    "throw starts at a limb outside the diagram",
+                ))?;
+            let to = node.to_limb.filter(|to| *to < diagram.hands.len()).ok_or(
+                JifMappingError::InvalidDiagram("throw does not identify a valid destination limb"),
+            )?;
+            jif_throws.push(JifThrow {
+                time: Some(node.time),
+                duration: Some(height as f64),
+                from: Some(from),
+                to: Some(to),
+                label: Some(
+                    crate::transform_height(height)
+                        .map_err(|_| {
+                            JifMappingError::InvalidDiagram("throw height cannot be represented")
+                        })?
+                        .to_string(),
+                ),
+                ..Default::default()
+            });
+        }
+        if jif_throws.is_empty() {
+            return Err(JifMappingError::NoPositiveThrows);
+        }
+
+        let (first_period_props, prop_permutation, prop_count) = assign_prop_permutation(
+            &jif_throws,
+            &diagram.limb_permutation,
+            diagram.step_count,
+            diagram.hands.len(),
+        )?;
+        validate_permutation(&prop_permutation)?;
+        let orbit_by_prop = permutation_orbits(&prop_permutation);
+        let expansion_count = lcm(
+            permutation_order(&diagram.limb_permutation)?,
+            permutation_order(&prop_permutation)?,
+        );
+        if expansion_count > 512 || jif_throws.len().saturating_mul(expansion_count) > 30_000 {
+            return Err(JifMappingError::ExpansionTooLarge);
+        }
+        let expanded = expand_jif_throws(
+            &jif_throws,
+            &first_period_props,
+            &diagram.limb_permutation,
+            &prop_permutation,
+            expansion_count,
+            diagram.step_count,
+        );
+        let jugglers = diagram
+            .jugglers
+            .iter()
+            .enumerate()
+            .map(|(i, person)| create_juggler(&person.name, i, diagram.jugglers.len()))
+            .collect();
+        let limbs = diagram
+            .hands
+            .iter()
+            .map(|hand| JifLimb {
+                juggler: diagram
+                    .jugglers
+                    .iter()
+                    .position(|person| person == &hand.person),
+                limb_type: Some(
+                    if hand.name == "L" {
+                        "left hand"
+                    } else {
+                        "right hand"
+                    }
+                    .to_owned(),
+                ),
+                ..Default::default()
+            })
+            .collect();
+        let props = (0..prop_count)
+            .map(|index| JifObject {
+                color: Some(if color_orbits {
+                    ORBIT_COLORS[orbit_by_prop[index] % ORBIT_COLORS.len()].to_owned()
+                } else {
+                    PROP_COLORS[index % PROP_COLORS.len()].to_owned()
+                }),
+                object_type: Some(prop_type.to_owned()),
+                ..Default::default()
+            })
+            .collect();
+        Ok(JifPattern {
+            meta: Some(JifMeta {
+                name: Some(name.unwrap_or("Causal diagram pattern").to_owned()),
+                generator: Some("Siteswap Generator".to_owned()),
+                ..Default::default()
+            }),
+            high_level_description: Some(JifHighLevelDescription {
+                kind: Some(pattern_type.to_owned()),
+                description: Some(description.map(str::to_owned).unwrap_or_else(|| {
+                    format!(
+                        "{} jugglers, period {}",
+                        diagram.jugglers.len(),
+                        diagram.step_count
+                    )
+                })),
+                ..Default::default()
+            }),
+            jugglers: Some(jugglers),
+            limbs: Some(limbs),
+            props: Some(props),
+            time_stretch_factor: Some(diagram.time_stretch_factor),
+            valid: Some(true),
+            repetition: Some(JifRepetition {
+                period: Some(diagram.step_count * expansion_count),
+                limb_permutation: Some((0..diagram.hands.len()).collect()),
+                prop_permutation: Some((0..prop_count).collect()),
+                ..Default::default()
+            }),
+            throws: Some(expanded),
+            ..Default::default()
+        })
+    }
+}
+
+fn validate_permutation(permutation: &[usize]) -> Result<(), JifMappingError> {
+    let mut seen = vec![false; permutation.len()];
+    for &value in permutation {
+        if value >= permutation.len() || seen[value] {
+            return Err(JifMappingError::InvalidPermutation);
+        }
+        seen[value] = true;
+    }
+    Ok(())
+}
+fn permutation_order(permutation: &[usize]) -> Result<usize, JifMappingError> {
+    validate_permutation(permutation)?;
+    let mut visited = vec![false; permutation.len()];
+    let mut order = 1;
+    for start in 0..permutation.len() {
+        if visited[start] {
+            continue;
+        }
+        let mut current = start;
+        let mut length = 0;
+        while !visited[current] {
+            visited[current] = true;
+            length += 1;
+            current = permutation[current];
+        }
+        order = lcm(order, length);
+    }
+    Ok(order)
+}
+fn permutation_orbits(permutation: &[usize]) -> Vec<usize> {
+    let mut result = vec![usize::MAX; permutation.len()];
+    let mut orbit = 0;
+    for start in 0..permutation.len() {
+        if result[start] != usize::MAX {
+            continue;
+        }
+        let mut current = start;
+        while result[current] == usize::MAX {
+            result[current] = orbit;
+            current = permutation[current];
+        }
+        orbit += 1;
+    }
+    result
+}
+fn gcd(mut left: usize, mut right: usize) -> usize {
+    while right != 0 {
+        (left, right) = (right, left % right);
+    }
+    left
+}
+fn lcm(left: usize, right: usize) -> usize {
+    left / gcd(left, right) * right
+}
+
+#[derive(Clone, Copy, Debug)]
+struct OrderedTime(f64);
+impl PartialEq for OrderedTime {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.total_cmp(&other.0).is_eq()
+    }
+}
+impl Eq for OrderedTime {}
+impl PartialOrd for OrderedTime {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+impl Ord for OrderedTime {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.0.total_cmp(&other.0)
+    }
+}
+
+fn assign_prop_permutation(
+    throws: &[JifThrow],
+    limb_permutation: &[usize],
+    period: usize,
+    limb_count: usize,
+) -> Result<(Vec<usize>, Vec<usize>, usize), JifMappingError> {
+    let mut first_period_props = vec![0; throws.len()];
+    let mut holdings: Vec<VecDeque<usize>> = (0..limb_count).map(|_| VecDeque::new()).collect();
+    let mut catches: BinaryHeap<Reverse<(OrderedTime, u64, usize, usize)>> = BinaryHeap::new();
+    let mut prop_order = Vec::new();
+    let mut prop_mappings = HashMap::new();
+    let mut prop_count = 0usize;
+    let mut unassigned_count = 1usize;
+    let mut event_order = 0u64;
+    let mut limb_map: Vec<usize> = (0..limb_count).collect();
+
+    for iteration in 0..512usize {
+        if iteration > 0 && unassigned_count == 0 && prop_mappings.len() == prop_count {
+            let permutation: Vec<usize> = (0..prop_count)
+                .map(|index| {
+                    prop_mappings
+                        .get(&index)
+                        .copied()
+                        .ok_or(JifMappingError::InconsistentPropAssignment)
+                })
+                .collect::<Result<_, _>>()?;
+            return Ok((first_period_props, permutation, prop_count));
+        }
+        unassigned_count = 0;
+        for (throw_index, throw_event) in throws.iter().enumerate() {
+            let time = throw_event
+                .time
+                .ok_or(JifMappingError::InvalidDiagram("throw time is missing"))?
+                + iteration as f64 * period as f64;
+            while catches
+                .peek()
+                .is_some_and(|Reverse((landed, _, _, _))| landed.0 <= time)
+            {
+                let Reverse((_, _, limb, prop)) = catches.pop().unwrap();
+                holdings[limb].push_back(prop);
+            }
+            let from = limb_map[throw_event.from.ok_or(JifMappingError::InvalidDiagram(
+                "throw source limb is missing",
+            ))?];
+            let to = limb_map[throw_event.to.ok_or(JifMappingError::InvalidDiagram(
+                "throw destination limb is missing",
+            ))?];
+            let prop = if let Some(prop) = holdings[from].pop_front() {
+                prop
+            } else {
+                unassigned_count += 1;
+                let prop = prop_count;
+                prop_count += 1;
+                prop
+            };
+            if iteration == 0 {
+                first_period_props[throw_index] = prop;
+            } else {
+                let prior = *prop_order
+                    .get(prop_order.len() - throws.len())
+                    .ok_or(JifMappingError::InconsistentPropAssignment)?;
+                if let Some(mapped) = prop_mappings.get(&prior) {
+                    if *mapped != prop {
+                        return Err(JifMappingError::InconsistentPropAssignment);
+                    }
+                } else {
+                    prop_mappings.insert(prior, prop);
+                }
+            }
+            prop_order.push(prop);
+            let duration = throw_event
+                .duration
+                .ok_or(JifMappingError::InvalidDiagram("throw duration is missing"))?;
+            catches.push(Reverse((
+                OrderedTime(time + duration),
+                event_order,
+                to,
+                prop,
+            )));
+            event_order += 1;
+        }
+        limb_map = limb_map
+            .iter()
+            .map(|index| limb_permutation[*index])
+            .collect();
+    }
+    Err(JifMappingError::AssignmentDidNotRepeat)
+}
+
+fn expand_jif_throws(
+    throws: &[JifThrow],
+    first_period_props: &[usize],
+    limb_permutation: &[usize],
+    prop_permutation: &[usize],
+    expansion_count: usize,
+    step_count: usize,
+) -> Vec<JifThrow> {
+    let mut result = Vec::with_capacity(throws.len() * expansion_count);
+    let mut limb_map: Vec<usize> = (0..limb_permutation.len()).collect();
+    let mut prop_map: Vec<usize> = (0..prop_permutation.len()).collect();
+    for repetition in 0..expansion_count {
+        for (index, throw_event) in throws.iter().enumerate() {
+            let mut expanded = throw_event.clone();
+            expanded.time = throw_event
+                .time
+                .map(|time| time + repetition as f64 * step_count as f64);
+            expanded.from = throw_event.from.map(|from| limb_map[from]);
+            expanded.to = throw_event.to.map(|to| limb_map[to]);
+            expanded.prop = Some(prop_map[first_period_props[index]]);
+            result.push(expanded);
+        }
+        limb_map = limb_map
+            .iter()
+            .map(|index| limb_permutation[*index])
+            .collect();
+        prop_map = prop_map
+            .iter()
+            .map(|index| prop_permutation[*index])
+            .collect();
+    }
+    result
 }
 
 fn create_juggler(name: &str, index: usize, count: usize) -> JifJuggler {
@@ -367,6 +754,7 @@ fn orbit_prop_colors(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::PassingDiagramBuilder;
 
     #[test]
     fn maps_531_and_matches_the_dotnet_snapshot_shape() {
@@ -456,5 +844,76 @@ mod tests {
             .unwrap()
             .iter()
             .any(|event| event.duration == Some(0.0)));
+    }
+
+    fn siteswap_lab_passing_diagram() -> DiagramSet {
+        PassingDiagramBuilder::build(
+            &[0, 1, 1],
+            &[
+                vec![9, 9, 6, 6, 6],
+                vec![6, 6, 3, 6, 6],
+                vec![6, 3, 6, 6, 6],
+            ],
+            &[
+                vec![2, 1, 0, 0, 0],
+                vec![1, 1, 0, 1, 1],
+                vec![2, 0, 2, 2, 2],
+            ],
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn maps_siteswap_lab_passing_fixture_with_periodic_props_and_permutations() {
+        let diagram = siteswap_lab_passing_diagram();
+        let jif = JifMapper::map_diagram(
+            &diagram,
+            "club",
+            "passingSiteswap",
+            Some("Siteswap Lab passing pattern"),
+            Some("3 jugglers, period 5"),
+            false,
+        )
+        .unwrap();
+        let actual = serde_json::to_value(jif).unwrap();
+        let fixture = include_str!("../../../Siteswaps.Test/Jif/JifMapperTests.Maps_Siteswap_Lab_Three_Person_Pattern_To_Jif.verified.txt").trim_start_matches('\u{feff}');
+        let expected: Value = serde_json::from_str(fixture).unwrap();
+        assert_eq!(actual, expected);
+        assert_eq!(actual["throws"].as_array().unwrap().len(), 270);
+        assert_eq!(actual["repetition"]["period"], 180);
+        assert_eq!(
+            actual["repetition"]["propPermutation"]
+                .as_array()
+                .unwrap()
+                .len(),
+            9
+        );
+        assert_eq!(actual["throws"][0]["prop"], 0);
+        assert_eq!(actual["throws"][1]["prop"], 1);
+    }
+
+    #[test]
+    fn maps_high_height_siteswap_with_two_jugglers() {
+        let siteswap = Siteswap::try_parse("96686").unwrap();
+        let diagram = SiteswapDiagramBuilder::build_for_jugglers(&siteswap, 2);
+        let jif =
+            JifMapper::map_diagram(&diagram, "club", "passingSiteswap", None, None, false).unwrap();
+        assert_eq!(jif.jugglers.as_ref().unwrap().len(), 2);
+        assert_eq!(jif.limbs.as_ref().unwrap().len(), 4);
+        assert!(
+            jif.throws.as_ref().unwrap().len()
+                >= diagram
+                    .throws
+                    .iter()
+                    .filter(|node| diagram.height_of(node).is_some())
+                    .count()
+        );
+        assert!(jif.repetition.as_ref().unwrap().period.unwrap() >= diagram.step_count);
+        assert!(jif
+            .throws
+            .as_ref()
+            .unwrap()
+            .iter()
+            .all(|event| event.prop.is_some()));
     }
 }
