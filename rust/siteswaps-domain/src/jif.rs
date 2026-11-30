@@ -330,9 +330,9 @@ fn orbit_prop_colors(
 ) -> Vec<String> {
     let mut orbit_by_beat = vec![-1; siteswap.len()];
     for (orbit, values) in crate::Orbit::create_from(siteswap).iter().enumerate() {
-        for beat in 0..siteswap.len() {
+        for (beat, orbit_at_beat) in orbit_by_beat.iter_mut().enumerate() {
             if values.items()[beat] > 0 {
-                orbit_by_beat[beat] = orbit as i32;
+                *orbit_at_beat = orbit as i32;
             }
         }
     }

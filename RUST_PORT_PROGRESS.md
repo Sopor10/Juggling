@@ -25,10 +25,10 @@ C# application code.
 | Area | Status | Notes |
 | --- | --- | --- |
 | Repository architecture inventory | Complete | 341 C# files, 74 Razor files, 96 test files; 8 routes, MCP surface and deployment mapped. |
-| Siteswap domain model, notation, transitions, orbits | Partial | Foundational values, canonical rotation, orbit generation, StateGraph, Transition primitives, inter-siteswap search, and causal diagram generation exist; diagram rendering remains. 49 Rust domain tests pass. |
+| Siteswap domain model, notation, transitions, orbits | Partial | Foundational values, canonical rotation, orbit generation, StateGraph, Transition primitives, inter-siteswap search, vanilla/passing diagram generation, and JIF vanilla mapping exist. 51 Rust domain tests pass. |
 | Generator, filters, state graphs | Partial | Rust siteswaps generator, filter contract, DSL compiler, and state graph foundations exist; parity and remaining graph/filter cases remain. |
 | Filter DSL parser and AST | Partial | Rust AST/parser, function registry, semantic validation, and generator filter compilation are implemented and connected to MCP GenerateSiteswaps. |
-| Causal diagrams and editor model | Partial | Core causal diagram values, standard siteswap diagram building, and vanilla JIF JSON mapping with unknown-field preservation are ported; passing diagrams, SVG rendering, and editor interactions remain. |
+| Causal diagrams and editor model | Partial | Core causal diagrams, standard/passing diagram builders, and vanilla JIF JSON mapping with unknown-field preservation are ported; passing JIF permutation expansion, SVG rendering, and editor interactions remain. |
 | Browser UI and navigation | Partial | New Leptos/Trunk shell has eight route placeholders and PWA groundwork; route behavior remains unported. |
 | Feeding and passing workflows | Not started | Includes local results and interface compatibility. |
 | MCP server and tool protocol | Partial | rmcp/Axum transport, all 13 known tools, static resources, and six prompts are ported; verify exact resource/prompt parity and HTTP deployment remains. 27 MCP tests pass. |
@@ -79,9 +79,9 @@ C# application code.
   ported core values and state graph primitives; MCP agent added 204 resources,
   six prompts, and generator/filter integration; UI agent scaffolded the eight
   route shell and PWA. Added MCP validation and local-siteswap tools; domain
-  (49 tests), MCP (27 tests), filter DSL (12 tests), generator build, and the
+  (51 tests), MCP (27 tests), filter DSL (12 tests), generator build, and the
   Leptos WASM check and Trunk release build pass. Added a PR CI job for Rust
   crates. Implemented canonical rotation, core causal diagram/standard diagram
-  generation, vanilla JIF mapping, and two more MCP tools. Functional route
-  parity and deployment cutover remain. Re-ran the C# golden-master adapter:
-  all 8 generator parity cases pass.
+  generation, vanilla JIF mapping, passing diagram builder, and more MCP tools.
+  Re-ran the C# golden-master adapter: all 8 generator cases and the filter
+  parity case pass. Functional route parity and deployment cutover remain.

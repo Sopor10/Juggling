@@ -175,9 +175,9 @@ impl SiteswapDiagramBuilder {
 fn orbit_indices(siteswap: &Siteswap) -> Vec<i32> {
     let mut indices = vec![-1; siteswap.len().min(crate::MAX_PERIOD_LENGTH)];
     for (orbit_index, orbit) in Orbit::create_from(siteswap).iter().enumerate() {
-        for beat in 0..indices.len() {
+        for (beat, index) in indices.iter_mut().enumerate() {
             if orbit.items()[beat] > 0 {
-                indices[beat] = orbit_index as i32;
+                *index = orbit_index as i32;
             }
         }
     }

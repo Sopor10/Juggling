@@ -4,6 +4,7 @@ mod jif;
 mod local_period;
 mod local_siteswap;
 mod orbit;
+mod passing_diagram_builder;
 mod passing_throw_names;
 mod period;
 mod siteswap;
@@ -26,6 +27,7 @@ pub use jif::{
 pub use local_period::LocalPeriod;
 pub use local_siteswap::LocalSiteswap;
 pub use orbit::Orbit;
+pub use passing_diagram_builder::{PassingDiagramBuilder, PassingDiagramError};
 pub use passing_throw_names::PassingThrowNames;
 pub use period::Period;
 pub use siteswap::{Siteswap, SiteswapError, MAX_PERIOD_LENGTH};

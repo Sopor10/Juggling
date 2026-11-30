@@ -64,6 +64,8 @@ impl Siteswap {
     }
 }
 
+// The recursive search carries its immutable query plus the current path state.
+#[allow(clippy::too_many_arguments)]
 fn recurse(
     from: &Siteswap,
     to: &Siteswap,
