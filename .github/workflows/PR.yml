@@ -31,6 +31,14 @@ jobs:
           cargo fmt --manifest-path rust/siteswaps-domain/Cargo.toml -- --check
           cargo fmt --manifest-path rust/siteswaps-mcp/Cargo.toml -- --check
           cargo fmt --manifest-path rust/web-app/Cargo.toml -- --check
+      - name: Install WASM generator tools
+        run: |
+          cargo install wasm-bindgen-cli --version 0.2.100 --locked --jobs 1
+          cargo install trunk --version 0.22.2 --locked --jobs 1
+      - name: Regenerate and verify web generator assets
+        run: |
+          bash rust/web-app/scripts/build-generator-wasm.sh
+          git diff --exit-code -- rust/web-app/public/rust/siteswaps_generator.js rust/web-app/public/rust/siteswaps_generator_bg.wasm
       - name: Test Rust libraries and MCP server
         run: |
           cargo test --manifest-path rust/siteswaps-generator/Cargo.toml
@@ -38,4 +46,26 @@ jobs:
           cargo test --manifest-path rust/siteswaps-domain/Cargo.toml
           cargo test --manifest-path rust/siteswaps-mcp/Cargo.toml
       - name: Check browser app for WebAssembly
-        run: cargo check --manifest-path rust/web-app/Cargo.toml --target wasm32-unknown-unknown
+        run: |
+          cargo check --manifest-path rust/web-app/Cargo.toml --target wasm32-unknown-unknown
+          cd rust/web-app
+          trunk build --release
+      - name: Set up Node.js for mobile browser regression
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: rust/web-app/package-lock.json
+      - name: Test generator flow in mobile Chromium
+        run: |
+          cd rust/web-app
+          npm ci
+          npx playwright install --with-deps chromium
+          python3 e2e/serve-spa.py > /tmp/rust-web-app-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:8088/ > /dev/null; then break; fi
+            sleep 1
+          done
+          npm run test:e2e

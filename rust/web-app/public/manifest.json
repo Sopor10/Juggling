@@ -1,0 +1,13 @@
+{
+  "name": "Passing Zone — Siteswap Generator",
+  "short_name": "Siteswaps",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f1fc",
+  "theme_color": "#241a3d",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
