@@ -31,7 +31,7 @@ C# application code.
 | Causal diagrams and editor model | Not started | Includes geometry, editing interactions, and rendering. |
 | Browser UI and navigation | Partial | New Leptos/Trunk shell has eight route placeholders and PWA groundwork; route behavior remains unported. |
 | Feeding and passing workflows | Not started | Includes local results and interface compatibility. |
-| MCP server and tool protocol | Partial | rmcp/Axum transport, static resources/prompts, resource tools, GenerateSiteswaps+DSL, ValidateSiteswap, and GetLocalSiteswap are ported; additional application tools remain. 10 MCP tests pass. |
+| MCP server and tool protocol | Partial | rmcp/Axum transport, static resources/prompts, resource tools, GenerateSiteswaps+DSL, ValidateSiteswap, GetLocalSiteswap, and AnalyzeSiteswap are ported; additional application tools remain. 12 MCP tests pass. |
 | Persistence, settings, URL state, PWA | Not started | Inventory needed across app and browser assets. |
 | Test suite and golden-master parity | Partial | Generator parity exists; rest remains .NET-only. |
 | Build, CI, packaging, deployment | Not started | Replace .NET toolchain and deployment only after Rust app covers current behavior. |
@@ -61,8 +61,8 @@ C# application code.
   (implementation delegated; route behavior remains unported).
 - `rust/siteswaps-mcp`: rmcp/Axum transport, 204 resources, six prompts,
   resource access, GenerateSiteswaps with DSL, ValidateSiteswap, and
-  GetLocalSiteswap are implemented; NormalizeSiteswap and AnalyzeSiteswap are
-  the next active tool ports.
+  GetLocalSiteswap, and AnalyzeSiteswap are implemented; CalculateTransitions
+  is the next active tool port and NormalizeSiteswap needs canonicalization.
 - `rust/siteswaps-filter-dsl`: standalone recursive-descent parser and typed AST
   plus function registry, validation, and compilation to the Rust generator's
   filter tree, added by the primary agent and used by MCP GenerateSiteswaps.
@@ -76,5 +76,5 @@ C# application code.
   ported core values and state graph primitives; MCP agent added 204 resources,
   six prompts, and generator/filter integration; UI agent scaffolded the eight
   route shell and PWA. Added MCP validation and local-siteswap tools; domain
-  (39 tests), MCP (10 tests), filter DSL (12 tests), and the Leptos WASM check
+  (39 tests), MCP (12 tests), filter DSL (12 tests), and the Leptos WASM check
   pass. Functional route parity and review are ongoing.
