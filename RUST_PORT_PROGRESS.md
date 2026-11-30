@@ -29,8 +29,8 @@ C# application code.
 | Generator, filters, state graphs | Partial | Rust siteswaps generator, filter contract, DSL compiler, and state graph foundations exist; parity and remaining graph/filter cases remain. |
 | Filter DSL parser and AST | Partial | Rust AST/parser, function registry, semantic validation, and generator filter compilation are implemented and connected to MCP GenerateSiteswaps. |
 | Causal diagrams and editor model | Partial | Core diagrams, standard/passing builders, and full DiagramSet JIF export with prop/limb permutations and unknown-field preservation are ported. Editor/SVG UI remains; malformed HighJack `588825` and exact .NET decimal precision remain parity gaps. |
-| Browser UI and navigation | Partial | Leptos maps all eight paths; initial generator, Details analysis, and Settings flows now work. Wizard parity and Feeding, Siteswap Lab, causal editor, transition graph, and localization remain. |
-| Feeding and passing workflows | Not started | Includes local results and interface compatibility. |
+| Browser UI and navigation | Partial | Leptos maps all eight paths; initial generator, Details analysis, Settings, and a basic editable Siteswap Lab work. Full Wizard parity, advanced Lab/Feeding flows, causal editor, transition graph, and localization remain. |
+| Feeding and passing workflows | Partial | Siteswap Lab supports basic throw editing; feeding generation and local results/interface compatibility remain. |
 | MCP server and tool protocol | Partial | rmcp/Axum matches all 13 tools, 204 resources, six prompts, schemas, and stateless HTTP behavior; additive structuredContent/outputSchema and Docker deployment remain. 27 MCP tests pass. |
 | Persistence, settings, URL state, PWA | Partial | Rust Settings persists preferences under the existing `settings` localStorage key; URL compatibility, install/update, offline behavior, and parity remain. |
 | Test suite and golden-master parity | Partial | 8 C# golden-master generator cases and filter parity pass; domain/MCP/DSL have 53/27/12 Rust tests; mobile E2E covers generator, Details, and Settings. Remaining workflows still need parity suites. |
