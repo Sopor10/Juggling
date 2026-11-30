@@ -120,7 +120,7 @@ fn compile_call(
         "startswith" | "endswith" | "contains" => {
             let filters = args
                 .iter()
-                .map(|arg| get_pattern_value(arg))
+                .map(get_pattern_value)
                 .filter_map(|v| match v {
                     Ok(value) if value >= 0 => {
                         Some(Ok(number_filter(vec![value], 1, CountMode::AtLeast)))
@@ -137,7 +137,7 @@ fn compile_call(
             let mut filters = Vec::new();
             filters.extend((0..min).map(|height| number_filter(vec![height], 0, CountMode::Exact)));
             filters.extend(
-                (max.saturating_add(1)..context.max_height)
+                (max.saturating_add(1)..=context.max_height)
                     .map(|height| number_filter(vec![height], 0, CountMode::Exact)),
             );
             Ok(Filter::All { filters })
@@ -145,7 +145,7 @@ fn compile_call(
         "maxheight" => {
             let max = get_number(args.first())?;
             Ok(Filter::All {
-                filters: (max.saturating_add(1)..context.max_height)
+                filters: (max.saturating_add(1)..=context.max_height)
                     .map(|height| number_filter(vec![height], 0, CountMode::Exact))
                     .collect(),
             })
@@ -300,7 +300,7 @@ mod tests {
     fn compiles_height_and_existence_filters() {
         assert!(
             matches!(compile(&parse("height(2,7)").unwrap(), context()).unwrap(),
-            Filter::All { filters } if filters.len() == 3)
+            Filter::All { filters } if filters.len() == 4)
         );
         assert!(matches!(
             compile(&parse("orbits(3)").unwrap(), context()).unwrap(),

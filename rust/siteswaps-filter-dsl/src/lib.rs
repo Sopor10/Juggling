@@ -213,28 +213,18 @@ pub fn validate(expression: &FilterExpression) -> ValidationResult {
 
 fn validate_name(name: &str, args: &[Argument], identifier: bool) -> ValidationResult {
     if is_reserved_keyword(name) {
-        let label = if identifier {
-            "Funktionsname"
-        } else {
-            "Funktionsname"
-        };
         return ValidationResult::failure(ValidationError {
             error_type: ValidationErrorType::ReservedKeyword,
             message: format!(
-                "'{name}' ist ein reserviertes Keyword und kann nicht als {label} verwendet werden."
+                "'{name}' ist ein reserviertes Keyword und kann nicht als Funktionsname verwendet werden."
             ),
             function_name: Some(name.to_owned()),
         });
     }
     let Some(function) = function_definition(name) else {
-        let message = if identifier {
-            format!("Unbekannte Funktion: '{name}'")
-        } else {
-            format!("Unbekannte Funktion: '{name}'")
-        };
         return ValidationResult::failure(ValidationError {
             error_type: ValidationErrorType::UnknownFunction,
-            message,
+            message: format!("Unbekannte Funktion: '{name}'"),
             function_name: Some(name.to_owned()),
         });
     };

@@ -25,13 +25,13 @@ C# application code.
 | Area | Status | Notes |
 | --- | --- | --- |
 | Repository architecture inventory | Complete | 341 C# files, 74 Razor files, 96 test files; 8 routes, MCP surface and deployment mapped. |
-| Siteswap domain model, notation, transitions, orbits | Partial | Foundational value types are in review; graph/transition/orbit/diagram APIs remain. |
-| Generator, filters, state graphs | Partial | Rust siteswaps generator and filter contract exist; state/transition graph generation remains to audit and port. |
-| Filter DSL parser and AST | Partial | Rust AST/parser, function registry, semantic validation, and generator filter compilation are implemented with focused tests; MCP integration remains. |
+| Siteswap domain model, notation, transitions, orbits | Partial | Foundational values, orbit generation, StateGraph, and Transition primitives exist; inter-siteswap transition search and diagram integration remain. |
+| Generator, filters, state graphs | Partial | Rust siteswaps generator, filter contract, DSL compiler, and state graph foundations exist; parity and remaining graph/filter cases remain. |
+| Filter DSL parser and AST | Partial | Rust AST/parser, function registry, semantic validation, and generator filter compilation are implemented and connected to MCP GenerateSiteswaps. |
 | Causal diagrams and editor model | Not started | Includes geometry, editing interactions, and rendering. |
 | Browser UI and navigation | Partial | New Leptos/Trunk shell has eight route placeholders and PWA groundwork; route behavior remains unported. |
 | Feeding and passing workflows | Not started | Includes local results and interface compatibility. |
-| MCP server and tool protocol | Partial | New rmcp/Axum server serves initialization and `GenerateSiteswaps`; remaining tools/resources/prompts/DSL integration remain. |
+| MCP server and tool protocol | Partial | rmcp/Axum transport, static resources/prompts, resource tools, GenerateSiteswaps+DSL are ported; additional application tools remain. |
 | Persistence, settings, URL state, PWA | Not started | Inventory needed across app and browser assets. |
 | Test suite and golden-master parity | Partial | Generator parity exists; rest remains .NET-only. |
 | Build, CI, packaging, deployment | Not started | Replace .NET toolchain and deployment only after Rust app covers current behavior. |
@@ -54,12 +54,13 @@ C# application code.
 
 ## Active slices
 
-- `rust/siteswaps-domain`: foundational domain value types and cyclic arrays
-  (implementation delegated; not yet reviewed or accepted).
+- `rust/siteswaps-domain`: foundational domain values and state-graph primitives
+  are implemented; review and inter-siteswap transition search continue.
 - `rust/web-app`: Leptos/Trunk shell with route placeholders and PWA groundwork
   (implementation delegated; route behavior remains unported).
-- `rust/siteswaps-mcp`: rmcp/Axum server scaffold and initial generator tool
-  (implementation delegated; remaining tools/resources/prompts/DSL remain).
+- `rust/siteswaps-mcp`: rmcp/Axum transport, 204 resources, six prompts,
+  resource access, and GenerateSiteswaps with DSL are implemented; additional
+  domain tools continue.
 - `rust/siteswaps-filter-dsl`: standalone recursive-descent parser and typed AST
   plus function registry, validation, and compilation to the Rust generator's
   filter tree, added by the primary agent. MCP integration remains.
@@ -69,6 +70,7 @@ C# application code.
 - 2026-11-30: Set the full-port goal; started a 15-minute heartbeat process;
   completed independent architecture audits for domain, UI, and MCP/operations;
   delegated the first three isolated Rust implementation slices. Added the
-  Filter DSL parser/validator/compiler crate (12 focused tests pass). Agents
-  produced initial Rust domain, UI shell, and MCP server slices; review and
-  parity work are ongoing.
+  Filter DSL parser/validator/compiler (12 focused tests pass). Domain agent
+  ported core values and state graph primitives; MCP agent added 204 resources,
+  six prompts, and generator/filter integration; UI agent scaffolded the eight
+  route shell and PWA. Functional route parity and review are ongoing.
