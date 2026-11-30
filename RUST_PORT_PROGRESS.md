@@ -34,7 +34,7 @@ C# application code.
 | MCP server and tool protocol | Partial | rmcp/Axum transport, static resources/prompts, resource tools, GenerateSiteswaps+DSL, ValidateSiteswap, GetLocalSiteswap, AnalyzeSiteswap, NormalizeSiteswap, and CalculateTransitions are ported; additional application tools remain. 17 MCP tests pass. |
 | Persistence, settings, URL state, PWA | Not started | Inventory needed across app and browser assets. |
 | Test suite and golden-master parity | Partial | Generator parity exists; rest remains .NET-only. |
-| Build, CI, packaging, deployment | Not started | Replace .NET toolchain and deployment only after Rust app covers current behavior. |
+| Build, CI, packaging, deployment | Partial | Rust CI now checks formatting/tests for generator, DSL, domain, MCP and WASM app; production Pages and preview deployment still use .NET. |
 | Performance and correctness reports | Partial | Generator benchmark report exists; broaden per subsystem and end-to-end UI. |
 
 ## Inventory details
@@ -77,6 +77,7 @@ C# application code.
   ported core values and state graph primitives; MCP agent added 204 resources,
   six prompts, and generator/filter integration; UI agent scaffolded the eight
   route shell and PWA. Added MCP validation and local-siteswap tools; domain
-  (45 tests), MCP (17 tests), filter DSL (12 tests), and the Leptos WASM check
-  pass. Implemented canonical rotation plus core causal diagram/standard
-  diagram generation. Functional route parity and review are ongoing.
+  (45 tests), MCP (17 tests), filter DSL (12 tests), generator build, and the
+  Leptos WASM check and Trunk release build pass. Added a PR CI job for Rust
+  crates. Implemented canonical rotation plus core causal diagram/standard
+  diagram generation. Functional route parity and deployment cutover remain.
