@@ -29,11 +29,11 @@ C# application code.
 | Generator, filters, state graphs | Partial | Rust siteswaps generator, filter contract, DSL compiler, and state graph foundations exist; parity and remaining graph/filter cases remain. |
 | Filter DSL parser and AST | Partial | Rust AST/parser, function registry, semantic validation, and generator filter compilation are implemented and connected to MCP GenerateSiteswaps. |
 | Causal diagrams and editor model | Partial | Core causal diagrams, standard/passing diagram builders, and vanilla JIF JSON mapping with unknown-field preservation are ported; passing JIF permutation expansion, SVG rendering, and editor interactions remain. |
-| Browser UI and navigation | Partial | New Leptos/Trunk shell maps all eight routes; the generator's first workflow works in a Rust WASM worker and has a mobile Playwright test. Wizard parity and seven route workflows remain. |
+| Browser UI and navigation | Partial | Leptos maps all eight paths; initial generator, Details analysis, and Settings flows now work. Wizard parity and Feeding, Siteswap Lab, causal editor, transition graph, and localization remain. |
 | Feeding and passing workflows | Not started | Includes local results and interface compatibility. |
 | MCP server and tool protocol | Partial | rmcp/Axum transport, all 13 known tools, static resources, and six prompts are ported; verify exact resource/prompt parity and HTTP deployment remains. 27 MCP tests pass. |
-| Persistence, settings, URL state, PWA | Not started | Inventory needed across app and browser assets. |
-| Test suite and golden-master parity | Partial | 8 C# golden-master generator cases and filter parity pass; domain/MCP/DSL have 51/27/12 Rust tests; mobile browser E2E returns 300 patterns. Remaining workflows still need parity suites. |
+| Persistence, settings, URL state, PWA | Partial | Rust Settings persists preferences under the existing `settings` localStorage key; URL compatibility, install/update, offline behavior, and parity remain. |
+| Test suite and golden-master parity | Partial | 8 C# golden-master generator cases and filter parity pass; domain/MCP/DSL have 51/27/12 Rust tests; mobile E2E covers generator, Details, and Settings. Remaining workflows still need parity suites. |
 | Build, CI, packaging, deployment | Partial | Rust CI now checks formatting/tests for generator, DSL, domain, MCP and WASM app; production Pages and preview deployment still use .NET. |
 | Performance and correctness reports | Partial | Generator benchmark report exists; broaden per subsystem and end-to-end UI. |
 
@@ -84,5 +84,6 @@ C# application code.
   crates. Implemented canonical rotation, core causal diagram/standard diagram
   generation, vanilla JIF mapping, passing diagram builder, and more MCP tools.
   Re-ran the C# golden-master adapter: all 8 generator cases and the filter
-  parity case pass. The Rust worker returns 300 patterns in a 390px mobile
-  browser with no errors; functional route parity and deployment cutover remain.
+  parity case pass. The 390px mobile browser test now covers the Rust worker,
+  generated Details links, and persisted Settings. Full route parity and
+  deployment cutover remain.
