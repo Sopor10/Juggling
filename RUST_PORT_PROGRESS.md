@@ -25,13 +25,13 @@ C# application code.
 | Area | Status | Notes |
 | --- | --- | --- |
 | Repository architecture inventory | Complete | 341 C# files, 74 Razor files, 96 test files; 8 routes, MCP surface and deployment mapped. |
-| Siteswap domain model, notation, transitions, orbits | Partial | Foundational values, orbit generation, StateGraph, and Transition primitives exist; inter-siteswap transition search and diagram integration remain. |
+| Siteswap domain model, notation, transitions, orbits | Partial | Foundational values, orbit generation, StateGraph, and Transition primitives exist; inter-siteswap transition search and diagram integration remain. 33 Rust domain tests pass. |
 | Generator, filters, state graphs | Partial | Rust siteswaps generator, filter contract, DSL compiler, and state graph foundations exist; parity and remaining graph/filter cases remain. |
 | Filter DSL parser and AST | Partial | Rust AST/parser, function registry, semantic validation, and generator filter compilation are implemented and connected to MCP GenerateSiteswaps. |
 | Causal diagrams and editor model | Not started | Includes geometry, editing interactions, and rendering. |
 | Browser UI and navigation | Partial | New Leptos/Trunk shell has eight route placeholders and PWA groundwork; route behavior remains unported. |
 | Feeding and passing workflows | Not started | Includes local results and interface compatibility. |
-| MCP server and tool protocol | Partial | rmcp/Axum transport, static resources/prompts, resource tools, GenerateSiteswaps+DSL are ported; additional application tools remain. |
+| MCP server and tool protocol | Partial | rmcp/Axum transport, static resources/prompts, resource tools, GenerateSiteswaps+DSL, ValidateSiteswap, and GetLocalSiteswap are ported; additional application tools remain. 10 MCP tests pass. |
 | Persistence, settings, URL state, PWA | Not started | Inventory needed across app and browser assets. |
 | Test suite and golden-master parity | Partial | Generator parity exists; rest remains .NET-only. |
 | Build, CI, packaging, deployment | Not started | Replace .NET toolchain and deployment only after Rust app covers current behavior. |
@@ -59,11 +59,12 @@ C# application code.
 - `rust/web-app`: Leptos/Trunk shell with route placeholders and PWA groundwork
   (implementation delegated; route behavior remains unported).
 - `rust/siteswaps-mcp`: rmcp/Axum transport, 204 resources, six prompts,
-  resource access, and GenerateSiteswaps with DSL are implemented; additional
-  domain tools continue.
+  resource access, GenerateSiteswaps with DSL, ValidateSiteswap, and
+  GetLocalSiteswap are implemented; NormalizeSiteswap and AnalyzeSiteswap are
+  the next active tool ports.
 - `rust/siteswaps-filter-dsl`: standalone recursive-descent parser and typed AST
   plus function registry, validation, and compilation to the Rust generator's
-  filter tree, added by the primary agent. MCP integration remains.
+  filter tree, added by the primary agent and used by MCP GenerateSiteswaps.
 
 ## Work log
 
@@ -73,4 +74,6 @@ C# application code.
   Filter DSL parser/validator/compiler (12 focused tests pass). Domain agent
   ported core values and state graph primitives; MCP agent added 204 resources,
   six prompts, and generator/filter integration; UI agent scaffolded the eight
-  route shell and PWA. Functional route parity and review are ongoing.
+  route shell and PWA. Added MCP validation and local-siteswap tools; domain
+  (33 tests), MCP (10 tests), filter DSL (12 tests), and the Leptos WASM check
+  pass. Functional route parity and review are ongoing.
