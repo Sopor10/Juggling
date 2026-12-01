@@ -143,6 +143,10 @@ async function main() {
     assert.equal(fedeeRows.length, 3, "preview should show feeder A and both generated fedees");
     assert.ok(fedeeRows.some((row) => /^B1 \(fedee\)\n\S+/.test(row)));
     assert.ok(fedeeRows.some((row) => /^B2 \(fedee\)\n\S+/.test(row)));
+    const startingClubs = page.locator(".feeding-starting-clubs");
+    await startingClubs.getByRole("heading", { name: "Starting clubs (left / right)" }).waitFor();
+    assert.equal(await startingClubs.locator(".feeding-club-row").count(), 3);
+    assert.match(await startingClubs.innerText(), /A\s+\d+ \/ \d+[\s\S]*B1\s+\d+ \/ \d+[\s\S]*B2\s+\d+ \/ \d+/);
     await page.getByLabel("Feeder siteswap").fill("43");
     await page.getByRole("button", { name: "Load feeder pattern" }).tap();
     assert.match(await page.locator(".feeding-feedback").innerText(), /landing collision/);

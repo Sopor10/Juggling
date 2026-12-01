@@ -2,6 +2,7 @@ use crate::i18n::{text, use_locale};
 use leptos::prelude::*;
 use siteswaps_domain::{DiagramSet, DiagramThrow, PassingDiagramBuilder};
 use siteswaps_generator::{Config, Filter, Request, generate_request};
+use std::collections::HashSet;
 
 #[derive(Clone, Debug, PartialEq)]
 struct FeedThrow {
@@ -131,6 +132,12 @@ pub fn FeedingPage() -> impl IntoView {
                                 <>
                                     <div class="feeding-preview-row"><span>"B1 (fedee)"</span><span class="feeding-preview-chip">{format_pattern(&b1_pattern)}</span></div>
                                     <div class="feeding-preview-row"><span>"B2 (fedee)"</span><span class="feeding-preview-chip">{format_pattern(&b2_pattern)}</span></div>
+                                    <StartingClubSummary
+                                        feeder={throws_for_diagram.iter().map(|throw| throw.height as i32).collect::<Vec<_>>()}
+                                        b1=b1_pattern.clone()
+                                        b2=b2_pattern.clone()
+                                        locale=locale
+                                    />
                                     <p class="feeding-ready" role="status">{text(locale, "Both fedee patterns satisfy the assigned feeder interface.", "Beide Feedee-Muster erfüllen die zugewiesene Feeder-Schnittstelle.")}</p>
                                     {match build_feed_diagram(&throws_for_diagram, &assignments_for_diagram, &b1_pattern, &b2_pattern) {
                                         Ok(diagram) => view! { <CombinedFeedDiagram diagram=diagram /> }.into_any(),
@@ -160,6 +167,86 @@ pub fn FeedingPage() -> impl IntoView {
             }}
         </section>
     }
+}
+
+#[component]
+fn StartingClubSummary(
+    feeder: Vec<i32>,
+    b1: Vec<i32>,
+    b2: Vec<i32>,
+    locale: crate::i18n::Locale,
+) -> impl IntoView {
+    let rows = [
+        ("A", starting_clubs_for_juggler(&feeder, 0, 2)),
+        ("B1", starting_clubs_for_juggler(&b1, 1, 2)),
+        ("B2", starting_clubs_for_juggler(&b2, 1, 2)),
+    ];
+    view! {
+        <section class="feeding-starting-clubs" aria-labelledby="feeding-clubs-title">
+            <h3 id="feeding-clubs-title">{text(locale, "Starting clubs (left / right)", "Startkeulen (links / rechts)")}</h3>
+            <dl>
+                {rows.into_iter().map(|(role, clubs)| view! {
+                    <div class="feeding-club-row">
+                        <dt>{role}</dt>
+                        <dd>{format!("{} / {}", clubs.left, clubs.right)}</dd>
+                    </div>
+                }).collect_view()}
+            </dl>
+        </section>
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct ClubHands {
+    left: i32,
+    right: i32,
+}
+
+/// Matches the C# StartingClubDistribution.ForJuggler passist simulation.
+fn starting_clubs_for_juggler(
+    heights: &[i32],
+    juggler: usize,
+    number_of_jugglers: usize,
+) -> ClubHands {
+    if heights.is_empty() || number_of_jugglers == 0 || juggler >= number_of_jugglers {
+        return ClubHands::default();
+    }
+
+    let limb_count = number_of_jugglers * 2;
+    let mut start_limbs = vec![0; limb_count];
+    let mut scheduled_landings = HashSet::new();
+    let mut missing = heights.iter().sum::<i32>() / heights.len() as i32;
+    let mut beat = 0usize;
+    while missing > 0 {
+        let height = heights[beat % heights.len()];
+        if height > 0 {
+            if !scheduled_landings.contains(&beat) {
+                start_limbs[beat % limb_count] += 1;
+                missing -= 1;
+            }
+            scheduled_landings.insert(beat + height as usize);
+        }
+        beat += 1;
+    }
+
+    let mut result = ClubHands::default();
+    for (limb, clubs) in start_limbs.into_iter().enumerate() {
+        let limb_juggler = limb % number_of_jugglers;
+        if limb_juggler != juggler {
+            continue;
+        }
+        let is_right = if number_of_jugglers % 2 == 1 {
+            limb % 2 == 0
+        } else {
+            limb < number_of_jugglers
+        };
+        if is_right {
+            result.right += clubs;
+        } else {
+            result.left += clubs;
+        }
+    }
+    result
 }
 
 #[component]
@@ -441,7 +528,23 @@ fn digit(height: u32) -> char {
 
 #[cfg(test)]
 mod tests {
-    use super::{build_feed_diagram, generate_feed_patterns, parse_feeder};
+    use super::{
+        ClubHands, build_feed_diagram, generate_feed_patterns, parse_feeder,
+        starting_clubs_for_juggler,
+    };
+
+    #[test]
+    fn starting_club_distribution_matches_csharp_78627_golden() {
+        let heights = [7, 8, 6, 2, 7];
+        assert_eq!(
+            starting_clubs_for_juggler(&heights, 0, 2),
+            ClubHands { left: 2, right: 2 }
+        );
+        assert_eq!(
+            starting_clubs_for_juggler(&heights, 1, 2),
+            ClubHands { left: 1, right: 1 }
+        );
+    }
 
     #[test]
     fn parses_three_person_feed_fixture_and_returns_landings() {

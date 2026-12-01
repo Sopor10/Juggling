@@ -286,6 +286,11 @@ button { font: inherit; }
 .feeding-incomplete { color: #80511a !important; font-weight: 750; }
 .feeding-preview-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .feeding-preview-chip { min-height: 40px; display: inline-flex; align-items: center; padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; background: white; color: var(--brand); font-weight: 750; }
+.feeding-starting-clubs { margin: 16px 0; padding: 12px; border-radius: 12px; background: var(--surface); }
+.feeding-starting-clubs h3 { margin: 0 0 8px; font-size: 1rem; }
+.feeding-starting-clubs dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.feeding-club-row { display: flex; justify-content: space-between; gap: 8px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: white; }
+.feeding-club-row dd { margin: 0; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 560px) {
   .feeding-pattern-form { grid-template-columns: 1fr; }
