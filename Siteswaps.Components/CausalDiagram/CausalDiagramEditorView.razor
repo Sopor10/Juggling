@@ -749,13 +749,13 @@
         var tx = x2 - (decimal)(double)dx / (decimal)length * 28m + normalX;
         var ty = y2 - (decimal)(double)dy / (decimal)length * 28m + normalY;
         if (Math.Abs(dx) < 1m && Math.Abs(dy) < 1m)
-            return FormattableString.Invariant($"M{x1 - 16},{y1 - 16} C{x1 - 52 + normalX},{y1 - 74 + normalY} {x1 + 52 + normalX},{y1 - 74 + normalY} {x1 + 16 + normalX},{y1 - 16 + normalY}");
+            return string.Create(CultureInfo.InvariantCulture, $"M{x1 - 16},{y1 - 16} C{x1 - 52 + normalX},{y1 - 74 + normalY} {x1 + 52 + normalX},{y1 - 74 + normalY} {x1 + 16 + normalX},{y1 - 16 + normalY}");
         if (sourceLine == targetLine)
         {
             var curve = Math.Sign((double)dx) * 35m;
-            return FormattableString.Invariant($"M{sx},{sy} C{x1 + dx / 3 + normalX},{y1 - curve + normalY} {x1 + 2m * dx / 3 + normalX},{y1 - curve + normalY} {tx},{ty}");
+            return string.Create(CultureInfo.InvariantCulture, $"M{sx},{sy} C{x1 + dx / 3 + normalX},{y1 - curve + normalY} {x1 + 2m * dx / 3 + normalX},{y1 - curve + normalY} {tx},{ty}");
         }
-        return FormattableString.Invariant($"M{sx},{sy} C{x1 + dx / 3 + normalX},{y1 + dy / 3 + normalY} {x1 + 2m * dx / 3 + normalX},{y1 + 2m * dy / 3 + normalY} {tx},{ty}");
+        return string.Create(CultureInfo.InvariantCulture, $"M{sx},{sy} C{x1 + dx / 3 + normalX},{y1 + dy / 3 + normalY} {x1 + 2m * dx / 3 + normalX},{y1 + 2m * dy / 3 + normalY} {tx},{ty}");
     }
 
     private decimal ParallelEdgeOffset(EditorCausalEdge edge)
