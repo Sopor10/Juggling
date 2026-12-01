@@ -232,7 +232,7 @@
                     {
                         var menuX = nodeX > SvgWidth - 220 ? nodeX - 208 : nodeX + 32;
                         <foreignObject class="throw-context-menu-foreign" x="@SvgNumber(menuX)" y="@(nodeY - 36)" width="204" height="@(groupedThrows.Length > 1 ? 204 : 156)">
-                            <div xmlns="http://www.w3.org/1999/xhtml" class="throw-context-menu" role="group" aria-label="Knotenaktionen" @onkeydown="HandleThrowMenuKey">
+                            <div xmlns="http://www.w3.org/1999/xhtml" class="throw-context-menu" role="group" aria-label="Knotenaktionen" @onkeydown="e => HandleThrowMenuKey(groupedThrows[0].Id, currentCycle, e)">
                                 @if (groupedThrows.Length > 1)
                                 {
                                     <label class="throw-context-menu-throw-select">
@@ -834,9 +834,12 @@
         _editingThrow = (node.Id, cycle);
     }
 
-    private void HandleThrowMenuKey(KeyboardEventArgs e)
+    private async Task HandleThrowMenuKey(string id, int cycle, KeyboardEventArgs e)
     {
-        if (e.Key == "Escape") _editingThrow = null;
+        if (e.Key != "Escape") return;
+        _editingThrow = null;
+        if (_module is not null)
+            await _module.InvokeVoidAsync("focusThrowTarget", _svg, id, cycle);
     }
 
     private async Task BeginEdgeDrag(string edgeId, int sourceCycle, PointerEventArgs e)

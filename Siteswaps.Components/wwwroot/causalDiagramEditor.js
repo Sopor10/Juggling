@@ -276,6 +276,13 @@ export function stopDrag() {
     if (activeMove) activeMove();
 }
 
+export function focusThrowTarget(svg, id, cycle) {
+    if (!svg) return;
+    const target = [...svg.querySelectorAll(".throw-hit-target")]
+        .find(item => item.dataset.throwId === id && item.dataset.cycle === String(cycle));
+    target?.focus({ preventScroll: true });
+}
+
 export function startEdgeDrag(svg, dotnet, edgeId, sourceCycle, pointerId, pointerType) {
     stopDrag();
     const touchInput = pointerType !== "mouse" || window.matchMedia("(pointer: coarse)").matches;

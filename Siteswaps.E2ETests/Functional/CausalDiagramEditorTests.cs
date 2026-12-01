@@ -303,6 +303,7 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         await deleteButton.FocusAsync();
         await deleteButton.PressAsync("Escape");
         (await page.Locator(".throw-context-menu").CountAsync()).Should().Be(0);
+        await Assertions.Expect(source).ToBeFocusedAsync();
         await source.ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
         await Assertions.Expect(page.Locator(".throw-context-menu")).ToBeVisibleAsync();
         (await animationWidget.GetAttributeAsync("data-throws"))
