@@ -125,6 +125,14 @@ async function main() {
     assert.match(await page.locator(".feeding-preview").innerText(), /Assignments complete: both fedees receive passes\./);
     await page.getByRole("button", { name: "Generate fedee patterns" }).tap();
     await page.getByText("Both fedee patterns satisfy the assigned feeder interface.").waitFor();
+    const combinedDiagram = page.getByRole("heading", { name: "Combined passing diagram" });
+    await combinedDiagram.waitFor();
+    const diagramRegion = page.getByRole("region", { name: "Combined feed diagram, scroll horizontally" });
+    const diagramRegionBox = await diagramRegion.boundingBox();
+    assert.ok(diagramRegionBox && diagramRegionBox.width >= 300, "combined feed diagram should fit the phone viewport");
+    const feedDiagram = page.locator(".feeding-diagram-svg");
+    assert.ok(await feedDiagram.locator(".feeding-diagram-throw-node").count() > 0, "combined diagram should render throws");
+    assert.ok(await feedDiagram.locator(".feeding-diagram-causal-edge").count() > 0, "combined diagram should render causal connections");
     const fedeeRows = await page.locator(".feeding-preview-row").allInnerTexts();
     assert.equal(fedeeRows.length, 3, "preview should show feeder A and both generated fedees");
     assert.ok(fedeeRows.some((row) => /^B1 \(fedee\)\n\S+/.test(row)));

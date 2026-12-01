@@ -39,7 +39,7 @@ function ensureRegistration() {
       registration.addEventListener('updatefound', () => {
         registration.installing?.addEventListener('statechange', offerUpdate);
       });
-    });
+    }).catch(error => console.error('Service worker registration failed:', error));
     navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload());
   }
   return registrationPromise;

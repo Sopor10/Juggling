@@ -40,6 +40,17 @@ struct GenerationOptions {
     advanced_filter: String,
 }
 
+struct ShareableUrlOptions<'a> {
+    period: usize,
+    jugglers: usize,
+    min_clubs: i32,
+    max_clubs: i32,
+    allowed_throws: &'a [i32],
+    required_throw: i32,
+    required_count: usize,
+    advanced_filter: &'a str,
+}
+
 #[component]
 pub fn WizardPage() -> impl IntoView {
     let locale = use_locale();
@@ -95,16 +106,16 @@ pub fn WizardPage() -> impl IntoView {
         }
         set_filter_error.set(String::new());
 
-        update_shareable_url(
+        update_shareable_url(ShareableUrlOptions {
             period,
             jugglers,
             min_clubs,
             max_clubs,
-            &allowed,
+            allowed_throws: &allowed,
             required_throw,
             required_count,
-            &advanced_filter,
-        );
+            advanced_filter: &advanced_filter,
+        });
 
         if allowed.is_empty() {
             set_results.set(Vec::new());
@@ -506,23 +517,24 @@ fn query_number(name: &str, default: usize, min: usize, max: usize) -> usize {
         .clamp(min, max)
 }
 
-fn update_shareable_url(
-    period: usize,
-    jugglers: usize,
-    min_clubs: i32,
-    max_clubs: i32,
-    allowed: &[i32],
-    required_throw: i32,
-    required_count: usize,
-    advanced_filter: &str,
-) {
+fn update_shareable_url(options: ShareableUrlOptions<'_>) {
+    let ShareableUrlOptions {
+        period,
+        jugglers,
+        min_clubs,
+        max_clubs,
+        allowed_throws,
+        required_throw,
+        required_count,
+        advanced_filter,
+    } = options;
     let Some(window) = web_sys::window() else {
         return;
     };
     let Ok(path) = window.location().pathname() else {
         return;
     };
-    let throws = allowed
+    let throws = allowed_throws
         .iter()
         .map(i32::to_string)
         .collect::<Vec<_>>()

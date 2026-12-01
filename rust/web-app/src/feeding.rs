@@ -1,5 +1,6 @@
 use crate::i18n::{text, use_locale};
 use leptos::prelude::*;
+use siteswaps_domain::{DiagramSet, DiagramThrow, PassingDiagramBuilder};
 use siteswaps_generator::{Config, Filter, Request, generate_request};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -110,6 +111,8 @@ pub fn FeedingPage() -> impl IntoView {
                             let complete = b1 + b2 == pass_count && b1 > 0 && b2 > 0;
                             let assignments_for_generation = selected.clone();
                             let throws_for_generation = throws.clone();
+                            let assignments_for_diagram = selected.clone();
+                            let throws_for_diagram = throws.clone();
                             view! {
                                 <section class="feeding-preview" aria-live="polite" aria-label=move || if locale.is_german() { "Zusammenfassung der Feed-Zuweisung" } else { "Feed assignment summary" }>
                                     <h2>{text(locale, "Feed preview", "Feed-Vorschau")}</h2>
@@ -129,6 +132,10 @@ pub fn FeedingPage() -> impl IntoView {
                                     <div class="feeding-preview-row"><span>"B1 (fedee)"</span><span class="feeding-preview-chip">{format_pattern(&b1_pattern)}</span></div>
                                     <div class="feeding-preview-row"><span>"B2 (fedee)"</span><span class="feeding-preview-chip">{format_pattern(&b2_pattern)}</span></div>
                                     <p class="feeding-ready" role="status">{text(locale, "Both fedee patterns satisfy the assigned feeder interface.", "Beide Feedee-Muster erfüllen die zugewiesene Feeder-Schnittstelle.")}</p>
+                                    {match build_feed_diagram(&throws_for_diagram, &assignments_for_diagram, &b1_pattern, &b2_pattern) {
+                                        Ok(diagram) => view! { <CombinedFeedDiagram diagram=diagram /> }.into_any(),
+                                        Err(error) => view! { <p class="feeding-feedback" role="status">{if locale.is_german() { format!("Feed-Diagramm nicht verfügbar: {error}") } else { format!("Feed diagram unavailable: {error}") }}</p> }.into_any(),
+                                    }}
                                 </>
                             })}
                                     {if complete {
@@ -153,6 +160,126 @@ pub fn FeedingPage() -> impl IntoView {
             }}
         </section>
     }
+}
+
+#[component]
+fn CombinedFeedDiagram(diagram: DiagramSet) -> impl IntoView {
+    let locale = use_locale();
+    let lane_views = ["A", "B1", "B2"].into_iter().enumerate().map(|(index, role)| {
+        let center = 62.0 + index as f64 * 98.0;
+        view! {
+            <>
+                <text class="feeding-diagram-lane-label" x="12" y=format!("{:.1}", center + 4.0)>{role}</text>
+                <line class="feeding-diagram-lane" x1="72" x2="772" y1=format!("{:.1}", center - 13.0) y2=format!("{:.1}", center - 13.0) />
+                <line class="feeding-diagram-lane" x1="72" x2="772" y1=format!("{:.1}", center + 13.0) y2=format!("{:.1}", center + 13.0) />
+            </>
+        }
+    }).collect_view();
+    let edges = diagram.causal_arrows.iter().enumerate().map(|(index, edge)| {
+        let from_x = passing_diagram_x(edge.from.time, diagram.step_count);
+        let to_x = passing_diagram_x(edge.to.time, diagram.step_count);
+        let from_y = passing_diagram_y(&edge.from);
+        let to_y = passing_diagram_y(&edge.to);
+        let curve = if (from_y - to_y).abs() < 1.0 { 20.0 } else { 0.0 };
+        let path = format!(
+            "M {from_x:.1} {from_y:.1} Q {:.1} {:.1} {to_x:.1} {to_y:.1}",
+            (from_x + to_x) / 2.0,
+            (from_y + to_y) / 2.0 - curve
+        );
+        view! { <path class="feeding-diagram-causal-edge" data-edge-index=index d=path marker-end="url(#feeding-arrowhead)" /> }
+    }).collect_view();
+    let nodes = diagram.throws.iter().map(|throw| {
+        let x = passing_diagram_x(throw.time, diagram.step_count);
+        let y = passing_diagram_y(throw);
+        let height = diagram.height_of(throw).unwrap_or(0);
+        let label = siteswaps_domain::transform_height(height).unwrap_or('?').to_string();
+        view! {
+            <g class="feeding-diagram-throw-node" data-juggler=throw.hand.person.name.clone() data-time=throw.time>
+                <circle cx=format!("{x:.1}") cy=format!("{y:.1}") r="12" />
+                <text x=format!("{x:.1}") y=format!("{:.1}", y + 4.0) text-anchor="middle">{label}</text>
+            </g>
+        }
+    }).collect_view();
+    view! {
+        <section class="feeding-combined-diagram" aria-labelledby="feeding-diagram-title">
+            <h3 id="feeding-diagram-title">{text(locale, "Combined passing diagram", "Kombiniertes Passdiagramm")}</h3>
+            <p class="field-hint">{text(locale, "Causal connections between feeder A and both fedees.", "Kausale Verbindungen zwischen Feeder A und beiden Fedees.")}</p>
+            <div class="diagram-svg-scroll" role="region" tabindex="0" aria-label=move || if locale.is_german() { "Feeddiagramm horizontal scrollen" } else { "Combined feed diagram, scroll horizontally" }>
+                <svg class="feeding-diagram-svg" viewBox="0 0 790 320" role="img" aria-label=move || if locale.is_german() { "Kombiniertes Kausaldiagramm mit drei Jongleuren" } else { "Combined causal diagram for three jugglers" }>
+                    <defs><marker id="feeding-arrowhead" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0 L0 6 L9 3 z" /></marker></defs>
+                    {lane_views}
+                    {edges}
+                    {nodes}
+                </svg>
+            </div>
+        </section>
+    }
+}
+
+fn build_feed_diagram(
+    feeder: &[FeedThrow],
+    assignments: &[Option<&str>],
+    b1: &[i32],
+    b2: &[i32],
+) -> Result<DiagramSet, String> {
+    if feeder.is_empty()
+        || assignments.len() != feeder.len()
+        || b1.len() != feeder.len()
+        || b2.len() != feeder.len()
+    {
+        return Err("The feeder and both fedee patterns must have the same period.".into());
+    }
+    let period = feeder.len();
+    let time_zones = [0, 1, 1];
+    let local_rows: [Vec<i32>; 3] = [
+        (0..period)
+            .map(|beat| feeder[(beat * 2) % period].height as i32)
+            .collect(),
+        (0..period)
+            .map(|beat| b1[(1 + beat * 2) % period])
+            .collect(),
+        (0..period)
+            .map(|beat| b2[(1 + beat * 2) % period])
+            .collect(),
+    ];
+    let mut targets = vec![vec![0usize; period]; 3];
+    for beat in 0..period {
+        let global_beat = (beat * 2) % period;
+        let feeder_height = local_rows[0][beat];
+        targets[0][beat] = if feeder_height % 2 == 0 {
+            0
+        } else {
+            match assignments[global_beat] {
+                Some("B1") => 1,
+                Some("B2") => 2,
+                _ => {
+                    return Err(
+                        "Every feeder pass must be assigned before showing the diagram.".into(),
+                    );
+                }
+            }
+        };
+        for (person, row) in local_rows.iter().enumerate().skip(1) {
+            targets[person][beat] = if row[beat] % 2 == 0 { person } else { 0 };
+        }
+    }
+    PassingDiagramBuilder::build(&time_zones, &local_rows, &targets)
+        .map_err(|error| error.to_string())
+}
+
+fn passing_diagram_x(time: f64, step_count: usize) -> f64 {
+    let wrapped = time.rem_euclid(step_count.max(1) as f64);
+    80.0 + wrapped / step_count.max(1) as f64 * 690.0
+}
+
+fn passing_diagram_y(throw: &DiagramThrow) -> f64 {
+    let person_index = match throw.hand.person.name.as_str() {
+        "B" => 1,
+        "C" => 2,
+        _ => 0,
+    };
+    let center = 62.0 + person_index as f64 * 98.0;
+    center + if throw.hand.name == "R" { -13.0 } else { 13.0 }
 }
 
 fn generate_feed_patterns(
@@ -314,7 +441,7 @@ fn digit(height: u32) -> char {
 
 #[cfg(test)]
 mod tests {
-    use super::{generate_feed_patterns, parse_feeder};
+    use super::{build_feed_diagram, generate_feed_patterns, parse_feeder};
 
     #[test]
     fn parses_three_person_feed_fixture_and_returns_landings() {
@@ -332,6 +459,38 @@ mod tests {
     #[test]
     fn rejects_feeder_landings_that_collide() {
         assert!(parse_feeder("43").unwrap_err().contains("collision"));
+    }
+
+    #[test]
+    fn builds_three_person_causal_diagram_for_the_assigned_passes() {
+        let feeder = parse_feeder("756").unwrap();
+        let assignments = [Some("B1"), Some("B2"), None];
+        let (b1, b2) = generate_feed_patterns(&feeder, &assignments).unwrap();
+        let diagram = build_feed_diagram(&feeder, &assignments, &b1, &b2).unwrap();
+
+        assert_eq!(diagram.jugglers.len(), 3);
+        assert!(!diagram.throws.is_empty());
+        let feeder_targets = diagram
+            .causal_arrows
+            .iter()
+            .filter(|edge| edge.from.hand.person.name == "A")
+            .map(|edge| edge.to.hand.person.name.as_str())
+            .collect::<std::collections::HashSet<_>>();
+        assert!(feeder_targets.contains("B"));
+        assert!(feeder_targets.contains("C"));
+
+        for edge in &diagram.causal_arrows {
+            let height = diagram.height_of(&edge.from).unwrap();
+            let from = edge.from.hand.person.name.as_str();
+            let to = edge.to.hand.person.name.as_str();
+            if height % 2 == 1 {
+                assert!(match from {
+                    "A" => to == "B" || to == "C",
+                    "B" | "C" => to == "A",
+                    _ => false,
+                });
+            }
+        }
     }
 
     #[test]

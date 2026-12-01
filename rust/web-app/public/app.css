@@ -55,29 +55,38 @@ button { font: inherit; }
 .pwa-banner, .pwa-install-button {
   position: fixed;
   z-index: 20;
-  right: 16px;
-  bottom: 16px;
   min-height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 8px 28px #241a3d33;
+  font: inherit;
+}
+.pwa-banner {
+  right: 12px;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  left: 12px;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 8px 12px 8px 16px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: white;
-  box-shadow: 0 8px 28px #241a3d33;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--surface);
+  color: var(--ink);
 }
 .pwa-banner button, .pwa-install-button {
-  min-height: 44px;
+  min-height: 48px;
+  padding: 10px 16px;
   border: 0;
   border-radius: 8px;
   background: var(--brand);
   color: white;
-  padding: 8px 14px;
   font-weight: 750;
   cursor: pointer;
 }
-.pwa-install-button { left: 16px; right: auto; }
+.pwa-install-button {
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+}
 
 .wizard-page-content { max-width: 760px; margin-inline: auto; }
 .wizard-intro { margin-bottom: 24px; }
@@ -239,13 +248,19 @@ button { font: inherit; }
 .settings-update-actions button, .settings-secondary-button { min-height: 48px; padding: 10px 16px; border: 1px solid var(--brand); border-radius: 10px; font: inherit; font-weight: 750; cursor: pointer; }
 .settings-secondary-button { background: white; color: var(--brand); }
 .settings-update-actions button:disabled { opacity: .65; cursor: wait; }
-.pwa-banner, .pwa-install-button { position: fixed; z-index: 20; min-height: 48px; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 8px 28px #241a3d33; font: inherit; }
-.pwa-banner { right: 12px; bottom: calc(72px + env(safe-area-inset-bottom)); left: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; background: var(--surface); color: var(--ink); }
-.pwa-banner button, .pwa-install-button { min-height: 48px; padding: 10px 16px; background: var(--brand); color: white; font-weight: 750; cursor: pointer; }
-.pwa-install-button { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); }
 @media (max-width: 420px) {
   .pwa-banner { align-items: stretch; flex-direction: column; }
   .pwa-banner button { width: 100%; }
   .settings-update-actions { display: grid; }
   .settings-update-actions button { width: 100%; }
 }
+
+.feeding-combined-diagram { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.feeding-combined-diagram h3 { margin: 0 0 8px; color: var(--brand); }
+.feeding-diagram-svg { display: block; width: 790px; max-width: none; height: auto; }
+.feeding-diagram-lane { stroke: var(--border); stroke-width: 1; }
+.feeding-diagram-lane-label { fill: var(--ink); font-size: 15px; font-weight: 800; }
+.feeding-diagram-causal-edge { fill: none; stroke: #2c83a5; stroke-width: 2; opacity: .7; }
+.feeding-diagram-svg marker path { fill: #2c83a5; }
+.feeding-diagram-throw-node circle { fill: #fff; stroke: var(--brand); stroke-width: 2; }
+.feeding-diagram-throw-node text { fill: var(--ink); font-size: 10px; font-weight: 800; pointer-events: none; }

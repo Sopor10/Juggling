@@ -1,3 +1,4 @@
+use rmcp::ErrorData as McpError;
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -44,5 +45,46 @@ impl<T: JsonSchema> ToolResponse<T> {
             }),
             is_success: false,
         }
+    }
+
+    pub(super) fn into_text(self) -> Result<String, McpError>
+    where
+        T: Serialize,
+    {
+        serde_json::to_string(&self).map_err(|error| {
+            McpError::internal_error(format!("failed to serialize tool response: {error}"), None)
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ToolResponse;
+    use serde_json::json;
+
+    #[test]
+    fn tool_responses_keep_the_legacy_json_text_shape() {
+        let success = ToolResponse::success(true).into_text().unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&success).unwrap(),
+            json!({
+                "data": true,
+                "isSuccess": true
+            })
+        );
+
+        let failure = ToolResponse::<bool>::failure("invalid", Some("siteswap"))
+            .into_text()
+            .unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&failure).unwrap(),
+            json!({
+                "error": {
+                    "message": "invalid (Parameter 'siteswap')",
+                    "parameter": "siteswap"
+                },
+                "isSuccess": false
+            })
+        );
     }
 }

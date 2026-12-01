@@ -1,6 +1,6 @@
 use axum::Router;
 use rmcp::{
-    handler::server::wrapper::{Json, Parameters},
+    handler::server::wrapper::Parameters,
     model::{
         GetPromptRequestParams, GetPromptResponse, GetPromptResult, Implementation,
         ListPromptsResult, ListResourcesResult, Prompt, PromptArgument, PromptMessage,
@@ -269,10 +269,7 @@ impl SiteswapsServer {
     async fn generate_transition_graph(
         &self,
         Parameters(args): Parameters<generate_transition_graph::GenerateTransitionGraphArgs>,
-    ) -> Result<
-        Json<tool_response::ToolResponse<generate_transition_graph::TransitionGraphInfo>>,
-        McpError,
-    > {
+    ) -> Result<String, McpError> {
         let response = match generate_transition_graph::generate(args.siteswaps, args.max_length) {
             Ok(data) => tool_response::ToolResponse::success(data),
             Err(error) => {
@@ -284,7 +281,7 @@ impl SiteswapsServer {
                 tool_response::ToolResponse::failure(error, Some(parameter))
             }
         };
-        Ok(Json(response))
+        response.into_text()
     }
 
     #[tool(
@@ -294,13 +291,12 @@ impl SiteswapsServer {
     async fn simulate_throw(
         &self,
         Parameters(args): Parameters<simulate_throw::SimulateThrowArgs>,
-    ) -> Result<Json<tool_response::ToolResponse<simulate_throw::ThrowSimulationResult>>, McpError>
-    {
+    ) -> Result<String, McpError> {
         let response = match simulate_throw::simulate(args.siteswap) {
             Ok(data) => tool_response::ToolResponse::success(data),
             Err(error) => tool_response::ToolResponse::failure(error, Some("siteswap")),
         };
-        Ok(Json(response))
+        response.into_text()
     }
 
     #[tool(
@@ -310,7 +306,7 @@ impl SiteswapsServer {
     async fn swap_positions(
         &self,
         Parameters(args): Parameters<swap_positions::SwapPositionsArgs>,
-    ) -> Result<Json<tool_response::ToolResponse<String>>, McpError> {
+    ) -> Result<String, McpError> {
         let parameter = if args.position1 < 0 {
             "position1"
         } else if args.position2 < 0 {
@@ -337,7 +333,7 @@ impl SiteswapsServer {
                 tool_response::ToolResponse::failure(error, Some(parameter))
             }
         };
-        Ok(Json(response))
+        response.into_text()
     }
 
     #[tool(
@@ -347,13 +343,12 @@ impl SiteswapsServer {
     async fn generate_state_graph(
         &self,
         Parameters(args): Parameters<generate_state_graph::GenerateStateGraphArgs>,
-    ) -> Result<Json<tool_response::ToolResponse<generate_state_graph::StateGraphInfo>>, McpError>
-    {
+    ) -> Result<String, McpError> {
         let response = match generate_state_graph::generate(args.siteswap) {
             Ok(data) => tool_response::ToolResponse::success(data),
             Err(error) => tool_response::ToolResponse::failure(error, Some("siteswap")),
         };
-        Ok(Json(response))
+        response.into_text()
     }
 
     #[tool(
@@ -363,10 +358,7 @@ impl SiteswapsServer {
     async fn generate_causal_diagram(
         &self,
         Parameters(args): Parameters<generate_causal_diagram::GenerateCausalDiagramArgs>,
-    ) -> Result<
-        Json<tool_response::ToolResponse<generate_causal_diagram::CausalDiagramInfo>>,
-        McpError,
-    > {
+    ) -> Result<String, McpError> {
         let response = match generate_causal_diagram::generate(args.siteswap, args.number_of_hands)
         {
             Ok(data) => tool_response::ToolResponse::success(data),
@@ -379,7 +371,7 @@ impl SiteswapsServer {
                 tool_response::ToolResponse::failure(error, Some(parameter))
             }
         };
-        Ok(Json(response))
+        response.into_text()
     }
 
     #[tool(
@@ -389,12 +381,12 @@ impl SiteswapsServer {
     async fn normalize_siteswap(
         &self,
         Parameters(args): Parameters<normalize_siteswap::NormalizeSiteswapArgs>,
-    ) -> Result<Json<tool_response::ToolResponse<String>>, McpError> {
+    ) -> Result<String, McpError> {
         let response = match normalize_siteswap::normalize(args.siteswap) {
             Ok(data) => tool_response::ToolResponse::success(data),
             Err(error) => tool_response::ToolResponse::failure(error, Some("siteswap")),
         };
-        Ok(Json(response))
+        response.into_text()
     }
 
     #[tool(
@@ -404,10 +396,7 @@ impl SiteswapsServer {
     async fn calculate_transitions(
         &self,
         Parameters(args): Parameters<calculate_transitions::CalculateTransitionsArgs>,
-    ) -> Result<
-        Json<tool_response::ToolResponse<Vec<calculate_transitions::TransitionInfo>>>,
-        McpError,
-    > {
+    ) -> Result<String, McpError> {
         let response = match calculate_transitions::calculate(args) {
             Ok(data) => tool_response::ToolResponse::success(data),
             Err(error) => {
@@ -421,7 +410,7 @@ impl SiteswapsServer {
                 tool_response::ToolResponse::failure(error, Some(parameter))
             }
         };
-        Ok(Json(response))
+        response.into_text()
     }
 
     #[tool(
@@ -431,8 +420,7 @@ impl SiteswapsServer {
     async fn analyze_siteswap(
         &self,
         Parameters(args): Parameters<AnalyzeSiteswapArgs>,
-    ) -> Result<Json<tool_response::ToolResponse<analyze_siteswap::SiteswapAnalysis>>, McpError>
-    {
+    ) -> Result<String, McpError> {
         let response = match analyze_siteswap::analyze(&args.siteswap, args.number_of_jugglers) {
             Ok(data) => tool_response::ToolResponse::success(data),
             Err(error) => {
@@ -444,7 +432,7 @@ impl SiteswapsServer {
                 tool_response::ToolResponse::failure(error, Some(parameter))
             }
         };
-        Ok(Json(response))
+        response.into_text()
     }
 
     #[tool(
@@ -454,10 +442,8 @@ impl SiteswapsServer {
     async fn validate_siteswap(
         &self,
         Parameters(args): Parameters<ValidateSiteswapArgs>,
-    ) -> Result<Json<tool_response::ToolResponse<bool>>, McpError> {
-        Ok(Json(tool_response::ToolResponse::success(
-            validate_siteswap(&args.siteswap),
-        )))
+    ) -> Result<String, McpError> {
+        tool_response::ToolResponse::success(validate_siteswap(&args.siteswap)).into_text()
     }
 
     #[tool(
@@ -467,7 +453,7 @@ impl SiteswapsServer {
     async fn get_local_siteswap(
         &self,
         Parameters(args): Parameters<GetLocalSiteswapArgs>,
-    ) -> Result<Json<tool_response::ToolResponse<LocalSiteswapInfo>>, McpError> {
+    ) -> Result<String, McpError> {
         let response = match local_siteswap_info(args) {
             Ok(data) => tool_response::ToolResponse::success(data),
             Err(error) => {
@@ -481,7 +467,7 @@ impl SiteswapsServer {
                 tool_response::ToolResponse::failure(error, Some(parameter))
             }
         };
-        Ok(Json(response))
+        response.into_text()
     }
 
     #[tool(
@@ -491,7 +477,7 @@ impl SiteswapsServer {
     async fn list_all_resources(
         &self,
         Parameters(args): Parameters<ListResourcesArgs>,
-    ) -> Result<Json<tool_response::ToolResponse<Vec<ResourceListItem>>>, McpError> {
+    ) -> Result<String, McpError> {
         let query = args.contains.as_deref().filter(|v| !v.trim().is_empty());
         let mut items: Vec<_> = resources()
             .into_iter()
@@ -503,7 +489,7 @@ impl SiteswapsServer {
             })
             .collect();
         items.sort_by(|a, b| a.uri.cmp(&b.uri));
-        Ok(Json(tool_response::ToolResponse::success(items)))
+        tool_response::ToolResponse::success(items).into_text()
     }
 
     #[tool(
@@ -513,7 +499,7 @@ impl SiteswapsServer {
     async fn get_resource(
         &self,
         Parameters(args): Parameters<GetResourceArgs>,
-    ) -> Result<Json<tool_response::ToolResponse<String>>, McpError> {
+    ) -> Result<String, McpError> {
         let response = if args.uri.trim().is_empty() {
             tool_response::ToolResponse::failure("URI cannot be empty.", Some("uri"))
         } else {
@@ -528,7 +514,7 @@ impl SiteswapsServer {
                     )
                 })
         };
-        Ok(Json(response))
+        response.into_text()
     }
 
     #[tool(
@@ -538,7 +524,7 @@ impl SiteswapsServer {
     async fn generate_siteswaps(
         &self,
         Parameters(args): Parameters<GenerateSiteswapsArgs>,
-    ) -> Result<Json<Vec<String>>, McpError> {
+    ) -> Result<String, McpError> {
         if args.period <= 0 {
             return Err(McpError::invalid_params("period must be at least 1", None));
         }
@@ -566,7 +552,12 @@ impl SiteswapsServer {
             .into_iter()
             .map(format_siteswap)
             .collect::<Result<Vec<_>, _>>()?;
-        Ok(Json(patterns))
+        serde_json::to_string(&patterns).map_err(|error| {
+            McpError::internal_error(
+                format!("failed to serialize generated siteswaps: {error}"),
+                None,
+            )
+        })
     }
 }
 
@@ -802,6 +793,13 @@ mod tests {
         assert!(all
             .iter()
             .all(|resource| resource.uri.starts_with("resource://mcp/")));
+    }
+
+    #[test]
+    fn tool_definitions_match_legacy_without_output_schemas() {
+        let tools = SiteswapsServer::tool_router().list_all();
+        assert_eq!(tools.len(), 13);
+        assert!(tools.iter().all(|tool| tool.output_schema.is_none()));
     }
 
     fn generator_args(filter: Option<&str>, jugglers: Option<usize>) -> GenerateSiteswapsArgs {

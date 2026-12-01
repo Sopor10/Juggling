@@ -28,13 +28,13 @@ C# application code.
 | Generator, filters, state graphs | Partial | Rust siteswaps generator, filter contract, DSL compiler, and state graph foundations exist; parity and remaining graph/filter cases remain. |
 | Filter DSL parser and AST | Partial | Rust AST/parser, function registry, semantic validation, and generator filter compilation are implemented and connected to MCP GenerateSiteswaps. |
 | Causal diagrams and editor model | Partial | Core diagrams, standard/passing builders, and full DiagramSet JIF export with prop/limb permutations and unknown-field preservation are ported. Rust UI renders/edits a validated causal SVG, exports vanilla JIF for 1–6 jugglers, and imports patterns from vanilla JIF descriptions; arbitrary JIF diagrams, full multi-juggler editing, drag/presets, malformed HighJack `588825`, and exact .NET decimal precision remain parity gaps. |
-| Browser UI and navigation | Partial | Leptos maps all eight paths; Wizard, Details, Settings, Siteswap Lab, Feeding, causal editor, and transition graph have functional slices, with current-route English/German localization. Five phone-width Playwright flows cover generation/filter DSL, Feeding, diagram editing/JIF, transition graph, localization, and PWA controls. Full workflow parity remains. |
-| Feeding and passing workflows | Partial | Siteswap Lab supports throw/beat editing and collision feedback; Feeding validates feeder landings, assigns odd passes to two partners, and previews three-person feeds. Basic fedee generation via interface filters is implemented; club-distribution parity, interface-aware selection, and combined diagram remain. |
-| MCP server and tool protocol | Partial | rmcp/Axum matches all 13 tools, 204 resources, six prompts, schemas, and stateless HTTP behavior; the non-root Docker image is built locally and in PR CI. Additive structuredContent/outputSchema and production publishing/cutover remain. 27 MCP tests pass. |
+| Browser UI and navigation | Partial | Leptos maps all eight paths; Wizard, Details, Settings, Siteswap Lab, Feeding, causal editor, and transition graph have functional slices, with current-route English/German localization. Six phone-width Playwright flows cover generation/filter DSL, Feeding and combined diagram, Siteswap Lab passing mode, diagram editing/JIF, transition graph, localization, and PWA controls. Full workflow parity remains. |
+| Feeding and passing workflows | Partial | Siteswap Lab supports throw/beat editing and collision feedback; Feeding validates feeder landings, assigns odd passes to two partners, and previews three-person feeds. Basic fedee generation via interface filters and a static combined causal diagram via PassingDiagramBuilder are implemented; club-distribution parity, interface-aware selection, rotation, and animated Passist view remain. |
+| MCP server and tool protocol | Partial | rmcp/Axum matches all 13 tools, 204 resources, six prompts, JSON text result format, no outputSchema, and stateless HTTP behavior; the non-root Docker image builds locally and in PR CI. Production publishing/cutover remains. 29 MCP tests pass. |
 | Persistence, settings, URL state, PWA | Partial | Rust Settings persists preferences under the existing `settings` localStorage key; share URLs support nested DSL expressions and transition graphs. Settings exposes update checks/install confirmation, the PWA has install/update controls, and offline behavior/parity remain. |
-| Test suite and golden-master parity | Partial | 8 C# golden-master generator cases and filter parity pass; domain/MCP/DSL have 53/27/12 Rust tests; web-app has 12 focused tests and five mobile E2E flows cover generation/filter state, Details, Settings, Lab, Feeding, diagram editing, transition graph, and language switching. Remaining workflow parity suites are needed. |
+| Test suite and golden-master parity | Partial | 8 C# golden-master generator cases and filter parity pass; domain/MCP/DSL/web-app have 53/29/12/15 Rust tests; six mobile E2E flows cover generation/filter DSL, Details, Settings, Lab, Feeding, diagram editing/JIF, transition graph, localization, and PWA controls. Remaining workflow parity suites are needed. |
 | Build, CI, packaging, deployment | Partial | Rust CI checks formatting/tests, WASM app and now builds a pinned non-root Rust MCP container. Local container build and MCP initialize request succeed. Production Pages, preview deployment, and MCP publishing/cutover still use .NET. |
-| Performance and correctness reports | Partial | Generator benchmark report exists; broaden per subsystem and end-to-end UI. |
+| Performance and correctness reports | Partial | Native/.NET, Node WASM, and real Chromium worker/UI measurements are documented; warm browser worker p50 is 5.8 ms for 8,946 outputs. A controlled end-to-end C# browser comparison is unavailable, so the 200% browser gain is not formally proven. |
 
 ## Inventory details
 
@@ -121,3 +121,8 @@ C# application code.
   Chromium run measures the warm worker at 5.8 ms median for 8,946 outputs and a
   separate Wizard path at 61.8 ms for 122 rendered rows; the report explicitly
   avoids claiming a controlled 200% browser gain over the unlike native .NET path.
+
+- 2026-12-01: Feeding now renders the combined three-person causal diagram, the
+  Siteswap Lab has a live-validating two-person passing editor, and the Rust MCP
+  response contract matches C# JSON-text tool results without outputSchema. MCP
+  tests pass 29/29; web-app tests pass 15/15; all six mobile E2Es pass locally.

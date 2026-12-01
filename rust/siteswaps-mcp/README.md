@@ -21,8 +21,10 @@ docker run --rm -p 8000:8000 siteswaps-mcp:local
 
 ## Ported MCP surface
 
+- Tool calls preserve the C# wire contract: `ToolResult` objects and generated pattern lists are JSON-serialized into a text content block. The Rust service omits `structuredContent` and `outputSchema`, matching the current .NET server.
+
 - HTTP Streamable transport and initialize lifecycle.
-- `GenerateSiteswaps` with the .NET tool's parameter names and defaults. The initial Rust implementation supports unfiltered generation, result limit and timeout, and formats heights 10–35 as `a`–`z`.
+- `GenerateSiteswaps` with the .NET tool's parameter names and defaults. It supports the filter DSL, result limit and timeout, and formats heights 10–35 as `a`–`z`.
 
 The MCP `GenerateSiteswaps` endpoint parses, validates and compiles the Filter DSL into the generator request. Functions that depend on juggler count (`pattern` and `passes`) require `numberOfJugglers`; DSL parse, validation and compile errors return MCP invalid-params errors. Omitting the filter retains the original unfiltered generator path.
 
