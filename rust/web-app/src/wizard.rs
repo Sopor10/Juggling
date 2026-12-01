@@ -286,6 +286,10 @@ pub fn WizardPage() -> impl IntoView {
                         {text(locale, "Nested filter expression", "Verschachtelter Filterausdruck")}
                         <HelpIcon id="filter-expression-help" locale=locale label_en="Help for nested filters" label_de="Hilfe zu verschachtelten Filtern" text_en="Combine filters with AND, OR, NOT and parentheses. Example: minOcc([5,7],1) AND NOT hasZeros." text_de="Kombiniere Filter mit AND, OR, NOT und Klammern. Beispiel: minOcc([5,7],1) AND NOT hasZeros." />
                     </legend>
+                    <FilterBuilder locale=locale on_expression=Callback::new(move |expression| {
+                        set_advanced_filter.set(expression);
+                        set_filter_error.set(String::new());
+                    }) />
                     <label class="number-field" for="nested-filter-expression">
                         <span>{text(locale, "Filter expression (optional)", "Filterausdruck (optional)")}</span>
                         <textarea
@@ -371,6 +375,119 @@ pub fn WizardPage() -> impl IntoView {
                 }}
             </section>
         </section>
+    }
+}
+
+/// A compact visual composer for the most common two-predicate boolean filters.
+/// The generated DSL remains visible/editable below, so every supported DSL
+/// expression can still be inspected and refined in advanced mode.
+#[component]
+fn FilterBuilder(locale: Locale, on_expression: Callback<String>) -> impl IntoView {
+    let functions = [
+        "hasZeros",
+        "noZeros",
+        "ground",
+        "excited",
+        "passes",
+        "minOcc",
+        "maxOcc",
+        "exactOcc",
+        "height",
+        "maxHeight",
+        "minHeight",
+        "orbits",
+        "passRatio",
+        "pattern",
+        "startsWith",
+        "endsWith",
+        "contains",
+        "state",
+    ];
+    let (left_fn, set_left_fn) = signal("hasZeros".to_string());
+    let (left_args, set_left_args) = signal(String::new());
+    let (left_not, set_left_not) = signal(false);
+    let (join, set_join) = signal("AND".to_string());
+    let (right_fn, set_right_fn) = signal("noZeros".to_string());
+    let (right_args, set_right_args) = signal(String::new());
+    let (right_not, set_right_not) = signal(false);
+    let (include_right, set_include_right) = signal(false);
+    let update = Callback::new(move |_: ()| {
+        let left = format!(
+            "{}{}{}",
+            if left_not.get_untracked() { "NOT " } else { "" },
+            left_fn.get_untracked(),
+            format_builder_args(&left_args.get_untracked())
+        );
+        let expression = if include_right.get_untracked() {
+            let right = format!(
+                "{}{}{}",
+                if right_not.get_untracked() {
+                    "NOT "
+                } else {
+                    ""
+                },
+                right_fn.get_untracked(),
+                format_builder_args(&right_args.get_untracked())
+            );
+            format!("({left}) {} ({right})", join.get_untracked())
+        } else {
+            left
+        };
+        on_expression.run(expression);
+    });
+    view! {
+        <div class="filter-builder" aria-label=move || if locale.is_german() { "Visueller Filter-Generator" } else { "Visual filter builder" }>
+            <p class="filter-builder-hint">{text(locale, "Build a filter, then edit its DSL below if needed.", "Erstelle einen Filter und passe bei Bedarf den DSL-Ausdruck unten an.")}</p>
+            <div class="filter-builder-row">
+                <label class="number-field"><span>{text(locale, "Predicate", "Bedingung")}</span>
+                    <select aria-label=move || if locale.is_german() { "Erste Filterbedingung" } else { "First filter predicate" }
+                        on:change=move |ev| { set_left_fn.set(event_target_value(&ev)); update.run(()); }>
+                        {functions.into_iter().map(|name| view! { <option value=name>{name}</option> }).collect_view()}
+                    </select>
+                </label>
+                <label class="number-field"><span>{text(locale, "Arguments (DSL syntax)", "Argumente (DSL-Syntax)")}</span>
+                    <input type="text" aria-label=move || if locale.is_german() { "Argumente der ersten Bedingung" } else { "Arguments for first predicate" } placeholder="(3,1) or ([5,7],1)"
+                        on:input=move |ev| { set_left_args.set(event_target_value(&ev)); update.run(()); } />
+                </label>
+                <label class="filter-builder-check"><input type="checkbox" aria-label=move || if locale.is_german() { "Erste Bedingung negieren" } else { "Negate first predicate" }
+                    on:change=move |ev| { set_left_not.set(event_target_checked(&ev)); update.run(()); } />{text(locale, "NOT", "NICHT")}</label>
+            </div>
+            <div class="filter-builder-row">
+                <label class="filter-builder-check"><input type="checkbox" aria-label=move || if locale.is_german() { "Zweite Bedingung hinzufügen" } else { "Add a second predicate" }
+                    on:change=move |ev| { set_include_right.set(event_target_checked(&ev)); update.run(()); } />{text(locale, "Add condition", "Bedingung hinzufügen")}</label>
+                <Show when=move || include_right.get()>
+                    <label class="number-field"><span>{text(locale, "Combine with", "Verknüpfen mit")}</span>
+                        <select aria-label=move || if locale.is_german() { "Bedingungen verknüpfen" } else { "Combine predicates" }
+                            on:change=move |ev| { set_join.set(event_target_value(&ev)); update.run(()); }>
+                            <option value="AND">AND</option><option value="OR">OR</option>
+                        </select>
+                    </label>
+                    <label class="number-field"><span>{text(locale, "Predicate", "Bedingung")}</span>
+                        <select aria-label=move || if locale.is_german() { "Zweite Filterbedingung" } else { "Second filter predicate" }
+                            on:change=move |ev| { set_right_fn.set(event_target_value(&ev)); update.run(()); }>
+                            {functions.into_iter().map(|name| view! { <option value=name>{name}</option> }).collect_view()}
+                        </select>
+                    </label>
+                    <label class="number-field"><span>{text(locale, "Arguments", "Argumente")}</span>
+                        <input type="text" aria-label=move || if locale.is_german() { "Argumente der zweiten Bedingung" } else { "Arguments for second predicate" }
+                            on:input=move |ev| { set_right_args.set(event_target_value(&ev)); update.run(()); } />
+                    </label>
+                    <label class="filter-builder-check"><input type="checkbox" aria-label=move || if locale.is_german() { "Zweite Bedingung negieren" } else { "Negate second predicate" }
+                        on:change=move |ev| { set_right_not.set(event_target_checked(&ev)); update.run(()); } />{text(locale, "NOT", "NICHT")}</label>
+                </Show>
+            </div>
+        </div>
+    }
+}
+
+fn format_builder_args(args: &str) -> String {
+    let args = args.trim();
+    if args.is_empty() {
+        String::new()
+    } else if args.starts_with('(') && args.ends_with(')') {
+        args.to_string()
+    } else {
+        format!("({args})")
     }
 }
 
@@ -620,7 +737,7 @@ fn PatternRow(pattern: GeneratedPattern) -> impl IntoView {
 
 #[cfg(test)]
 mod tests {
-    use super::compile_advanced_filter;
+    use super::{compile_advanced_filter, format_builder_args};
     use siteswaps_generator::{Config, Filter, Request, generate_request};
 
     #[test]
@@ -666,5 +783,21 @@ mod tests {
         assert!(rows.iter().all(|row| {
             row.iter().filter(|height| **height == 3).count() == 1 && !row.contains(&0)
         }));
+    }
+
+    #[test]
+    fn visual_builder_arguments_preserve_dsl_lists_and_parentheses() {
+        assert_eq!(format_builder_args("3,1"), "(3,1)");
+        assert_eq!(format_builder_args("([5,7],1)"), "([5,7],1)");
+        assert_eq!(format_builder_args(" "), "");
+        compile_advanced_filter(
+            &format!("exactOcc{} AND NOT hasZeros", format_builder_args("3,1")),
+            5,
+            5,
+            2,
+            7,
+            2,
+        )
+        .expect("builder output must be accepted by the DSL validator");
     }
 }

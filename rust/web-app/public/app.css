@@ -105,6 +105,13 @@ button { font: inherit; }
 .number-field textarea { min-height: 88px; resize: vertical; font-family: ui-monospace, monospace; }
 .throw-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .throw-fieldset legend { color: var(--ink); font-size: 15px; font-weight: 800; }
+.filter-builder { display: grid; gap: 10px; margin: 12px 0 16px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #faf8fc; }
+.filter-builder-hint { margin: 0; color: var(--muted); font-size: 13px; }
+.filter-builder-row { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.filter-builder-row .number-field { flex: 1 1 180px; }
+.filter-builder-row select, .filter-builder-row input[type="text"] { width: 100%; min-height: 48px; padding: 8px 10px; border: 1px solid #c9bed8; border-radius: 9px; background: white; color: var(--ink); font: inherit; }
+.filter-builder-check { min-height: 48px; display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; color: var(--ink); font-weight: 750; }
+.filter-builder-check input { width: 20px; height: 20px; }
 .field-hint { margin: 6px 0 12px; color: var(--muted); font-size: 13px; }
 .throw-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 .throw-chip { min-width: 40px; min-height: 44px; border: 1px solid var(--border); border-radius: 10px; background: white; color: var(--brand); font-size: 16px; font-weight: 800; cursor: pointer; }
@@ -168,6 +175,9 @@ button { font: inherit; }
 .diagram-editor-content { overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
 .diagram-validation { margin: 0; padding: 14px 18px; background: #edf8ef; color: #195e2a; font-weight: 750; }
 .diagram-edit-hint { margin: 0; padding: 12px 18px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.diagram-direct-edit { display: grid; grid-template-columns: auto minmax(100px, 1fr) auto minmax(100px, .7fr); align-items: center; gap: 8px; padding: 10px 18px; }
+.diagram-direct-edit label { font-weight: 700; }
+.diagram-direct-edit select, .diagram-direct-edit input { min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid #c9bed8; border-radius: 9px; color: var(--ink); font: inherit; }
 .diagram-validation-error { border-left: 4px solid #b84242; background: #fff3f3; color: #692626; }
 .diagram-svg-scroll { overflow-x: auto; overscroll-behavior-inline: contain; border-bottom: 1px solid var(--border); }
 .causal-diagram-svg { display: block; width: max(100%, 700px); height: auto; min-height: 200px; }
@@ -198,6 +208,7 @@ button { font: inherit; }
   .diagram-presets { display: grid; grid-template-columns: 1fr 1fr; }
   .diagram-presets button { width: 100%; }
   .diagram-beat-list { grid-template-columns: 1fr; }
+  .diagram-direct-edit { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 420px) {

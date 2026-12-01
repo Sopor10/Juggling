@@ -32,6 +32,21 @@ async function main() {
     await increase.tap();
     assert.match(await status.innerText(), /Valid siteswap · 831/);
 
+    const directHeight = page.getByRole("textbox", { name: "Direct throw height" });
+    await page.getByRole("combobox", { name: "Select beat to edit" }).selectOption("1");
+    await directHeight.fill("6");
+    await page.getByRole("button", { name: "Apply" }).tap();
+    assert.match(await status.innerText(), /Valid siteswap · 861/);
+    await page.getByRole("combobox", { name: "Select beat to edit" }).selectOption("2");
+    await directHeight.fill("a");
+    await page.getByRole("button", { name: "Apply" }).tap();
+    assert.match(await status.innerText(), /Valid siteswap · 86a/);
+    await page.getByRole("combobox", { name: "Select beat to edit" }).selectOption("0");
+    await directHeight.fill("3");
+    await page.getByRole("button", { name: "Apply" }).tap();
+    assert.match(await status.innerText(), /Valid siteswap · 86a/);
+    assert.match(await page.locator(".diagram-edit-message").last().innerText(), /left unchanged/);
+
     await page.getByRole("textbox", { name: "Siteswap pattern" }).fill("63");
     assert.match(await status.innerText(), /Invalid siteswap/);
     await page.getByRole("textbox", { name: "Siteswap pattern" }).fill("441");
