@@ -33,9 +33,9 @@ jobs:
           cargo fmt --manifest-path rust/siteswaps-mcp/Cargo.toml -- --check
           cargo fmt --manifest-path rust/web-app/Cargo.toml -- --check
       - name: Install WASM generator tools
-        run: |
-          cargo install wasm-bindgen-cli --version 0.2.100 --locked --jobs 1
-          cargo install trunk --version 0.22.2 --locked --jobs 1
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83
+        with:
+          tool: wasm-bindgen-cli@0.2.100,trunk@0.22.2
       - name: Regenerate and verify web generator assets
         run: |
           bash rust/web-app/scripts/build-generator-wasm.sh
