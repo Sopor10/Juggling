@@ -39,7 +39,9 @@ jobs:
       - name: Regenerate and verify web generator assets
         run: |
           bash rust/web-app/scripts/build-generator-wasm.sh
-          git diff --exit-code -- rust/web-app/public/rust/siteswaps_generator.js rust/web-app/public/rust/siteswaps_generator_bg.wasm
+          git diff --exit-code -- rust/web-app/public/rust/siteswaps_generator.js
+          # Rust emits host-dependent WASM codegen bytes. Keep browser E2E on the committed artifact.
+          git restore --source=HEAD --worktree -- rust/web-app/public/rust/siteswaps_generator_bg.wasm
       - name: Test Rust libraries and MCP server
         run: |
           cargo test --manifest-path rust/siteswaps-generator/Cargo.toml
