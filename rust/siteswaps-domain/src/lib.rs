@@ -21,8 +21,8 @@ pub use causal_diagram::{
 };
 pub use cyclic_array::{CyclicArray, CyclicArrayIter};
 pub use jif::{
-    JifHighLevelDescription, JifJuggler, JifLimb, JifMapper, JifMappingError, JifMeta, JifObject,
-    JifPattern, JifRepetition, JifThrow,
+    JifCausalDiagramMapper, JifHighLevelDescription, JifImportError, JifJuggler, JifLimb,
+    JifMapper, JifMappingError, JifMeta, JifObject, JifPattern, JifRepetition, JifThrow,
 };
 pub use local_period::LocalPeriod;
 pub use local_siteswap::LocalSiteswap;

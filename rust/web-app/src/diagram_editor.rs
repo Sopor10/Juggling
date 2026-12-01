@@ -11,6 +11,30 @@ struct DiagramModel {
     diagram: DiagramSet,
 }
 
+#[derive(Clone, Copy)]
+struct JifToolSignals {
+    notation: ReadSignal<String>,
+    juggler_count: ReadSignal<usize>,
+    set_juggler_count: WriteSignal<usize>,
+    jif_json: ReadSignal<String>,
+    set_jif_json: WriteSignal<String>,
+    set_notation: WriteSignal<String>,
+    set_edit_message: WriteSignal<String>,
+    edit_message: ReadSignal<String>,
+}
+
+#[derive(Clone, Copy)]
+struct DiagramControlSignals {
+    notation: ReadSignal<String>,
+    set_notation: WriteSignal<String>,
+    selected_beat: ReadSignal<usize>,
+    set_selected_beat: WriteSignal<usize>,
+    direct_height: ReadSignal<String>,
+    set_direct_height: WriteSignal<String>,
+    edit_message: ReadSignal<String>,
+    set_edit_message: WriteSignal<String>,
+}
+
 #[component]
 pub fn DiagramEditorPage() -> impl IntoView {
     let locale = use_locale();
@@ -21,6 +45,26 @@ pub fn DiagramEditorPage() -> impl IntoView {
     let (selected_beat, set_selected_beat) = signal(0usize);
     let (direct_height, set_direct_height) = signal("5".to_owned());
     let model = Memo::new(move |_| create_model(&notation.get()));
+    let jif_signals = JifToolSignals {
+        notation,
+        juggler_count,
+        set_juggler_count,
+        jif_json,
+        set_jif_json,
+        set_notation,
+        set_edit_message,
+        edit_message,
+    };
+    let diagram_signals = DiagramControlSignals {
+        notation,
+        set_notation,
+        selected_beat,
+        set_selected_beat,
+        direct_height,
+        set_direct_height,
+        edit_message,
+        set_edit_message,
+    };
 
     view! {
         <section class="diagram-editor-page" aria-labelledby="diagram-editor-title">
@@ -35,9 +79,9 @@ pub fn DiagramEditorPage() -> impl IntoView {
                 } />
                 <DiagramPresets locale=locale set_notation=set_notation set_edit_message=set_edit_message />
             </div>
-            <JifTools locale=locale notation=notation juggler_count=juggler_count set_juggler_count=set_juggler_count jif_json=jif_json set_jif_json=set_jif_json set_notation=set_notation set_edit_message=set_edit_message edit_message=edit_message />
+            <JifTools locale=locale signals=jif_signals />
             {move || match model.get() {
-                Ok(diagram_model) => view! { <DiagramView locale=locale model=diagram_model notation=notation selected_beat=selected_beat set_selected_beat=set_selected_beat direct_height=direct_height set_direct_height=set_direct_height edit_message=edit_message set_edit_message=set_edit_message set_notation=set_notation /> }.into_any(),
+                Ok(diagram_model) => view! { <DiagramView locale=locale model=diagram_model signals=diagram_signals /> }.into_any(),
                 Err(error) => validation_error_view(locale, error),
             }}
             <a class="primary-link" href="/">{text(locale, "Back to generator", "Zurück zum Generator")}</a>
@@ -72,34 +116,24 @@ fn DiagramPresets(
 }
 
 #[component]
-fn JifTools(
-    locale: crate::i18n::Locale,
-    notation: ReadSignal<String>,
-    juggler_count: ReadSignal<usize>,
-    set_juggler_count: WriteSignal<usize>,
-    jif_json: ReadSignal<String>,
-    set_jif_json: WriteSignal<String>,
-    set_notation: WriteSignal<String>,
-    set_edit_message: WriteSignal<String>,
-    edit_message: ReadSignal<String>,
-) -> impl IntoView {
+fn JifTools(locale: crate::i18n::Locale, signals: JifToolSignals) -> impl IntoView {
     view! {
         <section class="diagram-jif-tools" aria-labelledby="diagram-jif-title">
             <h2 id="diagram-jif-title">{text(locale, "JIF import and export", "JIF-Import und -Export")}</h2>
             <div class="diagram-jif-export">
                 <label for="diagram-juggler-count">{text(locale, "Jugglers in exported JIF", "Jongleure im JIF-Export")}</label>
-                <select id="diagram-juggler-count" aria-label=move || if locale.is_german() { "Jongleure im JIF-Export" } else { "Jugglers in exported JIF" } prop:value=move || juggler_count.get().to_string() on:change=move |event| {
-                    if let Ok(count) = event_target_value(&event).parse::<usize>() { set_juggler_count.set(count.clamp(1, 6)); }
+                <select id="diagram-juggler-count" aria-label=move || if locale.is_german() { "Jongleure im JIF-Export" } else { "Jugglers in exported JIF" } prop:value=move || signals.juggler_count.get().to_string() on:change=move |event| {
+                    if let Ok(count) = event_target_value(&event).parse::<usize>() { signals.set_juggler_count.set(count.clamp(1, 6)); }
                 }>
                     <option value="1">"1"</option><option value="2">"2"</option><option value="3">"3"</option>
                     <option value="4">"4"</option><option value="5">"5"</option><option value="6">"6"</option>
                 </select>
-                <a class="primary-link" href=move || jif_data_url(&notation.get(), juggler_count.get()).unwrap_or_default() download="siteswap.jif">{text(locale, "Download JIF", "JIF herunterladen")}</a>
+                <a class="primary-link" href=move || jif_data_url(&signals.notation.get(), signals.juggler_count.get()).unwrap_or_default() download="siteswap.jif">{text(locale, "Download JIF", "JIF herunterladen")}</a>
             </div>
             <label for="diagram-jif-import">{text(locale, "Paste a vanilla JIF JSON document", "Vanilla-JIF-JSON-Dokument einfügen")}</label>
-            <textarea id="diagram-jif-import" rows="5" aria-label=move || if locale.is_german() { "JIF-JSON zum Import" } else { "JIF JSON to import" } prop:value=move || jif_json.get() on:input=move |event| set_jif_json.set(event_target_value(&event))></textarea>
-            <button class="diagram-jif-import-button" type="button" on:click=move |_| import_jif(locale, &jif_json.get_untracked(), set_notation, set_edit_message)>{text(locale, "Import vanilla JIF", "Vanilla-JIF importieren")}</button>
-            <p class="diagram-edit-message" role="status">{move || edit_message.get()}</p>
+            <textarea id="diagram-jif-import" rows="5" aria-label=move || if locale.is_german() { "JIF-JSON zum Import" } else { "JIF JSON to import" } prop:value=move || signals.jif_json.get() on:input=move |event| signals.set_jif_json.set(event_target_value(&event))></textarea>
+            <button class="diagram-jif-import-button" type="button" on:click=move |_| import_jif(locale, &signals.jif_json.get_untracked(), signals.set_notation, signals.set_edit_message)>{text(locale, "Import vanilla JIF", "Vanilla-JIF importieren")}</button>
+            <p class="diagram-edit-message" role="status">{move || signals.edit_message.get()}</p>
         </section>
     }
 }
@@ -131,30 +165,13 @@ fn import_jif(
 fn DiagramView(
     locale: crate::i18n::Locale,
     model: DiagramModel,
-    notation: ReadSignal<String>,
-    selected_beat: ReadSignal<usize>,
-    set_selected_beat: WriteSignal<usize>,
-    direct_height: ReadSignal<String>,
-    set_direct_height: WriteSignal<String>,
-    edit_message: ReadSignal<String>,
-    set_edit_message: WriteSignal<String>,
-    set_notation: WriteSignal<String>,
+    signals: DiagramControlSignals,
 ) -> impl IntoView {
-    let update_height = move |beat, height| {
-        set_throw_height(
-            notation,
-            set_notation,
-            set_edit_message,
-            locale,
-            beat,
-            height,
-        )
-    };
     let change_height = move |beat, delta| {
         change_throw(
-            notation,
-            set_notation,
-            set_edit_message,
+            signals.notation,
+            signals.set_notation,
+            signals.set_edit_message,
             locale,
             beat,
             delta,
@@ -164,10 +181,10 @@ fn DiagramView(
         <div class="diagram-editor-content">
             <p class="diagram-validation" role="status">{validity_message(locale, &model)}</p>
             <p class="diagram-edit-hint">{text(locale, "Each height step changes a throw by one full pattern period, preserving its landing beat. Direct notation edits are validated before the diagram is updated.", "Jeder Höhenschritt ändert einen Wurf um eine volle Musterperiode und behält so den Landungsbeat bei. Direkte Notationsänderungen werden vor der Diagrammaktualisierung geprüft.")}</p>
-            <DirectThrowEditor locale=locale model=model.clone() selected_beat=selected_beat set_selected_beat=set_selected_beat direct_height=direct_height set_direct_height=set_direct_height update_height=update_height set_edit_message=set_edit_message />
+            <DirectThrowEditor locale=locale model=model.clone() signals=signals />
             <CausalSvg locale=locale model=model.clone() />
             <BeatControls locale=locale model=model change_height=change_height />
-            <p class="diagram-edit-message" role="status">{move || edit_message.get()}</p>
+            <p class="diagram-edit-message" role="status">{move || signals.edit_message.get()}</p>
         </div>
     }
 }
@@ -192,30 +209,35 @@ fn validity_message(locale: crate::i18n::Locale, model: &DiagramModel) -> String
 fn DirectThrowEditor(
     locale: crate::i18n::Locale,
     model: DiagramModel,
-    selected_beat: ReadSignal<usize>,
-    set_selected_beat: WriteSignal<usize>,
-    direct_height: ReadSignal<String>,
-    set_direct_height: WriteSignal<String>,
-    update_height: impl Fn(usize, i32) + Copy + Send + Sync + 'static,
-    set_edit_message: WriteSignal<String>,
+    signals: DiagramControlSignals,
 ) -> impl IntoView {
+    let update_height = move |beat, height| {
+        set_throw_height(
+            signals.notation,
+            signals.set_notation,
+            signals.set_edit_message,
+            locale,
+            beat,
+            height,
+        )
+    };
     view! {
         <div class="diagram-direct-edit">
             <label for="diagram-selected-beat">{text(locale, "Selected throw", "Ausgewählter Wurf")}</label>
-            <select id="diagram-selected-beat" aria-label=move || if locale.is_german() { "Beat zum Bearbeiten auswählen" } else { "Select beat to edit" } prop:value=move || selected_beat.get().min(model.input_period - 1).to_string() on:change=move |event| {
-                if let Ok(beat) = event_target_value(&event).parse::<usize>() { set_selected_beat.set(beat.min(model.input_period.saturating_sub(1))); }
+            <select id="diagram-selected-beat" aria-label=move || if locale.is_german() { "Beat zum Bearbeiten auswählen" } else { "Select beat to edit" } prop:value=move || signals.selected_beat.get().min(model.input_period - 1).to_string() on:change=move |event| {
+                if let Ok(beat) = event_target_value(&event).parse::<usize>() { signals.set_selected_beat.set(beat.min(model.input_period.saturating_sub(1))); }
             }>
                 {(0..model.input_period).map(|beat| view! { <option value=beat.to_string()>{format!("Beat {}", beat + 1)}</option> }).collect_view()}
             </select>
             <label for="diagram-throw-height">{text(locale, "Throw height (0–z)", "Wurfhöhe (0–z)")}</label>
             <form class="diagram-direct-form" on:submit=move |event: web_sys::SubmitEvent| {
                 event.prevent_default();
-                match parse_height(&direct_height.get_untracked()) {
-                    Some(height) => update_height(selected_beat.get_untracked(), height),
-                    None => set_edit_message.set(if locale.is_german() { "Gib eine einzelne Höhe von 0 bis z ein." } else { "Enter one throw height from 0 to z." }.into()),
+                match parse_height(&signals.direct_height.get_untracked()) {
+                    Some(height) => update_height(signals.selected_beat.get_untracked(), height),
+                    None => signals.set_edit_message.set(if locale.is_german() { "Gib eine einzelne Höhe von 0 bis z ein." } else { "Enter one throw height from 0 to z." }.into()),
                 }
             }>
-                <input id="diagram-throw-height" aria-label=move || if locale.is_german() { "Direkte Wurfhöhe" } else { "Direct throw height" } maxlength="1" prop:value=move || direct_height.get() on:input=move |event| set_direct_height.set(event_target_value(&event).to_ascii_lowercase()) />
+                <input id="diagram-throw-height" aria-label=move || if locale.is_german() { "Direkte Wurfhöhe" } else { "Direct throw height" } maxlength="1" prop:value=move || signals.direct_height.get() on:input=move |event| signals.set_direct_height.set(event_target_value(&event).to_ascii_lowercase()) />
                 <button type="submit" class="diagram-direct-apply">{text(locale, "Apply", "Übernehmen")}</button>
             </form>
         </div>

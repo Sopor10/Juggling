@@ -16,6 +16,15 @@ struct PatternAnalysis {
     notation: String,
     object_count: f64,
     beats: Vec<BeatAnalysis>,
+    jugglers: Vec<JugglerAnalysis>,
+    number_of_jugglers: usize,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct JugglerAnalysis {
+    label: char,
+    local_notation: String,
+    average_objects: f64,
 }
 
 #[component]
@@ -23,7 +32,15 @@ pub fn DetailsPage() -> impl IntoView {
     let locale = use_locale();
     let show_throwing_hands = crate::settings::show_throwing_hands();
     let query = use_query_map();
-    let analysis = Memo::new(move |_| analyze_pattern(query.get().get("s").unwrap_or_default()));
+    let analysis = Memo::new(move |_| {
+        let query = query.get();
+        let number_of_jugglers = query
+            .get("n")
+            .and_then(|value| value.parse::<usize>().ok())
+            .filter(|value| (1..=20).contains(value))
+            .unwrap_or(1);
+        analyze_pattern_for_jugglers(query.get("s").unwrap_or_default(), number_of_jugglers)
+    });
 
     view! {
         <section class="details-page" aria-labelledby="details-title">
@@ -37,6 +54,29 @@ pub fn DetailsPage() -> impl IntoView {
                             <span>{if locale.is_german() { format!("{} Beats", pattern.beats.len()) } else { format!("{} beats", pattern.beats.len()) }}</span>
                             <span>{if locale.is_german() { format!("{} Objekte", format_number(pattern.object_count)) } else { format!("{} objects", format_number(pattern.object_count)) }}</span>
                         </div>
+                        <div class="details-juggler-count" role="group" aria-label=move || if locale.is_german() { "Anzahl der Jongleure" } else { "Number of jugglers" }>
+                            <span>{if locale.is_german() { format!("{} Jongleure", pattern.number_of_jugglers) } else { format!("{} jugglers", pattern.number_of_jugglers) }}</span>
+                            {if pattern.number_of_jugglers > 1 {
+                                view! { <a class="details-juggler-step" aria-label=move || if locale.is_german() { "Weniger Jongleure" } else { "Fewer jugglers" } href=format!("/details?s={}&n={}", pattern.notation, pattern.number_of_jugglers - 1)>"−"</a> }.into_any()
+                            } else {
+                                view! { <span class="details-juggler-step" aria-disabled="true">"−"</span> }.into_any()
+                            }}
+                            {if pattern.number_of_jugglers < 20 {
+                                view! { <a class="details-juggler-step" aria-label=move || if locale.is_german() { "Mehr Jongleure" } else { "More jugglers" } href=format!("/details?s={}&n={}", pattern.notation, pattern.number_of_jugglers + 1)>"+"</a> }.into_any()
+                            } else {
+                                view! { <span class="details-juggler-step" aria-disabled="true">"+"</span> }.into_any()
+                            }}
+                        </div>
+                        {(!pattern.jugglers.is_empty()).then(|| view! {
+                            <section class="details-jugglers" aria-labelledby="details-jugglers-title">
+                                <h2 id="details-jugglers-title">{text(locale, "Local pattern for each juggler", "Lokales Muster je Jongleur")}</h2>
+                                <ul>
+                                    {pattern.jugglers.iter().map(|juggler| view! {
+                                        <li><strong>{format!("{}", juggler.label)}</strong><code>{juggler.local_notation.clone()}</code><span>{if locale.is_german() { format!("{} Objekte im Mittel", format_number(juggler.average_objects)) } else { format!("{} objects on average", format_number(juggler.average_objects)) }}</span></li>
+                                    }).collect_view()}
+                                </ul>
+                            </section>
+                        })}
                         <SiteswapAnimation pattern=pattern.clone() locale=locale />
                         <div class="details-table-wrap">
                             <table class="details-table">
@@ -61,7 +101,7 @@ pub fn DetailsPage() -> impl IntoView {
                                 </tbody>
                             </table>
                         </div>
-                        <p class="details-note">{text(locale, "This view analyzes one-person, synchronous numeric siteswaps. Passing notation and Passist animation are not ported yet.", "Diese Ansicht analysiert synchrone numerische Siteswaps für eine Person. Passnotation und Passist-Animation sind noch nicht portiert.")}</p>
+                        <p class="details-note">{if pattern.number_of_jugglers > 1 { text(locale, "Local patterns show the throws assigned to each juggler. Passing destinations and Passist animation are not ported yet.", "Lokale Muster zeigen die jedem Jongleur zugeordneten Würfe. Passziele und Passist-Animation sind noch nicht portiert.") } else { text(locale, "This view analyzes one-person, synchronous numeric siteswaps. Passing notation and Passist animation are not ported yet.", "Diese Ansicht analysiert synchrone numerische Siteswaps für eine Person. Passnotation und Passist-Animation sind noch nicht portiert.") }}</p>
                     </div>
                 }.into_any(),
                 Err(message) => view! {
@@ -304,7 +344,10 @@ fn translate_error(message: &str) -> String {
     message.to_owned()
 }
 
-fn analyze_pattern(notation: String) -> Result<PatternAnalysis, String> {
+fn analyze_pattern_for_jugglers(
+    notation: String,
+    number_of_jugglers: usize,
+) -> Result<PatternAnalysis, String> {
     let trimmed = notation.trim();
     if trimmed.is_empty() {
         return Err(
@@ -344,10 +387,29 @@ fn analyze_pattern(notation: String) -> Result<PatternAnalysis, String> {
         });
     }
 
+    let siteswap =
+        siteswaps_domain::Siteswap::try_parse(trimmed).map_err(|error| error.to_string())?;
+    let jugglers = if number_of_jugglers > 1 {
+        (0..number_of_jugglers)
+            .map(|index| {
+                let local = siteswap.get_local_siteswap(index as i32, number_of_jugglers as i32);
+                JugglerAnalysis {
+                    label: char::from(b'A' + index as u8),
+                    local_notation: local.local_notation(),
+                    average_objects: local.average(),
+                }
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+
     Ok(PatternAnalysis {
         notation: trimmed.to_ascii_uppercase(),
         object_count: sum as f64 / period as f64,
         beats,
+        jugglers,
+        number_of_jugglers,
     })
 }
 
@@ -361,11 +423,11 @@ fn format_number(value: f64) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{analyze_pattern, flight_positions};
+    use super::{analyze_pattern_for_jugglers, flight_positions};
 
     #[test]
     fn animation_tracks_the_three_objects_in_a_three_pattern() {
-        let pattern = analyze_pattern("3".into()).unwrap();
+        let pattern = analyze_pattern_for_jugglers("3".into(), 1).unwrap();
         let flights = flight_positions(&pattern.beats, 0, 100.0);
 
         assert_eq!(flights.len(), 3);
@@ -373,11 +435,33 @@ mod tests {
 
     #[test]
     fn object_moves_along_its_arc_between_beat_boundaries() {
-        let pattern = analyze_pattern("3".into()).unwrap();
+        let pattern = analyze_pattern_for_jugglers("3".into(), 1).unwrap();
         let at_beat = flight_positions(&pattern.beats, 0, 100.0);
         let halfway_to_next_beat = flight_positions(&pattern.beats, 2, 100.0);
 
         assert!(halfway_to_next_beat[0].y < at_beat[0].y);
         assert_ne!(halfway_to_next_beat[0].path, "");
+    }
+
+    #[test]
+    fn passing_details_split_global_throws_into_each_juggler_lane() {
+        let pattern = super::analyze_pattern_for_jugglers("531".into(), 2).unwrap();
+
+        assert_eq!(pattern.number_of_jugglers, 2);
+        assert_eq!(pattern.jugglers.len(), 2);
+        assert_eq!(pattern.jugglers[0].label, 'A');
+        assert_eq!(pattern.jugglers[0].local_notation, "2.5 0.5 1.5");
+        assert_eq!(pattern.jugglers[1].label, 'B');
+        assert_eq!(pattern.jugglers[1].local_notation, "1.5 2.5 0.5");
+        assert!(
+            (pattern
+                .jugglers
+                .iter()
+                .map(|juggler| juggler.average_objects)
+                .sum::<f64>()
+                - pattern.object_count)
+                .abs()
+                < 0.001
+        );
     }
 }

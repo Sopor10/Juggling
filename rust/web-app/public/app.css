@@ -152,6 +152,15 @@ button { font: inherit; }
 .details-content { overflow: hidden; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
 .details-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 20px; padding: 20px 24px; border-bottom: 1px solid var(--border); color: var(--muted); }
 .details-notation { color: var(--brand); font-size: 32px; letter-spacing: .04em; }
+.details-juggler-count { display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-bottom: 1px solid var(--border); color: var(--muted); }
+.details-juggler-step { display: inline-grid; width: 44px; height: 44px; place-items: center; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--brand); font-size: 22px; text-decoration: none; }
+.details-juggler-step[aria-disabled="true"] { color: var(--muted); opacity: .55; }
+.details-jugglers { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.details-jugglers h2 { margin: 0 0 10px; color: var(--brand); font-size: 18px; }
+.details-jugglers ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.details-jugglers li { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: baseline; gap: 8px; }
+.details-jugglers code { color: var(--ink); font-size: 14px; }
+.details-jugglers li span { color: var(--muted); font-size: 12px; text-align: right; }
 .details-table-wrap { width: 100%; overflow-x: auto; }
 .details-table { width: 100%; border-collapse: collapse; text-align: left; }
 .details-table caption { padding: 14px 18px 8px; color: var(--muted); text-align: left; font-size: 13px; }
@@ -226,6 +235,10 @@ button { font: inherit; }
 @media (max-width: 420px) {
   .details-table th, .details-table td { padding-inline: 10px; }
   .details-summary { padding-inline: 18px; }
+  .details-juggler-count { padding-inline: 12px; }
+  .details-jugglers { padding-inline: 12px; }
+  .details-jugglers li { grid-template-columns: 1.5rem minmax(0, 1fr); }
+  .details-jugglers li span { grid-column: 2; text-align: left; }
 }
 
 .settings-page { max-width: 720px; margin-inline: auto; }

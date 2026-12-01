@@ -24,15 +24,15 @@ C# application code.
 | Area | Status | Notes |
 | --- | --- | --- |
 | Repository architecture inventory | Complete | 341 C# files, 74 Razor files, 96 test files; 8 routes, MCP surface and deployment mapped. |
-| Siteswap domain model, notation, transitions, orbits | Partial | Foundational values, canonical rotation, orbit generation, StateGraph, Transition primitives, inter-siteswap search, vanilla/passing diagram generation, and JIF mapping exist. 53 Rust domain tests pass. |
+| Siteswap domain model, notation, transitions, orbits | Partial | Foundational values, canonical rotation, orbit generation, StateGraph, Transition primitives, inter-siteswap search, vanilla/passing diagram generation, and JIF mapping exist. Full JIF causal-diagram import now matches C# fixtures for vanilla 531 and the three-person Passing pattern. 56 Rust domain tests pass. |
 | Generator, filters, state graphs | Partial | Rust siteswaps generator, filter contract, DSL compiler, and state graph foundations exist; parity and remaining graph/filter cases remain. |
 | Filter DSL parser and AST | Partial | Rust AST/parser, function registry, semantic validation, and generator filter compilation are implemented and connected to MCP GenerateSiteswaps. |
-| Causal diagrams and editor model | Partial | Core diagrams, standard/passing builders, and full DiagramSet JIF export with prop/limb permutations and unknown-field preservation are ported. Rust UI renders/edits a validated causal SVG, exports vanilla JIF for 1–6 jugglers, and imports patterns from vanilla JIF descriptions; arbitrary JIF diagrams, full multi-juggler editing, drag/presets, malformed HighJack `588825`, and exact .NET decimal precision remain parity gaps. |
-| Browser UI and navigation | Partial | Leptos maps all eight paths; Wizard, Details, Settings, Siteswap Lab, Feeding, causal editor, and transition graph have functional slices, with current-route English/German localization. A recursive visual DSL builder composes nested AND/OR groups and NOT predicates beside the advanced field. Nine phone-width Playwright flows cover generation/filter DSL and builder, Feeding and combined diagram, Siteswap Lab passing mode, direct diagram editing/JIF, transition graph, localization, PWA controls/offline, and Details animation. Full workflow parity remains. |
+| Causal diagrams and editor model | Partial | Core diagrams, standard/passing builders, full DiagramSet JIF export, and a JIF-to-causal-diagram importer for complete documents with jugglers, limbs, and positive whole-number throws are ported; C# 531 and three-person Passing snapshots are parity-tested. The Rust editor still imports JIF descriptions only for vanilla patterns and does not display arbitrary imported diagrams. Fractional durations, prop animation metadata, malformed references, full multi-juggler editing, drag/presets, malformed HighJack `588825`, and exact .NET decimal precision remain parity gaps. |
+| Browser UI and navigation | Partial | Leptos maps all eight paths; Wizard, Details, Settings, Siteswap Lab, Feeding, causal editor, and transition graph have functional slices, with current-route English/German localization. Details now shows each juggler's local pattern and average with query-controlled 44×44 juggler controls. A recursive visual DSL builder composes nested AND/OR groups and NOT predicates. Ten phone-width Playwright flows cover generation, filters, multi-juggler Details, Feeding, Lab, diagram, graph, localization, PWA, and animation. Full workflow parity remains. |
 | Feeding and passing workflows | Partial | Siteswap Lab supports throw/beat editing and collision feedback; Feeding validates feeder landings, assigns odd passes to two partners, and previews three-person feeds. Basic fedee generation via interface filters and a static combined causal diagram via PassingDiagramBuilder are implemented; club-distribution parity, interface-aware selection, rotation, and animated Passist view remain. |
 | MCP server and tool protocol | Partial | rmcp/Axum matches all 13 tools, 204 resources, six prompts, JSON text result format, no outputSchema, and stateless HTTP behavior; the non-root Docker image builds locally and in PR CI. Production publishing/cutover remains. 29 MCP tests pass. |
 | Persistence, settings, URL state, PWA | Partial | Rust Settings persists preferences under the existing `settings` localStorage key; share URLs support nested DSL expressions and transition graphs. Settings exposes update checks/install confirmation, the PWA has install/update controls, and a mobile offline E2E confirms deep-link reload and Rust generation after assets are cached; complete lifecycle parity remains. |
-| Test suite and golden-master parity | Partial | 8 C# golden-master generator cases and filter parity pass; domain/MCP/DSL/web-app have 53/29/12/19 Rust tests; nine mobile E2E flows cover generation/filter DSL and recursive visual builder, Details animation, Settings, Lab, Feeding, direct diagram editing/JIF, transition graph, localization, and PWA controls/offline. Remaining workflow parity suites are needed. |
+| Test suite and golden-master parity | Partial | 8 C# golden-master generator cases and filter parity pass; domain/MCP/DSL/web-app have 56/29/12/20 Rust tests; ten mobile E2E flows cover generation/filter DSL and recursive visual builder, multi-juggler Details, Settings, Lab, Feeding, direct diagram editing/JIF, transition graph, localization, PWA controls/offline, and Details animation. Remaining workflow parity suites are needed. |
 | Build, CI, packaging, deployment | Partial | Rust CI checks formatting/tests, WASM app and now builds a pinned non-root Rust MCP container. Local container build and MCP initialize request succeed. Production Pages, preview deployment, and MCP publishing/cutover still use .NET. |
 | Performance and correctness reports | Partial | Native/.NET, Node WASM, and real Chromium worker/UI measurements are documented; warm browser worker p50 is 5.8 ms for 8,946 outputs. A controlled end-to-end C# browser comparison is unavailable, so the 200% browser gain is not formally proven. |
 
@@ -111,7 +111,8 @@ C# application code.
 - 2026-12-01: Extended the Rust transition graph to 16 inputs/depth 5 with query
   restoration. Feeding now generates B1/B2 local patterns via interface filters;
   the diagram editor exports vanilla JIF for 1–6 jugglers and imports patterns
-  from vanilla JIF descriptions. Rust web-app tests pass 9/9 and the four 390×844
+  from vanilla JIF descriptions; the domain also imports complete whole-duration
+  JIF diagrams. Rust web-app tests pass 9/9 and the four 390×844
   Playwright flows pass, including fedee output, JIF round-trip, graph URL reload,
   and localization.
 
@@ -150,3 +151,16 @@ C# application code.
   crate tests (53 domain, 29 MCP, 12 DSL, 19 web-app), WASM check, Trunk release
   build, and all nine 390×844 mobile E2E flows pass locally. The full application remains partial;
   see the parity gaps above.
+- 2026-12-01: Added a Rust JIF causal mapper for complete documents with jugglers,
+  limbs, repetitions, whole-number durations, and causal arrows. It matches C#
+  snapshots for 531 and the three-person Passing diagram; unsupported fractional
+  durations and malformed references remain documented. Details now shows each
+  juggler's local notation and object average for `n=1..20`, with mobile links to
+  change the count. The diagram page's extracted helpers now bundle related
+  signals to satisfy Sonar complexity and argument-count limits. Settings hand
+  preference, recursive visual filter editing, JIF import domain mapping, and
+  multi-juggler Details are covered by 56 domain and 20 web-app tests. All 10
+  phone-width Playwright flows, Rust formatting/WASM/Trunk checks, 9 C#-to-Rust
+  generator parity tests, and `git diff --check` pass locally. CI workflow now
+  installs pinned prebuilt WASM tools; its browser E2E runs against the committed
+  WASM artifact because WASM codegen bytes differ across hosts.

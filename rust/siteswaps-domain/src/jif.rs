@@ -1,9 +1,190 @@
-use crate::{DiagramSet, Siteswap, SiteswapDiagramBuilder};
+use crate::{
+    DiagramArrow, DiagramSet, DiagramThrow, Hand, Person, Siteswap, SiteswapDiagramBuilder,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, VecDeque};
 use std::fmt::{Display, Formatter};
+
+/// Imports the drawable causal-diagram subset of a JIF document.
+///
+/// Supports JIFs with jugglers, limbs, and positive whole-number throw durations.
+/// Animation props, spins, dwell, and fractional throw durations are not interpreted.
+pub struct JifCausalDiagramMapper;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct JifImportError(pub String);
+
+impl Display for JifImportError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(&self.0)
+    }
+}
+impl std::error::Error for JifImportError {}
+
+impl JifCausalDiagramMapper {
+    pub fn map(pattern: &JifPattern) -> Result<DiagramSet, JifImportError> {
+        let jugglers = pattern.jugglers.as_deref().unwrap_or_default();
+        let limbs = pattern.limbs.as_deref().unwrap_or_default();
+        let throws = pattern.throws.as_deref().unwrap_or_default();
+        let stretch = pattern.time_stretch_factor.unwrap_or(1.0);
+        if jugglers.is_empty() || limbs.is_empty() {
+            return Err(JifImportError(
+                "The JIF needs jugglers and limbs to draw a causal diagram.".into(),
+            ));
+        }
+        if !stretch.is_finite() || stretch <= 0.0 {
+            return Err(JifImportError(
+                "The JIF time stretch factor must be positive.".into(),
+            ));
+        }
+
+        let people: Vec<Person> = jugglers
+            .iter()
+            .enumerate()
+            .map(|(index, juggler)| {
+                Person::new(
+                    juggler
+                        .name
+                        .clone()
+                        .or_else(|| juggler.label.clone())
+                        .unwrap_or_else(|| ((b'A' + (index % 26) as u8) as char).to_string()),
+                )
+            })
+            .collect();
+        let hands: Vec<Hand> = limbs
+            .iter()
+            .map(|limb| {
+                let juggler = limb
+                    .juggler
+                    .filter(|index| *index < people.len())
+                    .ok_or_else(|| {
+                        JifImportError("Every JIF limb must reference an existing juggler.".into())
+                    })?;
+                let left = limb
+                    .limb_type
+                    .as_deref()
+                    .is_some_and(|kind| kind.to_ascii_lowercase().contains("left"))
+                    || limb
+                        .label
+                        .as_deref()
+                        .is_some_and(|label| label.eq_ignore_ascii_case("L"));
+                Ok(Hand::new(
+                    if left { "L" } else { "R" },
+                    people[juggler].clone(),
+                ))
+            })
+            .collect::<Result<_, JifImportError>>()?;
+        let valid_sources: Vec<_> = throws
+            .iter()
+            .filter(|throw| {
+                throw.duration.is_some_and(|duration| duration > 0.0)
+                    && throw.from.is_some_and(|from| from < hands.len())
+            })
+            .collect();
+        let mut counts = HashMap::<String, usize>::new();
+        for throw in &valid_sources {
+            let from = throw.from.expect("filtered source limb exists");
+            *counts.entry(hands[from].person.name.clone()).or_default() += 1;
+        }
+        let period = pattern
+            .repetition
+            .as_ref()
+            .and_then(|repetition| repetition.period)
+            .filter(|period| *period > 0)
+            .or_else(|| {
+                throws
+                    .iter()
+                    .filter_map(|throw| throw.time)
+                    .reduce(f64::max)
+                    .map(|time| (time + 1.0).ceil() as usize)
+            })
+            .unwrap_or(1);
+        let mut nodes = Vec::new();
+        let mut arrows = Vec::new();
+        for event in throws {
+            let duration = event.duration.unwrap_or(0.0);
+            if duration <= 0.0 {
+                continue;
+            }
+            if !duration.is_finite() || duration.fract() != 0.0 {
+                return Err(JifImportError(
+                    "Causal diagrams currently require whole-number throw durations.".into(),
+                ));
+            }
+            let from = event
+                .from
+                .filter(|index| *index < hands.len())
+                .ok_or_else(|| {
+                    JifImportError("Every JIF throw must reference existing limbs.".into())
+                })?;
+            let to = event
+                .to
+                .filter(|index| *index < hands.len())
+                .ok_or_else(|| {
+                    JifImportError("Every JIF throw must reference existing limbs.".into())
+                })?;
+            let time = event.time.unwrap_or(0.0);
+            if !time.is_finite() {
+                return Err(JifImportError("JIF throw times must be finite.".into()));
+            }
+            let node = DiagramThrow {
+                hand: hands[from].clone(),
+                time,
+                to_limb: Some(to),
+                orbit_index: -1,
+            };
+            nodes.push(node.clone());
+            let target = &hands[to];
+            let target_count = counts.get(&target.person.name).copied().ok_or_else(|| {
+                JifImportError(
+                    "Every JIF target juggler must have throws in the repetition period.".into(),
+                )
+            })?;
+            let target_beat = period as f64 / target_count as f64;
+            let causal_step = duration - 2.0 * target_beat;
+            if causal_step.fract() != 0.0 {
+                return Err(JifImportError(
+                    "The JIF time scale does not align with whole beat steps.".into(),
+                ));
+            }
+            arrows.push(DiagramArrow {
+                from: node,
+                to: DiagramThrow {
+                    hand: target.clone(),
+                    time: time + causal_step,
+                    to_limb: Some(to),
+                    orbit_index: -1,
+                },
+                step: causal_step as i32,
+                to_juggler: target.person.clone(),
+                orbit_index: -1,
+            });
+        }
+        if nodes.is_empty() {
+            return Err(JifImportError(
+                "The JIF has no positive-height throws to draw.".into(),
+            ));
+        }
+        let juggler_beat_durations = people
+            .iter()
+            .map(|person| (person.name.clone(), stretch))
+            .collect();
+        Ok(DiagramSet {
+            hands,
+            jugglers: people,
+            throws: nodes,
+            causal_arrows: arrows,
+            ladder_arrows: Vec::new(),
+            time_stretch_factor: stretch,
+            step_count: period.max(1),
+            limb_permutation: (0..limbs.len()).collect(),
+            start_props: HashMap::new(),
+            juggler_beat_durations,
+        })
+    }
+}
 
 fn is_none<T>(value: &Option<T>) -> bool {
     value.is_none()
@@ -774,6 +955,44 @@ mod tests {
             json["throws"][0],
             serde_json::json!({"time":0,"duration":5,"from":0,"to":1,"label":"5"})
         );
+    }
+
+    #[test]
+    fn imports_dotnet_531_fixture_as_causal_diagram() {
+        let fixture = include_str!("../../../Siteswaps.Test/Jif/JifMapperTests.Maps_531_To_The_Passist_Example.verified.txt");
+        let pattern: JifPattern =
+            serde_json::from_str(fixture.trim_start_matches('\u{feff}')).unwrap();
+        let diagram = JifCausalDiagramMapper::map(&pattern).unwrap();
+        assert_eq!(diagram.jugglers.len(), 1);
+        assert_eq!(diagram.hands.len(), 2);
+        assert_eq!(diagram.throws.len(), 6);
+        assert_eq!(diagram.causal_arrows.len(), 6);
+        assert_eq!(diagram.step_count, 6);
+    }
+
+    #[test]
+    fn imports_dotnet_three_person_passing_fixture_as_causal_diagram() {
+        let fixture = include_str!("../../../Siteswaps.Test/Jif/JifMapperTests.Maps_Siteswap_Lab_Three_Person_Pattern_To_Jif.verified.txt");
+        let pattern: JifPattern =
+            serde_json::from_str(fixture.trim_start_matches('\u{feff}')).unwrap();
+        let diagram = JifCausalDiagramMapper::map(&pattern).unwrap();
+        assert_eq!(diagram.jugglers.len(), 3);
+        assert_eq!(diagram.throws.len(), 270);
+        assert_eq!(diagram.step_count, 180);
+        assert_eq!(diagram.causal_arrows.len(), 270);
+        let first = &diagram.causal_arrows[0];
+        assert_eq!(first.from.time, 0.0);
+        assert_eq!(first.from.hand.name, "R");
+        assert_eq!(first.to.hand.person.name, "C");
+        assert_eq!(diagram.height_of(&first.from), Some(9));
+    }
+
+    #[test]
+    fn rejects_fractional_throw_durations_for_diagram_import() {
+        let mut pattern = JifMapper::map(&Siteswap::try_parse("531").unwrap(), 1);
+        pattern.throws.as_mut().unwrap()[0].duration = Some(2.5);
+        let error = JifCausalDiagramMapper::map(&pattern).unwrap_err();
+        assert!(error.to_string().contains("whole-number throw durations"));
     }
 
     #[test]

@@ -2,7 +2,7 @@
   "name": "juggling-web-e2e",
   "private": true,
   "scripts": {
-    "test:e2e": "node e2e/generator-mobile.cjs && node e2e/diagram-editor.cjs && node e2e/transition-graph.cjs && node e2e/localization.cjs && node e2e/pwa-controls.cjs && node e2e/siteswap-lab-passing.cjs && node e2e/pwa-offline.cjs && node e2e/details-animation.cjs && node e2e/filter-builder-mobile.cjs"
+    "test:e2e": "node e2e/generator-mobile.cjs && node e2e/diagram-editor.cjs && node e2e/transition-graph.cjs && node e2e/localization.cjs && node e2e/pwa-controls.cjs && node e2e/siteswap-lab-passing.cjs && node e2e/pwa-offline.cjs && node e2e/details-animation.cjs && node e2e/filter-builder-mobile.cjs && node e2e/details-passing-mobile.cjs"
   },
   "devDependencies": {
     "playwright": "1.65.1"
