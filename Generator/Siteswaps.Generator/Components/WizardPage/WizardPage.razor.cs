@@ -31,7 +31,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
     private FilterBottomSheet? _filterSheet;
     private ResultsView? _resultsView;
-    private GeneratorComparisonResults? _comparisonResultsView;
+    private GeneratorComparisonResults? _comparisonResultsView { get; set; }
 
     private bool _isStepTransitioning;
     private bool _isStartingGeneration;

@@ -1,6 +1,11 @@
 use crate::i18n::{Locale, text, use_locale};
 use leptos::prelude::*;
 use siteswaps_domain::{Siteswap, Transition, TransitionCalculator};
+use wasm_bindgen::JsValue;
+
+const MAX_SITESWAPS: usize = 16;
+const MAX_TRANSITION_LENGTH: i32 = 5;
+const MAX_QUERY_LENGTH: usize = 512;
 
 #[derive(Clone, Debug, PartialEq)]
 struct GraphEdge {
@@ -18,14 +23,17 @@ struct GeneratedGraph {
 #[component]
 pub fn TransitionGraphPage() -> impl IntoView {
     let locale = use_locale();
-    let (notation, set_notation) = signal("441,51,70701".to_owned());
-    let (max_length, set_max_length) = signal(2_i32);
+    let (notation, set_notation) =
+        signal(query_value("siteswaps").unwrap_or_else(|| "441,51,70701".to_owned()));
+    let (max_length, set_max_length) =
+        signal(query_number("length", 2, 1, MAX_TRANSITION_LENGTH as usize));
     let (graph, set_graph) = signal(None::<GeneratedGraph>);
     let (error, set_error) = signal(String::new());
 
     let generate =
         move |_| match create_graph(&notation.get_untracked(), max_length.get_untracked()) {
             Ok(value) => {
+                update_shareable_url(&notation.get_untracked(), max_length.get_untracked());
                 set_graph.set(Some(value));
                 set_error.set(String::new());
             }
@@ -39,7 +47,7 @@ pub fn TransitionGraphPage() -> impl IntoView {
         <section class="transition-graph-page" aria-labelledby="transition-graph-title">
             <p class="eyebrow">{text(locale, "Pattern tools", "Musterwerkzeuge")}</p>
             <h1 id="transition-graph-title">{text(locale, "Transition graph", "Übergangsgraph")}</h1>
-            <p>{text(locale, "Enter up to eight siteswaps. The graph links patterns that can transition between their states.", "Gib bis zu acht Siteswaps ein. Der Graph verbindet Muster, deren Zustände ineinander übergehen können.")}</p>
+            <p>{text(locale, "Enter up to sixteen siteswaps. The graph links patterns that can transition between their states.", "Gib bis zu sechzehn Siteswaps ein. Der Graph verbindet Muster, deren Zustände ineinander übergehen können.")}</p>
             <form class="transition-graph-form" on:submit=move |event: web_sys::SubmitEvent| {
                 event.prevent_default();
                 generate(());
@@ -60,13 +68,15 @@ pub fn TransitionGraphPage() -> impl IntoView {
                         prop:value=move || max_length.get().to_string()
                         on:change=move |event| {
                             if let Ok(value) = event_target_value(&event).parse::<i32>() {
-                                set_max_length.set(value.clamp(1, 3));
+                                set_max_length.set(value.clamp(1, MAX_TRANSITION_LENGTH));
                             }
                         }
                     >
                         <option value="1">{text(locale, "1 throw", "1 Wurf")}</option>
                         <option value="2">{text(locale, "2 throws", "2 Würfe")}</option>
                         <option value="3">{text(locale, "3 throws", "3 Würfe")}</option>
+                        <option value="4">{text(locale, "4 throws", "4 Würfe")}</option>
+                        <option value="5">{text(locale, "5 throws", "5 Würfe")}</option>
                     </select>
                 </label>
                 <button class="generate-button" type="submit">{text(locale, "Generate graph", "Graph erzeugen")}</button>
@@ -78,6 +88,9 @@ pub fn TransitionGraphPage() -> impl IntoView {
 }
 
 fn create_graph(input: &str, max_length: i32) -> Result<GeneratedGraph, String> {
+    if input.len() > MAX_QUERY_LENGTH {
+        return Err("Siteswaps input must be no more than 512 characters.".into());
+    }
     let patterns = input
         .split(',')
         .map(str::trim)
@@ -87,11 +100,11 @@ fn create_graph(input: &str, max_length: i32) -> Result<GeneratedGraph, String> 
     if patterns.is_empty() {
         return Err("Enter at least one valid siteswap.".into());
     }
-    if patterns.len() > 8 {
-        return Err("Enter no more than eight siteswaps.".into());
+    if patterns.len() > MAX_SITESWAPS {
+        return Err("Enter no more than sixteen siteswaps.".into());
     }
-    if !(1..=3).contains(&max_length) {
-        return Err("Transition length must be between one and three throws.".into());
+    if !(1..=MAX_TRANSITION_LENGTH).contains(&max_length) {
+        return Err("Transition length must be between one and five throws.".into());
     }
 
     let mut patterns = patterns
@@ -143,13 +156,48 @@ fn translate_graph_error(message: &str) -> String {
         "Enter at least one valid siteswap." => {
             "Gib mindestens einen gültigen Siteswap ein.".into()
         }
-        "Enter no more than eight siteswaps." => "Gib höchstens acht Siteswaps ein.".into(),
-        "Transition length must be between one and three throws." => {
-            "Die Übergangslänge muss zwischen einem und drei Würfen liegen.".into()
+        "Enter no more than sixteen siteswaps." => "Gib höchstens sechzehn Siteswaps ein.".into(),
+        "Siteswaps input must be no more than 512 characters." => {
+            "Die Siteswap-Eingabe darf höchstens 512 Zeichen lang sein.".into()
+        }
+        "Transition length must be between one and five throws." => {
+            "Die Übergangslänge muss zwischen einem und fünf Würfen liegen.".into()
         }
         _ if message.contains("not a valid siteswap") => format!("Ungültiger Siteswap: {message}"),
         _ => message.to_owned(),
     }
+}
+
+fn query_value(name: &str) -> Option<String> {
+    let search = web_sys::window()?.location().search().ok()?;
+    search.trim_start_matches('?').split('&').find_map(|pair| {
+        let (key, value) = pair.split_once('=')?;
+        (key == name).then(|| value.replace('+', " "))
+    })
+}
+
+fn query_number(name: &str, default: i32, min: usize, max: usize) -> i32 {
+    query_value(name)
+        .and_then(|value| value.parse::<usize>().ok())
+        .unwrap_or(default as usize)
+        .clamp(min, max) as i32
+}
+
+fn update_shareable_url(notation: &str, max_length: i32) {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let Ok(path) = window.location().pathname() else {
+        return;
+    };
+    let Ok(history) = window.history() else {
+        return;
+    };
+    let search = format!(
+        "?siteswaps={}&length={max_length}",
+        notation.replace(' ', "+")
+    );
+    let _ = history.replace_state_with_url(&JsValue::NULL, "", Some(&format!("{path}{search}")));
 }
 
 #[component]
@@ -214,7 +262,7 @@ fn GraphVisualization(graph: GeneratedGraph, locale: Locale) -> impl IntoView {
 
 #[cfg(test)]
 mod tests {
-    use super::create_graph;
+    use super::{MAX_SITESWAPS, create_graph};
 
     #[test]
     fn builds_edges_between_distinct_siteswaps() {
@@ -229,7 +277,17 @@ mod tests {
     fn validates_input_size_and_notation() {
         assert!(create_graph("", 1).is_err());
         assert!(create_graph("531,531", 0).is_err());
-        assert!(create_graph("531,414,441,3,5,6,7,8,9", 1).is_err());
+        assert!(create_graph("531,414,441,3,5,6,7,8,9,10,11,12,13,14,15,16,17", 1).is_err());
         assert!(create_graph("43", 1).is_err());
+    }
+
+    #[test]
+    fn accepts_csharp_parity_limits_of_sixteen_patterns_and_five_throws() {
+        let input = std::iter::repeat_n("3", MAX_SITESWAPS)
+            .collect::<Vec<_>>()
+            .join(",");
+        let graph = create_graph(&input, 5).unwrap();
+        assert_eq!(graph.nodes, ["3"]);
+        assert!(create_graph(&input, 6).is_err());
     }
 }

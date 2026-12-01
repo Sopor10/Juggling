@@ -28,7 +28,13 @@ async function main() {
     assert.ok(transitionCount > 0);
     assert.ok(await page.getByRole("list", { name: "Transitions" }).getByRole("listitem").count() > 0);
     assert.ok(await page.getByRole("region", { name: "Transition graph visualization" }).getAttribute("tabindex"));
+    assert.match(page.url(), /siteswaps=531,414&length=3/);
     assert.deepEqual(errors, []);
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Transition graph" }).waitFor();
+    assert.equal(await page.getByLabel("Siteswaps, comma separated").inputValue(), "531,414");
+    assert.equal(await page.getByLabel("Maximum transition length").inputValue(), "3");
 
     await page.getByLabel("Siteswaps, comma separated").fill("43");
     await page.getByRole("button", { name: "Generate graph" }).tap();

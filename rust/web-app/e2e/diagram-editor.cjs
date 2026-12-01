@@ -20,7 +20,7 @@ async function main() {
       waitUntil: "domcontentloaded",
     });
     await page.getByRole("heading", { name: "Causal diagram editor" }).waitFor();
-    const status = page.getByRole("status").first();
+    const status = page.locator(".diagram-validation");
     assert.match(await status.innerText(), /Valid siteswap · 531/);
     assert.equal(await page.locator(".causal-diagram-svg .diagram-throw-node").count(), 6);
     assert.ok(await page.locator(".causal-diagram-svg .diagram-causal-edge").count() > 0);
@@ -36,8 +36,19 @@ async function main() {
     assert.match(await status.innerText(), /Invalid siteswap/);
     await page.getByRole("textbox", { name: "Siteswap pattern" }).fill("441");
     assert.match(await status.innerText(), /Valid siteswap · 441/);
+    await page.locator("#diagram-juggler-count").selectOption("3");
+    const exportUrl = await page.locator('a[download="siteswap.jif"]').getAttribute("href");
+    assert.ok(exportUrl?.startsWith("data:application/json;charset=utf-8,"));
+    const exported = JSON.parse(decodeURIComponent(exportUrl.split(",", 2)[1]));
+    assert.equal(exported.jugglers.length, 3);
+    assert.equal(exported.highLevelDescription.description, "441");
+    await page.getByRole("textbox", { name: "JIF JSON to import" }).fill(JSON.stringify(exported));
+    await page.getByRole("textbox", { name: "Siteswap pattern" }).fill("531");
+    await page.getByRole("button", { name: "Import vanilla JIF" }).tap();
+    await page.locator(".diagram-jif-tools .diagram-edit-message").getByText("Imported JIF: 441.").waitFor();
+    assert.match(await status.innerText(), /Valid siteswap · 441/);
     assert.deepEqual(errors, []);
-    console.log(JSON.stringify({ viewport: "390x844", initialThrows: 6, initialEdges: await page.locator(".diagram-causal-edge").count(), updatedPattern: "831", touchTarget: target, invalidInputFeedback: true, finalPattern: "441", errors }, null, 2));
+    console.log(JSON.stringify({ viewport: "390x844", initialThrows: 6, initialEdges: await page.locator(".diagram-causal-edge").count(), updatedPattern: "831", touchTarget: target, invalidInputFeedback: true, jifJugglers: exported.jugglers.length, importedPattern: "441", errors }, null, 2));
   } finally {
     await browser.close();
   }

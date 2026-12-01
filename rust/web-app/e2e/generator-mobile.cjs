@@ -108,6 +108,12 @@ async function main() {
     await page.getByRole("button", { name: "Assign beat 1 to Fedee B1" }).tap();
     await page.getByRole("button", { name: "Assign beat 2 to Fedee B2" }).tap();
     assert.match(await page.locator(".feeding-preview").innerText(), /Assignments complete: both fedees receive passes\./);
+    await page.getByRole("button", { name: "Generate fedee patterns" }).tap();
+    await page.getByText("Both fedee patterns satisfy the assigned feeder interface.").waitFor();
+    const fedeeRows = await page.locator(".feeding-preview-row").allInnerTexts();
+    assert.equal(fedeeRows.length, 3, "preview should show feeder A and both generated fedees");
+    assert.ok(fedeeRows.some((row) => /^B1 \(fedee\)\n\S+/.test(row)));
+    assert.ok(fedeeRows.some((row) => /^B2 \(fedee\)\n\S+/.test(row)));
     await page.getByLabel("Feeder siteswap").fill("43");
     await page.getByRole("button", { name: "Load feeder pattern" }).tap();
     assert.match(await page.locator(".feeding-feedback").innerText(), /landing collision/);

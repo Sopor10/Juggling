@@ -158,6 +158,15 @@ button { font: inherit; }
 .diagram-beat-card > strong { color: var(--brand); font-size: 24px; }
 .diagram-beat-actions { display: flex; gap: 6px; }
 .diagram-edit-message { min-height: 1.5em; margin: 0; padding: 0 18px 12px; color: var(--muted); }
+.diagram-jif-tools { display: grid; gap: 10px; margin: 18px 0; padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+.diagram-jif-tools h2 { margin: 0; font-size: 1.1rem; }
+.diagram-jif-tools label { font-weight: 700; }
+.diagram-jif-tools select, .diagram-jif-tools textarea { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid #c9bed8; border-radius: 9px; color: var(--ink); font: inherit; }
+.diagram-jif-tools textarea { min-height: 120px; resize: vertical; font-family: ui-monospace, monospace; }
+.diagram-jif-export { display: grid; grid-template-columns: minmax(0, 1fr) minmax(100px, .4fr) auto; align-items: end; gap: 8px 12px; }
+.diagram-jif-export label { grid-column: 1 / -1; }
+.diagram-jif-tools button { min-height: 44px; justify-self: start; padding: 8px 14px; border: 1px solid var(--border); border-radius: 9px; background: white; color: var(--brand); font-weight: 750; cursor: pointer; }
+@media (max-width: 640px) { .diagram-jif-export { grid-template-columns: 1fr; } }
 
 @media (max-width: 560px) {
   .diagram-editor-controls { grid-template-columns: 1fr; }

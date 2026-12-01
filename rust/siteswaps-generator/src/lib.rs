@@ -435,8 +435,6 @@ fn accepts_at_rotation(filter: &Filter, items: &[i32], c: &Config, rotation: usi
             slots,
             jugglers,
             mode: PatternMode::Juggler,
-            min_height: _,
-            max_height: _,
             ..
         } => pattern_matches(items, slots, *jugglers, PatternMode::Juggler, rotation),
         Filter::State { values, max_height } => {

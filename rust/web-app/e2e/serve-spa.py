@@ -18,4 +18,4 @@ class SpaHandler(SimpleHTTPRequestHandler):
         super().do_GET()
 
 
-ThreadingHTTPServer(("127.0.0.1", 8088), SpaHandler).serve_forever()  # NOSONAR: loopback-only local Playwright fixture, not a deployed service.
+ThreadingHTTPServer(("127.0.0.1", 8088), SpaHandler).serve_forever()  # NOSONAR

@@ -1,5 +1,6 @@
 use crate::i18n::{text, use_locale};
 use leptos::prelude::*;
+use siteswaps_generator::{Config, Filter, Request, generate_request};
 
 #[derive(Clone, Debug, PartialEq)]
 struct FeedThrow {
@@ -14,6 +15,7 @@ pub fn FeedingPage() -> impl IntoView {
     let (notation, set_notation) = signal("756".to_string());
     let (assignments, set_assignments) = signal(vec![Some("B1"), Some("B2"), None]);
     let (message, set_message) = signal(String::new());
+    let (feed_patterns, set_feed_patterns) = signal(None::<(Vec<i32>, Vec<i32>)>);
     let analysis = Memo::new(move |_| parse_feeder(&notation.get()));
 
     let load_pattern = move |event: web_sys::SubmitEvent| {
@@ -23,6 +25,7 @@ pub fn FeedingPage() -> impl IntoView {
             Ok(throws) if throws.iter().filter(|throw| throw.height % 2 == 1).count() >= 2 => {
                 let pass_count = throws.iter().filter(|throw| throw.height % 2 == 1).count();
                 set_assignments.set(vec![None; throws.len()]);
+                set_feed_patterns.set(None);
                 set_notation.set(candidate);
                 set_message.set(if locale.is_german() {
                     format!("{pass_count} Pässe geladen. Weise jeden Pass B1 oder B2 zu.")
@@ -87,7 +90,7 @@ pub fn FeedingPage() -> impl IntoView {
                                                     ].into_iter().map(|(role, label)| {
                                                         let role_value = role;
                                                         view! {
-                                                            <button type="button" class="feeding-role-button" class:selected=move || assignment() == Some(role_value) aria-label=format!("Assign beat {} to {label}", index + 1) aria-pressed=move || if assignment() == Some(role_value) { "true" } else { "false" } on:click=move |_| set_assignments.update(|values| values[index] = Some(role_value))>{role}</button>
+                                                            <button type="button" class="feeding-role-button" class:selected=move || assignment() == Some(role_value) aria-label=format!("Assign beat {} to {label}", index + 1) aria-pressed=move || if assignment() == Some(role_value) { "true" } else { "false" } on:click=move |_| { set_assignments.update(|values| values[index] = Some(role_value)); set_feed_patterns.set(None); }>{role}</button>
                                                         }
                                                     }).collect_view()}
                                                 </div>
@@ -105,10 +108,29 @@ pub fn FeedingPage() -> impl IntoView {
                             let b2 = selected.iter().filter(|role| **role == Some("B2")).count();
                             let pass_count = throws.iter().filter(|throw| throw.height % 2 == 1).count();
                             let complete = b1 + b2 == pass_count && b1 > 0 && b2 > 0;
+                            let assignments_for_generation = selected.clone();
+                            let throws_for_generation = throws.clone();
                             view! {
                                 <section class="feeding-preview" aria-live="polite" aria-label=move || if locale.is_german() { "Zusammenfassung der Feed-Zuweisung" } else { "Feed assignment summary" }>
                                     <h2>{text(locale, "Feed preview", "Feed-Vorschau")}</h2>
                                     <p>{if locale.is_german() { format!("A passt {} Beat(s) an B1 und {} Beat(s) an B2.", b1, b2) } else { format!("A passes {} beat(s) to B1 and {} beat(s) to B2.", b1, b2) }}</p>
+                            {if complete {
+                                view! {
+                                    <button type="button" class="generate-button" on:click=move |_| {
+                                        match generate_feed_patterns(&throws_for_generation, &assignments_for_generation) {
+                                            Ok(patterns) => { set_feed_patterns.set(Some(patterns)); set_message.set(String::new()); }
+                                            Err(error) => set_message.set(if locale.is_german() { format!("Feedee-Muster konnten nicht erzeugt werden: {error}") } else { format!("Could not generate fedee patterns: {error}") }),
+                                        }
+                                    }>{text(locale, "Generate fedee patterns", "Feedee-Muster erzeugen")}</button>
+                                }.into_any()
+                            } else { view! { <span></span> }.into_any() }}
+                            {move || feed_patterns.get().map(|(b1_pattern, b2_pattern)| view! {
+                                <>
+                                    <div class="feeding-preview-row"><span>"B1 (fedee)"</span><span class="feeding-preview-chip">{format_pattern(&b1_pattern)}</span></div>
+                                    <div class="feeding-preview-row"><span>"B2 (fedee)"</span><span class="feeding-preview-chip">{format_pattern(&b2_pattern)}</span></div>
+                                    <p class="feeding-ready" role="status">{text(locale, "Both fedee patterns satisfy the assigned feeder interface.", "Beide Feedee-Muster erfüllen die zugewiesene Feeder-Schnittstelle.")}</p>
+                                </>
+                            })}
                                     {if complete {
                                         view! { <p class="feeding-ready" role="status">{text(locale, "Assignments complete: both fedees receive passes.", "Zuweisung vollständig: Beide Fedees erhalten Pässe.")}</p> }.into_any()
                                     } else {
@@ -131,6 +153,106 @@ pub fn FeedingPage() -> impl IntoView {
             }}
         </section>
     }
+}
+
+fn generate_feed_patterns(
+    feeder: &[FeedThrow],
+    assignments: &[Option<&str>],
+) -> Result<(Vec<i32>, Vec<i32>), String> {
+    if feeder.is_empty() || assignments.len() != feeder.len() {
+        return Err(
+            "Feeder interface and pass assignments must have the same nonzero period.".into(),
+        );
+    }
+    let pass_beats = feeder
+        .iter()
+        .enumerate()
+        .filter(|(index, throw)| throw.height % 2 == 1 && assignments[*index].is_some())
+        .count();
+    let has_b1 = feeder
+        .iter()
+        .enumerate()
+        .any(|(index, throw)| throw.height % 2 == 1 && assignments[index] == Some("B1"));
+    let has_b2 = feeder
+        .iter()
+        .enumerate()
+        .any(|(index, throw)| throw.height % 2 == 1 && assignments[index] == Some("B2"));
+    let expected_passes = feeder.iter().filter(|throw| throw.height % 2 == 1).count();
+    if pass_beats != expected_passes || !has_b1 || !has_b2 {
+        return Err("Assign every feeder pass to both B1 and B2 first.".into());
+    }
+
+    let balls = feeder.iter().map(|throw| throw.height as i32).sum::<i32>() / feeder.len() as i32;
+    let mut landing = vec![vec![-1]; feeder.len()];
+    for throw in feeder.iter().filter(|throw| throw.height % 2 == 0) {
+        landing[throw.landing] = vec![-3];
+    }
+    let b1 = generate_fedee_role(feeder, assignments, "B1", balls, &landing)?;
+    let mut b2_landing = landing;
+    for (index, height) in b1
+        .iter()
+        .enumerate()
+        .filter(|(_, height)| **height % 2 != 0)
+    {
+        let beat = (index + *height as usize) % feeder.len();
+        b2_landing[beat] = vec![-3];
+    }
+    let b2 = generate_fedee_role(feeder, assignments, "B2", balls, &b2_landing)?;
+    Ok((b1, b2))
+}
+
+fn generate_fedee_role(
+    feeder: &[FeedThrow],
+    assignments: &[Option<&str>],
+    role: &str,
+    balls: i32,
+    landing: &[Vec<i32>],
+) -> Result<Vec<i32>, String> {
+    let throws: Vec<Vec<i32>> = feeder
+        .iter()
+        .enumerate()
+        .map(|(index, throw)| {
+            if throw.height % 2 == 1 && assignments[index] == Some(role) {
+                vec![-2]
+            } else {
+                vec![-3]
+            }
+        })
+        .collect();
+    let nearby_ball_counts = [balls, balls - 1, balls + 1, balls - 2, balls + 2]
+        .into_iter()
+        .filter(|count| (1..=13).contains(count));
+    for candidate_balls in nearby_ball_counts {
+        let request = Request {
+            config: Config {
+                period: feeder.len(),
+                balls: candidate_balls,
+                min: 0,
+                max: 13,
+                limit: 1,
+                timeout_ms: 300,
+            },
+            filter: Some(Filter::Interface {
+                landing: landing.to_vec(),
+                throws: Some(throws.clone()),
+                jugglers: 2,
+                allow_rotation: false,
+            }),
+        };
+        if let Some(pattern) = generate_request(&request).into_iter().next() {
+            return Ok(pattern);
+        }
+    }
+    Err(format!(
+        "no valid {role} local patterns match this interface"
+    ))
+}
+
+fn format_pattern(heights: &[i32]) -> String {
+    heights
+        .iter()
+        .map(|height| char::from_digit(*height as u32, 36).unwrap_or('?'))
+        .collect()
 }
 
 fn translate_feeding_error(message: &str) -> String {
@@ -192,7 +314,7 @@ fn digit(height: u32) -> char {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_feeder;
+    use super::{generate_feed_patterns, parse_feeder};
 
     #[test]
     fn parses_three_person_feed_fixture_and_returns_landings() {
@@ -210,5 +332,19 @@ mod tests {
     #[test]
     fn rejects_feeder_landings_that_collide() {
         assert!(parse_feeder("43").unwrap_err().contains("collision"));
+    }
+
+    #[test]
+    fn generates_both_fedee_patterns_matching_feeder_assignments() {
+        let feeder = parse_feeder("756").unwrap();
+        let patterns = generate_feed_patterns(&feeder, &[Some("B1"), Some("B2"), None]).unwrap();
+        for (role, pattern) in [("B1", &patterns.0), ("B2", &patterns.1)] {
+            assert_eq!(pattern.len(), feeder.len());
+            assert!(pattern.iter().enumerate().all(|(index, height)| {
+                (height % 2 != 0)
+                    == (feeder[index].height % 2 == 1
+                        && [Some("B1"), Some("B2"), None][index] == Some(role))
+            }));
+        }
     }
 }

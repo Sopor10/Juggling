@@ -123,7 +123,7 @@ mod tests {
 
     struct SelfCatalog;
     impl SelfCatalog {
-        const VALUES: [(&'static str, i32); 11] = [
+        const VALUES: [(&str, i32); 11] = [
             ("Zip", 2),
             ("Hold", 4),
             ("Zap", 5),

@@ -1,6 +1,8 @@
 use crate::i18n::{text, use_locale};
 use leptos::prelude::*;
-use siteswaps_domain::{DiagramSet, DiagramThrow, Siteswap, SiteswapDiagramBuilder};
+use siteswaps_domain::{
+    DiagramSet, DiagramThrow, JifMapper, JifPattern, Siteswap, SiteswapDiagramBuilder,
+};
 
 #[derive(Clone, PartialEq)]
 struct DiagramModel {
@@ -14,6 +16,8 @@ pub fn DiagramEditorPage() -> impl IntoView {
     let locale = use_locale();
     let (notation, set_notation) = signal("531".to_owned());
     let (edit_message, set_edit_message) = signal(String::new());
+    let (jif_json, set_jif_json) = signal(String::new());
+    let (juggler_count, set_juggler_count) = signal(1usize);
     let model = Memo::new(move |_| create_model(&notation.get()));
 
     let change_throw = move |beat: usize, delta: i32| {
@@ -73,6 +77,37 @@ pub fn DiagramEditorPage() -> impl IntoView {
                     <button type="button" on:click=move |_| { set_notation.set("441".into()); set_edit_message.set(if locale.is_german() { "441 geladen." } else { "Loaded 441." }.into()); }>{text(locale, "Load 441", "441 laden")}</button>
                 </div>
             </div>
+            <section class="diagram-jif-tools" aria-labelledby="diagram-jif-title">
+                <h2 id="diagram-jif-title">{text(locale, "JIF import and export", "JIF-Import und -Export")}</h2>
+                <div class="diagram-jif-export">
+                    <label for="diagram-juggler-count">{text(locale, "Jugglers in exported JIF", "Jongleure im JIF-Export")}</label>
+                    <select id="diagram-juggler-count" aria-label=move || if locale.is_german() { "Jongleure im JIF-Export" } else { "Jugglers in exported JIF" } prop:value=move || juggler_count.get().to_string() on:change=move |event| {
+                        if let Ok(count) = event_target_value(&event).parse::<usize>() {
+                            set_juggler_count.set(count.clamp(1, 6));
+                        }
+                    }>
+                        <option value="1">"1"</option>
+                        <option value="2">"2"</option>
+                        <option value="3">"3"</option>
+                        <option value="4">"4"</option>
+                        <option value="5">"5"</option>
+                        <option value="6">"6"</option>
+                    </select>
+                    <a class="primary-link" href=move || jif_data_url(&notation.get(), juggler_count.get()).unwrap_or_default() download="siteswap.jif">{text(locale, "Download JIF", "JIF herunterladen")}</a>
+                </div>
+                <label for="diagram-jif-import">{text(locale, "Paste a vanilla JIF JSON document", "Vanilla-JIF-JSON-Dokument einfügen")}</label>
+                <textarea id="diagram-jif-import" rows="5" aria-label=move || if locale.is_german() { "JIF-JSON zum Import" } else { "JIF JSON to import" } prop:value=move || jif_json.get() on:input=move |event| set_jif_json.set(event_target_value(&event))></textarea>
+                <button class="diagram-jif-import-button" type="button" on:click=move |_| {
+                    match import_vanilla_jif(&jif_json.get_untracked()) {
+                        Ok(imported) => {
+                            set_notation.set(imported.clone());
+                            set_edit_message.set(if locale.is_german() { format!("JIF importiert: {imported}.") } else { format!("Imported JIF: {imported}.") });
+                        }
+                        Err(error) => set_edit_message.set(if locale.is_german() { format!("JIF konnte nicht importiert werden: {error}") } else { format!("Could not import JIF: {error}") }),
+                    }
+                }>{text(locale, "Import vanilla JIF", "Vanilla-JIF importieren")}</button>
+                <p class="diagram-edit-message" role="status">{move || edit_message.get()}</p>
+            </section>
             {move || match model.get() {
                 Ok(model) => {
                     let beat_controls = model.diagram.throws.iter().take(model.input_period).enumerate().map(|(index, throw)| {
@@ -163,4 +198,87 @@ fn diagram_x(time: f64, step_count: usize) -> f64 {
 
 fn hand_y(throw: &DiagramThrow) -> f64 {
     if throw.hand.name == "L" { 169.0 } else { 94.0 }
+}
+
+fn jif_data_url(notation: &str, number_of_jugglers: usize) -> Option<String> {
+    let siteswap = Siteswap::try_parse(notation).ok()?;
+    let jif = JifMapper::map(&siteswap, number_of_jugglers.clamp(1, 6));
+    let json = serde_json::to_string_pretty(&jif).ok()?;
+    Some(format!(
+        "data:application/json;charset=utf-8,{}",
+        encode_uri_component(&json)
+    ))
+}
+
+fn encode_uri_component(value: &str) -> String {
+    let mut encoded = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric()
+            || matches!(
+                byte,
+                b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')'
+            )
+        {
+            encoded.push(byte as char);
+        } else {
+            encoded.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    encoded
+}
+
+fn import_vanilla_jif(json: &str) -> Result<String, String> {
+    let pattern: JifPattern = serde_json::from_str(json).map_err(|error| error.to_string())?;
+    let description = pattern
+        .high_level_description
+        .as_ref()
+        .filter(|description| description.kind.as_deref() == Some("vanillaSiteswap"))
+        .and_then(|description| description.description.as_deref())
+        .ok_or_else(|| {
+            "only JIF documents with a vanillaSiteswap description are supported".to_owned()
+        })?;
+    Siteswap::try_parse(description)
+        .map(|siteswap| siteswap.notation())
+        .map_err(|error| error.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{import_vanilla_jif, jif_data_url};
+    use siteswaps_domain::{JifMapper, Siteswap};
+
+    #[test]
+    fn exports_vanilla_jif_for_multiple_jugglers() {
+        let url = jif_data_url("531", 3).unwrap();
+        let json = percent_encoding_decode(&url["data:application/json;charset=utf-8,".len()..]);
+        let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(value["jugglers"].as_array().unwrap().len(), 3);
+        assert_eq!(value["highLevelDescription"]["description"], "531");
+    }
+
+    #[test]
+    fn imports_supported_vanilla_jif_description() {
+        let jif = JifMapper::map(&Siteswap::try_parse("531").unwrap(), 2);
+        let json = serde_json::to_string(&jif).unwrap();
+        assert_eq!(import_vanilla_jif(&json).unwrap(), "531");
+    }
+
+    #[test]
+    fn rejects_non_vanilla_jif_documents() {
+        assert!(import_vanilla_jif("{}").is_err());
+    }
+
+    fn percent_encoding_decode(value: &str) -> String {
+        let mut bytes = Vec::new();
+        let mut chars = value.chars();
+        while let Some(ch) = chars.next() {
+            if ch == '%' {
+                let hex = [chars.next().unwrap(), chars.next().unwrap()];
+                bytes.push(u8::from_str_radix(&hex.iter().collect::<String>(), 16).unwrap());
+            } else {
+                bytes.push(ch as u8);
+            }
+        }
+        String::from_utf8(bytes).unwrap()
+    }
 }
