@@ -145,8 +145,8 @@ async function main() {
     assert.ok(fedeeRows.some((row) => /^B2 \(fedee\)\n\S+/.test(row)));
     const startingClubs = page.locator(".feeding-starting-clubs");
     await startingClubs.getByRole("heading", { name: "Starting clubs (left / right)" }).waitFor();
-    assert.equal(await startingClubs.locator(".feeding-club-row").count(), 3);
-    assert.match(await startingClubs.innerText(), /A\s+\d+ \/ \d+[\s\S]*B1\s+\d+ \/ \d+[\s\S]*B2\s+\d+ \/ \d+/);
+    const startingClubRows = (await startingClubs.locator(".feeding-club-row").allInnerTexts()).map((row) => row.replace(/\s+/g, " "));
+    assert.deepEqual(startingClubRows, ["A 1 / 2", "B1 1 / 1", "B2 2 / 1"]);
     const rotateForward = page.getByRole("button", { name: "Rotate feeder forward one beat" });
     const rotationTarget = await rotateForward.boundingBox();
     assert.ok(rotationTarget && rotationTarget.width >= 44 && rotationTarget.height >= 44);
