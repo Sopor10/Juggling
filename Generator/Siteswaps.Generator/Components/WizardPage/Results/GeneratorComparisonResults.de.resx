@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="{0} results" xml:space="preserve"><value>{0} Ergebnisse</value></data>
+  <data name="Both generators are running…" xml:space="preserve"><value>Beide Generatoren laufen …</value></data>
+  <data name="Both generators returned the same {0} siteswaps." xml:space="preserve"><value>Beide Generatoren lieferten dieselben {0} Siteswaps.</value></data>
+  <data name="C#" xml:space="preserve"><value>C#</value></data>
+  <data name="C# results" xml:space="preserve"><value>C#-Ergebnisse</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Back" xml:space="preserve"><value>Zurück</value></data>
+  <data name="Generating results" xml:space="preserve"><value>Ergebnisse werden generiert</value></data>
+  <data name="Generation cancelled." xml:space="preserve"><value>Generierung abgebrochen.</value></data>
+  <data name="Generator comparison" xml:space="preserve"><value>Generatorvergleich</value></data>
+  <data name="Load more" xml:space="preserve"><value>Mehr laden</value></data>
+  <data name="New search" xml:space="preserve"><value>Neue Suche</value></data>
+  <data name="No matching patterns found." xml:space="preserve"><value>Keine passenden Muster gefunden.</value></data>
+  <data name="Rust" xml:space="preserve"><value>Rust</value></data>
+  <data name="Rust results" xml:space="preserve"><value>Rust-Ergebnisse</value></data>
+  <data name="The result sets differ." xml:space="preserve"><value>Die Ergebnismengen unterscheiden sich.</value></data>
+</root>

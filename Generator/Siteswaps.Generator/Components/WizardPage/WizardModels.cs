@@ -15,6 +15,13 @@ public enum WizardPhase
     Results,
 }
 
+public enum GeneratorEngineMode
+{
+    Rust,
+    DotNet,
+    Compare,
+}
+
 /// <summary>
 /// One leaf in the nested filter tree, used when opening the editor sheet.
 /// </summary>
@@ -64,6 +71,8 @@ public sealed class WizardState
 
     public WizardPhase Phase { get; set; } = WizardPhase.Editing;
 
+    public GeneratorEngineMode GeneratorEngine { get; set; } = GeneratorEngineMode.Rust;
+
     public int NumberOfJugglers { get; set; } = 2;
 
     public Period Period { get; set; } = new(5);
@@ -81,6 +90,10 @@ public sealed class WizardState
 
     public List<Siteswap> Results { get; } = new();
 
+    public List<Siteswap> RustComparisonResults { get; } = new();
+
+    public List<Siteswap> DotNetComparisonResults { get; } = new();
+
     public bool WasCancelled { get; set; }
 
     public CancellationTokenSource? GenerationCancellation { get; set; }
@@ -97,6 +110,7 @@ public sealed class WizardState
         VisitedSteps.Clear();
         VisitedSteps.Add(0);
         Phase = WizardPhase.Editing;
+        GeneratorEngine = GeneratorEngineMode.Rust;
         NumberOfJugglers = 2;
         Period = new Period(5);
         Clubs = new Between { MinNumber = 5, MaxNumber = 7 };
@@ -105,6 +119,8 @@ public sealed class WizardState
         AllowedThrows.AddRange(DefaultThrows().Where(t => t.Height <= MaxThrowHeight));
         FilterTree = new FilterTree(null);
         Results.Clear();
+        RustComparisonResults.Clear();
+        DotNetComparisonResults.Clear();
         WasCancelled = false;
     }
 

@@ -1,0 +1,15 @@
+.wizard-page ::deep .wizard-generator-picker {
+    margin-top: 1rem;
+}
+
+.wizard-page ::deep .wizard-generator-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+@media (max-width: 360px) {
+    .wizard-page ::deep .wizard-generator-options {
+        grid-template-columns: 1fr;
+    }
+}

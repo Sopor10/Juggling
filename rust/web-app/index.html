@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#241a3d" />
+    <meta name="description" content="Siteswap Generator for juggling patterns" />
+    <title>Passing Zone — Siteswap Generator</title>
+    <link data-trunk rel="rust" />
+    <link data-trunk rel="copy-dir" href="public" />
+    <link rel="manifest" href="public/manifest.json" />
+    <link rel="icon" href="public/favicon.ico" />
+    <link rel="stylesheet" href="public/app.css" />
+    <link data-trunk rel="copy-file" href="sw.js" />
+    <script type="module" src="public/register-sw.js"></script>
+  </head>
+  <body>
+    <div id="app" aria-live="polite">
+      <output class="app-boot" aria-live="polite">Loading Siteswap Generator…</output>
+    </div>
+  </body>
+</html>

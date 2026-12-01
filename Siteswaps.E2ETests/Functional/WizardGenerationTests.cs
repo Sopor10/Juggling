@@ -24,6 +24,48 @@ public class WizardGenerationTests(SharedBlazorFixture host) : IClassFixture<Sha
         await Assertions.Expect(wizard.ResultsTitle).ToHaveTextAsync(new Regex(@"^[1-9]"));
     }
 
+    [Fact]
+    public async Task Compare_Mode_Shows_Rust_And_CSharp_Results_Together()
+    {
+        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await session.Page.SetViewportSizeAsync(375, 812);
+        var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
+        await wizard.WaitUntilLoadedAsync();
+        await wizard.AdvanceToFiltersAsync();
+
+        var engineButtonHeights = await wizard
+            .Page.Locator(".wizard-generator-options button")
+            .EvaluateAllAsync<double[]>(
+                "buttons => buttons.map(button => button.getBoundingClientRect().height)"
+            );
+        Assert.All(engineButtonHeights, height =>
+            Assert.True(height >= 44, $"Expected 44px touch target, got {height}px.")
+        );
+
+        await wizard.Page.GetByTestId("wizard-generator-compare").ClickAsync();
+        await wizard.ClickGenerateAsync();
+
+        var engines = wizard.Page.Locator(".comparison-engine");
+        await Assertions.Expect(engines).ToHaveCountAsync(2);
+        await wizard.WaitForResultsAsync();
+        var comparisonSummary = await wizard.Page.Locator(".comparison-status").InnerTextAsync();
+        Assert.True(
+            comparisonSummary.Contains("same", StringComparison.OrdinalIgnoreCase)
+                || comparisonSummary.Contains("dieselben", StringComparison.OrdinalIgnoreCase),
+            $"Expected matching result sets, got '{comparisonSummary}'."
+        );
+        await Assertions
+            .Expect(engines.Nth(0).Locator(".pz-siteswap-card"))
+            .Not.ToHaveCountAsync(0);
+        await Assertions
+            .Expect(engines.Nth(1).Locator(".pz-siteswap-card"))
+            .Not.ToHaveCountAsync(0);
+        var comparisonColumns = await wizard
+            .Page.Locator(".comparison-columns")
+            .EvaluateAsync<string>("element => getComputedStyle(element).gridTemplateColumns");
+        Assert.DoesNotContain(" ", comparisonColumns);
+    }
+
     /// <summary>Summary: An impossible number filter must yield zero results for otherwise valid defaults.</summary>
     [Fact]
     public async Task Impossible_Number_Filter_Yields_Zero_Results()

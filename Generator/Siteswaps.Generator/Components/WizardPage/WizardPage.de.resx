@@ -13,6 +13,10 @@
   <data name="Clubs maximum" xml:space="preserve"><value>Keulen Maximum</value></data>
   <data name="Clubs minimum" xml:space="preserve"><value>Keulen Minimum</value></data>
   <data name="Generate →" xml:space="preserve"><value>Generieren →</value></data>
+  <data name="Generator engine" xml:space="preserve"><value>Generator</value></data>
+  <data name="Rust" xml:space="preserve"><value>Rust</value></data>
+  <data name="C#" xml:space="preserve"><value>C#</value></data>
+  <data name="Compare both" xml:space="preserve"><value>Beide vergleichen</value></data>
   <data name="Jugglers" xml:space="preserve"><value>Jongleure</value></data>
   <data name="Jugglers &amp; period" xml:space="preserve"><value>Jongleure &amp; Periode</value></data>
   <data name="Next" xml:space="preserve"><value>Weiter</value></data>

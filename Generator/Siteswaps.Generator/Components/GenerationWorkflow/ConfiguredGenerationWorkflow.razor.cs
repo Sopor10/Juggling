@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+using Siteswaps.Generator.Components.Rust;
 using Siteswaps.Generator.Components.State;
 using Siteswaps.Generator.Components.State.FilterTrees;
 using Siteswaps.Generator.Components.WizardPage;
@@ -14,6 +16,8 @@ namespace Siteswaps.Generator.Components.GenerationWorkflow;
 /// </summary>
 public partial class ConfiguredGenerationWorkflow : ComponentBase, IDisposable
 {
+    [Inject]
+    private IJSRuntime? InjectedJsRuntime { get; set; }
     private GenerationWorkflowSession _session = GenerationWorkflowSession.Create(
         new GenerationWorkflowConfig()
     );
@@ -100,7 +104,7 @@ public partial class ConfiguredGenerationWorkflow : ComponentBase, IDisposable
                 return;
             }
 
-            var results = await session.GenerateAsync(token);
+            var results = await session.GenerateAsync(InjectedJsRuntime, token);
             if (epoch != _generationEpoch || token.IsCancellationRequested || session != _session)
             {
                 await OnCancelled.InvokeAsync();

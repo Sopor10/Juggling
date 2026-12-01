@@ -7,6 +7,8 @@ runs:
       uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 11.0.100
+    - name: Setup Rust toolchain for cross-language golden-master tests
+      uses: dtolnay/rust-toolchain@stable
     - name: Restore tools
       run: dotnet tool restore
       shell: bash
