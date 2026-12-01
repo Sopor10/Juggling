@@ -220,7 +220,7 @@ public sealed class CausalDiagramArrowDragTests(SharedBlazorFixture host)
         Assert.Equal(3, await page.Locator(".pd-juggler-label").CountAsync());
         Assert.Equal(
             "6",
-            await page.Locator(".pd-node-label[data-throw-id='J3-1']").First.TextContentAsync()
+            await page.Locator(".pd-node-label[data-throw-ids*='J3-1']").First.TextContentAsync()
         );
         Assert.Equal(0, await page.Locator(".animation-unavailable").CountAsync());
         Assert.False(await page.Locator("#blazor-error-ui").IsVisibleAsync());
