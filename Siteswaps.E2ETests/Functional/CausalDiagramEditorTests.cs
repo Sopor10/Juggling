@@ -123,7 +123,7 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         await unlinkedThrow.FocusAsync();
         var throwId = await unlinkedThrow.GetAttributeAsync("data-throw-id");
         await Assertions
-            .Expect(session.Page.Locator($".pd-node-label[data-throw-id='{throwId}']").First)
+            .Expect(session.Page.Locator($".pd-node-label[data-throw-ids*='{throwId}']").First)
             .ToHaveTextAsync("—");
         (await session.Page.Locator(".node-inspector").CountAsync()).Should().Be(0);
         (await unlinkedThrow.GetAttributeAsync("aria-label")).Should().Contain("Wurf —");
@@ -173,7 +173,7 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
     }
 
     [Fact]
-    public async Task MultiplexCanBeAddedOnMobileAndAppearsInTableAndPassistAnimation()
+    public async Task MultiplexUsesOneNodeAndTouchMenuKeepsTableAndAnimationInSync()
     {
         var browser = host.Fixture.Context?.Browser
             ?? throw new InvalidOperationException("Playwright browser is not available.");
@@ -212,6 +212,7 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
 
         var throwTargets = page.Locator(".throw-hit-target");
         var originalCount = await throwTargets.CountAsync();
+        var originalArrowCount = await page.Locator(".causal-arrow").CountAsync();
         var animationWidget = page.Locator(".causal-editor-animation .test-passist-widget");
         await AssertPassistRadioControlsAsync(page);
         var originalAnimatedThrows = int.Parse(
@@ -219,103 +220,45 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
             CultureInfo.InvariantCulture
         );
         var originalTarget = page.Locator(
-            ".throw-hit-target[data-throw-id='P1-1'][data-cycle='0']"
-        );
-        var originalId = await originalTarget.GetAttributeAsync("data-throw-id");
-        var selectedJuggler = await originalTarget.GetAttributeAsync("data-juggler-id");
-        var selectedTime = await originalTarget.GetAttributeAsync("data-start-time");
-        var selectedBeatKey = $"{selectedJuggler}|{selectedTime}";
-        var beatCountsBefore = await GetThrowCountsByBeat(page);
+            ".throw-hit-target[data-juggler-id='P1'][data-cycle='0']"
+        ).First;
+        (await originalTarget.GetAttributeAsync("data-multiplex-count")).Should().Be("1");
         await originalTarget.TapAsync();
-        await Assertions.Expect(originalTarget).ToHaveAttributeAsync("aria-pressed", "true");
-        var addMultiplex = page.GetByTestId("add-multiplex-throw");
-        await Assertions.Expect(addMultiplex).ToBeEnabledAsync();
-        var addBox = await addMultiplex.BoundingBoxAsync();
+        var addThrow = page.Locator(".throw-context-menu button").Nth(2);
+        await Assertions.Expect(addThrow).ToBeVisibleAsync();
+        (await page.GetByTestId("add-multiplex-throw").CountAsync()).Should().Be(0);
+        (await page.Locator(".causal-editor-throw-actions").CountAsync()).Should().Be(0);
+        var addBox = await addThrow.BoundingBoxAsync();
         addBox.Should().NotBeNull();
         addBox!.Width.Should().BeGreaterThanOrEqualTo(44);
         addBox.Height.Should().BeGreaterThanOrEqualTo(44);
-        ((double)addBox.Y + addBox.Height)
-            .Should()
-            .BeLessThanOrEqualTo(await page.EvaluateAsync<double>("window.innerHeight"));
-        var actionBarBox = await page.Locator(".causal-editor-throw-actions").BoundingBoxAsync();
-        actionBarBox.Should().NotBeNull();
-        actionBarBox!.Height.Should().BeLessThan(120);
-        await addMultiplex.TapAsync();
+        await addThrow.TapAsync();
 
-        (await throwTargets.CountAsync()).Should().Be(originalCount + 2);
+        (await throwTargets.CountAsync()).Should().Be(originalCount);
+        (await originalTarget.GetAttributeAsync("data-multiplex-count")).Should().Be("2");
+        (await page.Locator(".throw-node-visual").CountAsync()).Should().Be(originalCount);
         var animatedThrowsAfterAdd = int.Parse(
             await animationWidget.GetAttributeAsync("data-throws") ?? "0",
             CultureInfo.InvariantCulture
         );
         animatedThrowsAfterAdd.Should().BeGreaterThan(originalAnimatedThrows);
-        var beatCountsAfter = await GetThrowCountsByBeat(page);
-        beatCountsAfter.Keys.Should().BeEquivalentTo(beatCountsBefore.Keys);
-        foreach (var beat in beatCountsBefore)
-            beatCountsAfter[beat.Key]
-                .Should()
-                .Be(beat.Value + (beat.Key == selectedBeatKey ? 1 : 0));
-        var newId = await page.Locator(".throw-hit-target[aria-pressed='true']")
-            .First.GetAttributeAsync("data-throw-id");
-        newId.Should().NotBe(originalId);
-        (
-            await page.Locator($".throw-hit-target[data-throw-id='{newId}'][data-cycle='0']")
-                .GetAttributeAsync("aria-label")
-        )
+        (await originalTarget.GetAttributeAsync("aria-label")).Should().Contain("Multiplex");
+        (await page.Locator(".causal-arrow").CountAsync())
             .Should()
-            .Contain("Multiplex");
-        var originalGroupBox = await originalTarget.BoundingBoxAsync();
-        var duplicateGroupBox = await page.Locator(
-                $".throw-hit-target[data-throw-id='{newId}'][data-cycle='0']"
-            )
-            .BoundingBoxAsync();
-        originalGroupBox.Should().NotBeNull();
-        duplicateGroupBox.Should().NotBeNull();
-        Math.Abs(
-                originalGroupBox!.X
-                    + originalGroupBox.Width / 2
-                    - duplicateGroupBox!.X
-                    - duplicateGroupBox.Width / 2
-            )
-            .Should()
-            .BeGreaterThanOrEqualTo(Math.Max(originalGroupBox.Width, duplicateGroupBox.Width));
+            .BeGreaterThan(originalArrowCount);
         await AssertMinimumSpacingMatchesDisplayAsync(page, optionsToggle);
-
-        foreach (var targetId in new[] { originalId, newId })
-        {
-            var target = page.Locator(
-                $".throw-hit-target[data-throw-id='{targetId}'][data-cycle='0']"
-            );
-            await target.TapAsync();
-            (
-                await page.Locator(".throw-hit-target[aria-pressed='true']")
-                    .First.GetAttributeAsync("data-throw-id")
-            )
-                .Should()
-                .Be(targetId);
-        }
-
         await AssertMultiplexTableAndScrollAsync(page);
-        await DeleteAddedThrowAsync(
-            page,
-            throwTargets,
-            newId,
-            originalId,
-            originalCount,
-            originalAnimatedThrows
-        );
-        await originalTarget.TapAsync();
-        var clearSelection = page.GetByRole(
-            AriaRole.Button,
-            new() { Name = "Knotenauswahl aufheben" }
-        );
-        await Assertions.Expect(clearSelection).ToBeVisibleAsync();
-        await clearSelection.TapAsync();
-        await Assertions.Expect(clearSelection).ToHaveCountAsync(0);
+        await page.Locator(".throw-context-menu button").Nth(0).TapAsync();
+        (await throwTargets.CountAsync()).Should().Be(originalCount);
+        (await originalTarget.GetAttributeAsync("data-multiplex-count")).Should().Be("1");
+        (await animationWidget.GetAttributeAsync("data-throws"))
+            .Should()
+            .Be(originalAnimatedThrows.ToString(CultureInfo.InvariantCulture));
         await AssertMobileHitTargetsAndNoPageOverflowAsync(page, throwTargets);
     }
 
     [Fact]
-    public async Task MultiplexAddsOnlyOneThrowAtTheSelectedBeatOnDesktop()
+    public async Task DesktopRightClickOpensThrowActionsOnOneSharedNode()
     {
         await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
         var page = session.Page;
@@ -329,33 +272,32 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
             await animationWidget.GetAttributeAsync("data-throws") ?? "0",
             CultureInfo.InvariantCulture
         );
-        var source = page.Locator(".throw-hit-target[data-throw-id='P1-1'][data-cycle='0']");
+        var source = page.Locator(".throw-hit-target[data-juggler-id='P1'][data-cycle='0']").First;
         var sourceId = await source.GetAttributeAsync("data-throw-id");
-        var sourceJuggler = await source.GetAttributeAsync("data-juggler-id");
-        var sourceTime = await source.GetAttributeAsync("data-start-time");
-        var sourceKey = $"{sourceJuggler}|{sourceTime}";
-        var countsBefore = await GetThrowCountsByBeat(page);
-        await source.ClickAsync();
+        await source.ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
 
-        var addThrow = page.GetByTestId("add-multiplex-throw");
-        await Assertions.Expect(addThrow).ToBeEnabledAsync();
-        await Assertions.Expect(addThrow).ToContainTextAsync("Beat 0 hinzufügen");
+        var addThrow = page.Locator(".throw-context-menu button").Nth(2);
+        await Assertions.Expect(addThrow).ToBeVisibleAsync();
+        (await page.GetByTestId("add-multiplex-throw").CountAsync()).Should().Be(0);
         await addThrow.ClickAsync();
 
-        (await throwTargets.CountAsync()).Should().Be(originalCount + 2);
-        var countsAfter = await GetThrowCountsByBeat(page);
-        countsAfter.Keys.Should().BeEquivalentTo(countsBefore.Keys);
-        foreach (var beat in countsBefore)
-            countsAfter[beat.Key].Should().Be(beat.Value + (beat.Key == sourceKey ? 1 : 0));
+        (await throwTargets.CountAsync()).Should().Be(originalCount);
+        (await source.GetAttributeAsync("data-multiplex-count")).Should().Be("2");
+        var throwSelect = page.GetByLabel("Wurf in diesem Knoten");
+        (await throwSelect.Locator("option").CountAsync()).Should().Be(2);
+        await throwSelect.SelectOptionAsync(sourceId!);
+        await page.Locator(".throw-context-menu button").Nth(1).ClickAsync();
+        var groupIds = (await source.GetAttributeAsync("data-throw-ids"))!.Split(',');
+        var addedId = groupIds.Single(id => id != sourceId);
+        await page.GetByLabel("Wurf in diesem Knoten").SelectOptionAsync(addedId);
+        (await source.GetAttributeAsync("aria-label")).Should().Contain("L und R");
         (await animationWidget.GetAttributeAsync("data-throws"))
             .Should()
             .NotBe(originalAnimatedThrows.ToString(CultureInfo.InvariantCulture));
 
-        var addedId = await page.Locator(".throw-hit-target[aria-pressed='true']")
-            .First.GetAttributeAsync("data-throw-id");
-        addedId.Should().NotBe(sourceId);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Wurf löschen" }).ClickAsync();
+        await page.Locator(".throw-context-menu button").Nth(0).ClickAsync();
         (await throwTargets.CountAsync()).Should().Be(originalCount);
+        (await source.GetAttributeAsync("data-multiplex-count")).Should().Be("1");
         (await page.Locator($".throw-hit-target[data-throw-id='{sourceId}']").CountAsync())
             .Should()
             .Be(2);

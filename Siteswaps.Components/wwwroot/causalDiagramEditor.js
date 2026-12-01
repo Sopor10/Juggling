@@ -55,7 +55,7 @@ export function bindTouchDragTargets(svg) {
     const activeTouchGuards = new Map();
     const keyDown = event => {
         const control = event.target.closest?.(
-            ".throw-hit-target, .arrow-target-handle, .juggler-add-target, .throw-delete-action, .throw-menu-action, .throw-hand-menu [role=button]"
+            ".throw-hit-target, .arrow-target-handle, .juggler-add-target, .throw-context-menu button"
         );
         if (!control || !svg.contains(control)) return;
         const keys = ["Enter", " "];
@@ -238,13 +238,14 @@ export function startThrowInteraction(svg, dotnet, id, cycle, pointerId, originX
     const target = [...svg.querySelectorAll(".throw-hit-target")]
         .find(item => item.dataset.throwId === id && item.dataset.cycle === String(cycle));
     let editing = editingAlready || touchInput;
-    let timer;
     if (!editing) target?.classList.add("pressing");
     const move = event => {
         if (event.pointerId !== pointerId) return;
         if (!editing) {
-            if (Math.hypot(event.clientX - originX, event.clientY - originY) > 12) stopDrag();
-            return;
+            if (Math.hypot(event.clientX - originX, event.clientY - originY) <= 12) return;
+            editing = true;
+            target?.classList.remove("pressing");
+            dotnet.invokeMethodAsync("SelectThrowForMove", id);
         }
         const bounds = svg.getBoundingClientRect();
         if (bounds.width <= 0) return;
@@ -256,7 +257,6 @@ export function startThrowInteraction(svg, dotnet, id, cycle, pointerId, originX
         if (event.pointerId === pointerId) stopDrag();
     };
     activeMove = () => {
-        clearTimeout(timer);
         target?.classList.remove("pressing");
         releasePointer(svg, pointerId);
         document.removeEventListener("pointermove", move);
@@ -269,20 +269,6 @@ export function startThrowInteraction(svg, dotnet, id, cycle, pointerId, originX
     document.addEventListener("pointercancel", up);
     if (touchInput && !editingAlready) {
         dotnet.invokeMethodAsync("EnableThrowEditing", id, cycle);
-    } else if (!editing) {
-        timer = setTimeout(() => {
-            editing = true;
-            target?.classList.remove("pressing");
-            const suppressReleaseClick = event => {
-                document.removeEventListener("click", suppressReleaseClick, true);
-                if (event.target !== target) return;
-                event.preventDefault();
-                event.stopImmediatePropagation();
-            };
-            document.addEventListener("click", suppressReleaseClick, true);
-            setTimeout(() => document.removeEventListener("click", suppressReleaseClick, true), 1200);
-            dotnet.invokeMethodAsync("EnableThrowEditing", id, cycle);
-        }, 550);
     }
 }
 
