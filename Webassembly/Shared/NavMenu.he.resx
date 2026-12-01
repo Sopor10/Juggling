@@ -1,0 +1,66 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Main navigation" xml:space="preserve">
+    <value>ניווט ראשי</value>
+  </data>
+  <data name="Navigation menu" xml:space="preserve">
+    <value>תפריט ניווט</value>
+  </data>
+  <data name="Open details" xml:space="preserve">
+    <value>פתיחת פרטים</value>
+  </data>
+  <data name="Open siteswap" xml:space="preserve">
+    <value>פתיחת סייטסוואפ</value>
+  </data>
+  <data name="Passing Zone – Siteswap Generator" xml:space="preserve">
+    <value>Passing Zone – מחולל סייטסוואפ</value>
+  </data>
+  <data name="Generator" xml:space="preserve">
+    <value>מחולל</value>
+  </data>
+  <data name="Siteswap lab" xml:space="preserve">
+    <value>מעבדת סייטסוואפ</value>
+  </data>
+  <data name="Causal diagram editor" xml:space="preserve">
+    <value>עורך תרשים סיבתי</value>
+  </data>
+  <data name="Feed combination" xml:space="preserve">
+    <value>שילוב פיד</value>
+  </data>
+  <data name="Siteswap details" xml:space="preserve">
+    <value>פרטי סייטסוואפ</value>
+  </data>
+  <data name="Transition graph" xml:space="preserve">
+    <value>תרשים מעברים</value>
+  </data>
+  <data name="Test page" xml:space="preserve">
+    <value>דף בדיקה</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>הגדרות</value>
+  </data>
+  <data name="Siteswap…" xml:space="preserve">
+    <value>סייטסוואפ…</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>ביטול</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>פתיחה</value>
+  </data>
+  <data name="Enter a siteswap" xml:space="preserve">
+    <value>יש להזין סייטסוואפ.</value>
+  </data>
+</root>

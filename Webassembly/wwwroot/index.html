@@ -32,14 +32,17 @@
                     : [navigator.language || navigator.userLanguage];
                 for (const lang of langs) {
                     const primary = String(lang || '').split('-')[0].toLowerCase();
-                    if (primary === 'de' || primary === 'en') {
+                    if (primary === 'de' || primary === 'en' || primary === 'he') {
                         return primary;
                     }
                 }
                 return 'en';
             },
             set: (value) => { window.localStorage['BlazorCulture'] = value; },
-            setDocumentLang: (value) => { document.documentElement.lang = value || 'en'; }
+            setDocumentLang: (value) => {
+                document.documentElement.lang = value || 'en';
+                document.documentElement.dir = value === 'he' ? 'rtl' : 'ltr';
+            }
         };
         window.blazorCulture.setDocumentLang(window.blazorCulture.getPreferred());
     </script>

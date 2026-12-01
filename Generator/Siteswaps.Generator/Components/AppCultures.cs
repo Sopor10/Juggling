@@ -5,13 +5,14 @@ public static class AppCultures
 {
     public const string German = "de";
     public const string English = "en";
+    public const string Hebrew = "he";
 
     /// <summary>Fallback when neither a stored preference nor the browser language is supported.</summary>
     public const string Default = English;
 
     public const string StorageKey = "BlazorCulture";
 
-    public static readonly IReadOnlyList<string> Supported = [German, English];
+    public static readonly IReadOnlyList<string> Supported = [German, English, Hebrew];
 
     /// <summary>
     /// Maps a culture name (e.g. <c>de-DE</c>, <c>en</c>) to a supported UI culture.
@@ -29,6 +30,7 @@ public static class AppCultures
         {
             German => German,
             English => English,
+            Hebrew => Hebrew,
             _ => Default,
         };
     }
