@@ -1,5 +1,11 @@
 # UI guidance
 
+## Design fixture regression checks
+
+- The `Siteswaps.Test/Design/DesignFixtureMarkupTests.cs` bUnit + Verify tests snapshot the rendered HTML for every component used by `Siteswaps.Design.Tests` screenshots. If a change updates one of those components' markup, styles, or inputs, run the matching design screenshot test locally and inspect the resulting screenshot before considering the UI work complete. A passing HTML snapshot only signals the relevant component changed; it does not validate CSS layout or appearance.
+- Screenshot fixture mapping (files are under `Siteswaps.Design.Tests/Tests/`): `BrandMark` → `Home/BrandMark`; `HeaderChrome` → `Wizard/HeaderChrome`; `StepJugglersPeriod` → `Wizard/StepJugglersPeriod`; `StepClubsThrows` → `Wizard/StepClubsThrows`; `Results` → `Wizard/Results`. Each fixture has 1920px and 360px screenshots.
+- Run a fixture's browser screenshot check with `dotnet test Siteswaps.Design.Tests --filter 'Name~Wizard/Results'` (replace the filter with the fixture path, e.g. `Home/BrandMark` or `Wizard/StepJugglersPeriod`). If a shared stylesheet changes, inspect all affected fixtures, including both viewport sizes. Keep the corresponding bUnit snapshot and browser screenshot under review together when HTML or CSS changes.
+
 - Keep instructional help text out of the default page layout. Reveal it only when the user activates a compact inline information icon placed beside the relevant heading or control. Do not give help its own row or a standalone visible button. Give the icon an accessible label and `aria-expanded` state, and keep the full help text available when expanded.
 
 ## Mobile touch and interaction semantics

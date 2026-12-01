@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <PackageReference Include="Bogus" />
+    <PackageReference Include="bunit" />
     <PackageReference Include="FluentAssertions" />
     <PackageReference Include="FsCheck" />
     <PackageReference Include="Meziantou.Framework.InlineSnapshotTesting" />
@@ -15,5 +16,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Siteswap.Details\Siteswap.Details.csproj" />
     <ProjectReference Include="..\Siteswaps.Components\Siteswaps.Components.csproj" />
+    <ProjectReference Include="..\Siteswaps.Design.Fixtures\Siteswaps.Design.Fixtures.csproj" />
   </ItemGroup>
 </Project>
