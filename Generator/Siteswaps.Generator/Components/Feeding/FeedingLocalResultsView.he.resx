@@ -13,18 +13,18 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="No matching patterns found." xml:space="preserve">
-    <value>Keine passenden Muster gefunden.</value>
+    <value>לא נמצאו תבניות תואמות.</value>
   </data>
   <data name="Load more ({0} of {1})" xml:space="preserve">
-    <value>Mehr laden ({0} von {1})</value>
+    <value>טעינת עוד ({0} מתוך {1})</value>
   </data>
   <data name="Back" xml:space="preserve">
-    <value>Zurück</value>
+    <value>חזרה</value>
   </data>
   <data name="Confirm" xml:space="preserve">
-    <value>Übernehmen</value>
+    <value>אישור</value>
   </data>
   <data name="{0} clubs" xml:space="preserve">
-    <value>{0} Keulen</value>
+    <value>{0} אביזרים</value>
   </data>
 </root>

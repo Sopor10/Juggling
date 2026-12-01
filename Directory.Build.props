@@ -21,6 +21,7 @@
       Condition="'$(MSBuildProjectName)' != 'Siteswaps.Analyzers'"
     />
     <CompilerVisibleProperty Include="IsTestProject" />
+    <CompilerVisibleProperty Include="MSBuildProjectName" />
     <PackageReference Include="Sopor10.Analyzers">
       <PrivateAssets>all</PrivateAssets>
       <OutputItemType>Analyzer</OutputItemType>
@@ -28,5 +29,9 @@
     </PackageReference>
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)README.md" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)architecture.arch.json" />
+    <AdditionalFiles
+      Include="$(MSBuildThisFileDirectory)**/*.resx"
+      Exclude="$(MSBuildThisFileDirectory)**/bin/**/*.resx;$(MSBuildThisFileDirectory)**/obj/**/*.resx"
+    />
   </ItemGroup>
 </Project>

@@ -13,15 +13,15 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Continue with this siteswap" xml:space="preserve">
-    <value>Mit diesem Siteswap weiterarbeiten</value>
+    <value>המשך עם Siteswap זה</value>
   </data>
   <data name="Turn this two-person pattern into a normal three-person feed by assigning A's passes to B1 and B2." xml:space="preserve">
-    <value>Verwandle dieses Zwei-Personen-Muster in einen normalen 3-Personen-Feed, indem du die Pässe von A auf B1 und B2 aufteilst.</value>
+    <value>הפכו את התבנית לשני אנשים להאכלה רגילה של שלושה אנשים על ידי שיוך המסירות של A ל־B1 ול־B2.</value>
   </data>
   <data name="Create 3-person feed" xml:space="preserve">
-    <value>3-Personen-Feed erstellen</value>
+    <value>יצירת האכלה של 3 אנשים</value>
   </data>
   <data name="Open in Passist ↗" xml:space="preserve">
-    <value>In Passist öffnen ↗</value>
+    <value>פתיחה ב־Passist ↗</value>
   </data>
 </root>

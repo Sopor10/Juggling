@@ -13,57 +13,57 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="← swipe left/right →" xml:space="preserve">
-    <value>← nach links/rechts wischen →</value>
+    <value>← החליקו ימינה או שמאלה →</value>
   </data>
   <data name="← swipe to generate →" xml:space="preserve">
-    <value>← wischen zum Generieren →</value>
+    <value>← החליקו ליצירה →</value>
   </data>
   <data name="+ Add filter" xml:space="preserve">
-    <value>+ Filter hinzufügen</value>
+    <value>+ הוספת מסנן</value>
   </data>
   <data name="Any filters?" xml:space="preserve">
-    <value>Noch Filter?</value>
+    <value>מסננים נוספים?</value>
   </data>
   <data name="Back" xml:space="preserve">
-    <value>Zurück</value>
+    <value>חזרה</value>
   </data>
   <data name="Clubs &amp; throws" xml:space="preserve">
-    <value>Keulen &amp; Würfe</value>
+    <value>אביזרים וזריקות</value>
   </data>
   <data name="Clubs maximum" xml:space="preserve">
-    <value>Keulen Maximum</value>
+    <value>מספר מרבי של אביזרים</value>
   </data>
   <data name="Clubs minimum" xml:space="preserve">
-    <value>Keulen Minimum</value>
+    <value>מספר מזערי של אביזרים</value>
   </data>
   <data name="Generate →" xml:space="preserve">
-    <value>Generieren →</value>
+    <value>יצירה ←</value>
   </data>
   <data name="Jugglers" xml:space="preserve">
-    <value>Jongleure</value>
+    <value>להטוטנים</value>
   </data>
   <data name="Jugglers &amp; period" xml:space="preserve">
-    <value>Jongleure &amp; Periode</value>
+    <value>להטוטנים ומחזור</value>
   </data>
   <data name="Next" xml:space="preserve">
-    <value>Weiter</value>
+    <value>הבא</value>
   </data>
   <data name="Next: {0}" xml:space="preserve">
-    <value>Weiter: {0}</value>
+    <value>הבא: {0}</value>
   </data>
   <data name="Number of clubs" xml:space="preserve">
-    <value>Anzahl Keulen</value>
+    <value>מספר האביזרים</value>
   </data>
   <data name="Period" xml:space="preserve">
-    <value>Periode</value>
+    <value>מחזור</value>
   </data>
   <data name="Step {0} / {1}: {2}" xml:space="preserve">
-    <value>Schritt {0} / {1}: {2}</value>
+    <value>שלב {0} מתוך {1}: {2}</value>
   </data>
   <data name="Step {0} / {1}: Results" xml:space="preserve">
-    <value>Schritt {0} / {1}: Ergebnisse</value>
+    <value>שלב {0} מתוך {1}: תוצאות</value>
   </data>
   <data name="Wizard – Siteswap Generator" xml:space="preserve">
-    <value>Assistent – Siteswap Generator</value>
+    <value>אשף – מחולל Siteswap</value>
   </data>
 </root>

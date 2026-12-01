@@ -12,127 +12,127 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Feed combination" xml:space="preserve">
-    <value>שילוב פיד</value>
-  </data>
   <data name="3-person feed" xml:space="preserve">
-    <value>3-Personen-Feed</value>
+    <value>האכלה של 3 אנשים</value>
   </data>
   <data name="← Details" xml:space="preserve">
-    <value>← Details</value>
+    <value>← פרטים</value>
   </data>
   <data name="Open Feeding from a two-person siteswap on the details page." xml:space="preserve">
-    <value>Öffne Feeding von einem Zwei-Personen-Siteswap auf der Detailseite.</value>
+    <value>פתחו את כלי ההאכלה מדף הפרטים של Siteswap לשני אנשים.</value>
   </data>
   <data name="Invalid siteswap." xml:space="preserve">
-    <value>Ungültiger Siteswap.</value>
+    <value>Siteswap לא תקין.</value>
   </data>
   <data name="A keeps this two-person pattern. Assign each pass to B1 or B2, then generate both fedees." xml:space="preserve">
-    <value>A behält dieses Zwei-Personen-Muster. Weise jeden Pass B1 oder B2 zu und erzeuge danach beide Feedee-Muster.</value>
+    <value>A ממשיך עם התבנית לשני אנשים. שייכו כל מסירה ל־B1 או ל־B2, ואז צרו תבנית לכל אחד מהם.</value>
   </data>
   <data name="B1 is ready. Pick a local pattern, then generate B2." xml:space="preserve">
-    <value>B1 ist bereit. Wähle ein lokales Muster und erzeuge danach B2.</value>
+    <value>B1 מוכן. בחרו תבנית מקומית ואז צרו את B2.</value>
   </data>
   <data name="B1 is ready. A local pattern is selected — generate B2." xml:space="preserve">
-    <value>B1 ist bereit. Ein lokales Muster ist ausgewählt — erzeuge danach B2.</value>
+    <value>B1 מוכן. נבחרה תבנית מקומית — צרו את B2.</value>
   </data>
   <data name="Both fedees are ready. Review the local patterns, then show the combination." xml:space="preserve">
-    <value>Beide Feedees sind bereit. Prüfe die lokalen Muster und zeige dann die Kombination.</value>
+    <value>שני המקבלים מוכנים. בדקו את התבניות המקומיות ואז הציגו את השילוב.</value>
   </data>
   <data name="Pass assignments" xml:space="preserve">
-    <value>Pass-Zuordnung</value>
+    <value>שיוך מסירות</value>
   </data>
   <data name="Beat {0}" xml:space="preserve">
-    <value>Schlag {0}</value>
+    <value>פעימה {0}</value>
   </data>
   <data name="Pass partner for beat {0}" xml:space="preserve">
-    <value>Pass-Partner für Schlag {0}</value>
+    <value>שותף למסירה בפעימה {0}</value>
   </data>
   <data name="Assign beat {0} to B1" xml:space="preserve">
-    <value>Schlag {0} B1 zuweisen</value>
+    <value>שיוך פעימה {0} ל־B1</value>
   </data>
   <data name="Assign beat {0} to B2" xml:space="preserve">
-    <value>Schlag {0} B2 zuweisen</value>
+    <value>שיוך פעימה {0} ל־B2</value>
   </data>
   <data name="Assign beat {0} to {1}" xml:space="preserve">
-    <value>Schlag {0} {1} zuweisen</value>
+    <value>שיוך פעימה {0} אל {1}</value>
   </data>
   <data name="Beat {0} self throw" xml:space="preserve">
-    <value>Schlag {0} Self-Wurf</value>
+    <value>זריקה עצמית בפעימה {0}</value>
   </data>
   <data name="Self" xml:space="preserve">
-    <value>Self</value>
+    <value>לעצמי</value>
   </data>
   <data name="Clubs B1" xml:space="preserve">
-    <value>Keulen B1</value>
+    <value>אביזרים של B1</value>
   </data>
   <data name="Clubs B2" xml:space="preserve">
-    <value>Keulen B2</value>
+    <value>אביזרים של B2</value>
   </data>
   <data name="B1 clubs minimum" xml:space="preserve">
-    <value>B1 Keulen Minimum</value>
+    <value>מינימום אביזרים ל־B1</value>
   </data>
   <data name="B1 clubs maximum" xml:space="preserve">
-    <value>B1 Keulen Maximum</value>
+    <value>מקסימום אביזרים ל־B1</value>
   </data>
   <data name="B2 clubs minimum" xml:space="preserve">
-    <value>B2 Keulen Minimum</value>
+    <value>מינימום אביזרים ל־B2</value>
   </data>
   <data name="B2 clubs maximum" xml:space="preserve">
-    <value>B2 Keulen Maximum</value>
+    <value>מקסימום אביזרים ל־B2</value>
   </data>
   <data name="Feeder has no passes." xml:space="preserve">
-    <value>Feeder hat keine Pässe.</value>
+    <value>למאכיל אין מסירות.</value>
   </data>
   <data name="Pass assignments are incomplete." xml:space="preserve">
-    <value>Pass-Zuordnung ist unvollständig.</value>
+    <value>שיוך המסירות אינו מלא.</value>
   </data>
   <data name="Each fedee must receive at least one pass." xml:space="preserve">
-    <value>Jeder Feedee braucht mindestens einen Pass.</value>
+    <value>כל מקבל חייב לקבל לפחות מסירה אחת.</value>
   </data>
   <data name="Club bounds for B1 and B2 must be set." xml:space="preserve">
-    <value>Keulenbereiche für B1 und B2 müssen gesetzt sein.</value>
+    <value>יש להגדיר את גבולות מספר האביזרים של B1 ושל B2.</value>
   </data>
   <data name="Generation is blocked." xml:space="preserve">
-    <value>Generierung ist blockiert.</value>
+    <value>היצירה חסומה.</value>
   </data>
   <data name="Generate B1" xml:space="preserve">
-    <value>B1 erzeugen</value>
+    <value>יצירת B1</value>
   </data>
   <data name="Generate B2" xml:space="preserve">
-    <value>B2 erzeugen</value>
+    <value>יצירת B2</value>
   </data>
   <data name="Generate pattern for {0}" xml:space="preserve">
-    <value>Muster erzeugen für {0}</value>
+    <value>יצירת תבנית עבור {0}</value>
   </data>
   <data name="B1 local results" xml:space="preserve">
-    <value>B1 lokale Ergebnisse</value>
+    <value>תוצאות מקומיות של B1</value>
   </data>
   <data name="B2 local results" xml:space="preserve">
-    <value>B2 lokale Ergebnisse</value>
+    <value>תוצאות מקומיות של B2</value>
   </data>
   <data name="Show combination" xml:space="preserve">
-    <value>Kombination zeigen</value>
+    <value>הצגת השילוב</value>
+  </data>
+  <data name="Feed combination" xml:space="preserve">
+    <value>שילוב האכלה</value>
   </data>
   <data name="B1 starting clubs: L{0} R{1}" xml:space="preserve">
-    <value>B1 Startkeulen: L{0} R{1}</value>
+    <value>אביזרי הפתיחה של B1: שמאל {0}, ימין {1}</value>
   </data>
   <data name="B2 starting clubs: L{0} R{1}" xml:space="preserve">
-    <value>B2 Startkeulen: L{0} R{1}</value>
+    <value>אביזרי הפתיחה של B2: שמאל {0}, ימין {1}</value>
   </data>
   <data name="Rotate pattern left" xml:space="preserve">
-    <value>Muster nach links rotieren</value>
+    <value>סיבוב התבנית שמאלה</value>
   </data>
   <data name="Rotate pattern right" xml:space="preserve">
-    <value>Muster nach rechts rotieren</value>
+    <value>סיבוב התבנית ימינה</value>
   </data>
   <data name="Back" xml:space="preserve">
-    <value>Zurück</value>
+    <value>חזרה</value>
   </data>
   <data name="A's Interface is fully constrained after B1." xml:space="preserve">
-    <value>Das Interface bei A ist nach B1 vollständig gebunden.</value>
+    <value>הממשק של A מוגבל לחלוטין לאחר B1.</value>
   </data>
   <data name="Still free after B1: {0}" xml:space="preserve">
-    <value>Nach B1 noch frei: {0}</value>
+    <value>עדיין פנויים לאחר B1: {0}</value>
   </data>
 </root>

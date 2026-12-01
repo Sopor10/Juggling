@@ -12,40 +12,4 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Cancel" xml:space="preserve">
-    <value>ביטול</value>
-  </data>
-  <data name="{0} results" xml:space="preserve">
-    <value>{0} Ergebnisse</value>
-  </data>
-  <data name="1 result" xml:space="preserve">
-    <value>1 Ergebnis</value>
-  </data>
-  <data name="Back" xml:space="preserve">
-    <value>Zurück</value>
-  </data>
-  <data name="Dense" xml:space="preserve">
-    <value>Kompakt</value>
-  </data>
-  <data name="Dense mode" xml:space="preserve">
-    <value>Kompaktmodus</value>
-  </data>
-  <data name="Generating results" xml:space="preserve">
-    <value>Generiere Ergebnisse</value>
-  </data>
-  <data name="Generating…" xml:space="preserve">
-    <value>Generiere…</value>
-  </data>
-  <data name="Load more ({0} of {1})" xml:space="preserve">
-    <value>Mehr laden ({0} von {1})</value>
-  </data>
-  <data name="Loading more results…" xml:space="preserve">
-    <value>Lädt weitere Ergebnisse…</value>
-  </data>
-  <data name="New search" xml:space="preserve">
-    <value>Neue Suche</value>
-  </data>
-  <data name="No matching patterns found. Try different settings or fewer filters." xml:space="preserve">
-    <value>Keine passenden Muster gefunden. Versuche es mit anderen Einstellungen oder weniger Filtern.</value>
-  </data>
 </root>

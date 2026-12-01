@@ -70,13 +70,13 @@
     <value>היישום מעודכן.</value>
   </data>
   <data name="Update available" xml:space="preserve">
-    <value>קיימת גרסה חדשה.</value>
+    <value>קיים עדכון זמין</value>
   </data>
   <data name="Updates not available here" xml:space="preserve">
-    <value>עדכונים אינם זמינים בסביבה זו.</value>
+    <value>עדכונים אינם זמינים כאן</value>
   </data>
   <data name="Update check failed" xml:space="preserve">
-    <value>בדיקת העדכונים נכשלה.</value>
+    <value>בדיקת העדכונים נכשלה</value>
   </data>
   <data name="Hebrew" xml:space="preserve">
     <value>עברית</value>

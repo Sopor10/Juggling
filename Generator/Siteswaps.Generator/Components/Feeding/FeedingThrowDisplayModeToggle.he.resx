@@ -12,6 +12,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Throw display" xml:space="preserve">
+    <value>תצוגת זריקות</value>
+  </data>
   <data name="Local" xml:space="preserve">
     <value>מקומי</value>
   </data>
@@ -20,8 +23,5 @@
   </data>
   <data name="Names" xml:space="preserve">
     <value>שמות</value>
-  </data>
-  <data name="Throw display" xml:space="preserve">
-    <value>Wurf-Anzeige</value>
   </data>
 </root>
