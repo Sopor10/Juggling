@@ -2,7 +2,7 @@
   "name": "juggling-web-e2e",
   "private": true,
   "scripts": {
-    "test:e2e": "node e2e/generator-mobile.cjs"
+    "test:e2e": "node e2e/generator-mobile.cjs && node e2e/diagram-editor.cjs && node e2e/transition-graph.cjs"
   },
   "devDependencies": {
     "playwright": "1.65.1"

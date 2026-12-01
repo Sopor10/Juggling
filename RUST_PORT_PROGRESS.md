@@ -28,12 +28,12 @@ C# application code.
 | Siteswap domain model, notation, transitions, orbits | Partial | Foundational values, canonical rotation, orbit generation, StateGraph, Transition primitives, inter-siteswap search, vanilla/passing diagram generation, and JIF mapping exist. 53 Rust domain tests pass. |
 | Generator, filters, state graphs | Partial | Rust siteswaps generator, filter contract, DSL compiler, and state graph foundations exist; parity and remaining graph/filter cases remain. |
 | Filter DSL parser and AST | Partial | Rust AST/parser, function registry, semantic validation, and generator filter compilation are implemented and connected to MCP GenerateSiteswaps. |
-| Causal diagrams and editor model | Partial | Core diagrams, standard/passing builders, and full DiagramSet JIF export with prop/limb permutations and unknown-field preservation are ported. Editor/SVG UI remains; malformed HighJack `588825` and exact .NET decimal precision remain parity gaps. |
-| Browser UI and navigation | Partial | Leptos maps all eight paths; initial generator, Details analysis, Settings, and a basic editable Siteswap Lab work. The 390×844 mobile E2E checks the full current slice. Full Wizard parity, advanced Lab/Feeding flows, causal editor, transition graph, and localization remain. |
-| Feeding and passing workflows | Partial | Siteswap Lab supports basic throw editing, beat addition, and collision/validity feedback with a 44×44 CSS px touch target; feeding generation and local results/interface compatibility remain. |
+| Causal diagrams and editor model | Partial | Core diagrams, standard/passing builders, and full DiagramSet JIF export with prop/limb permutations and unknown-field preservation are ported. Rust UI now renders/edits a validated single-juggler causal diagram with 44×44 touch controls; multi-juggler editing, drag/presets, import/export, malformed HighJack `588825`, and exact .NET decimal precision remain parity gaps. |
+| Browser UI and navigation | Partial | Leptos maps all eight paths; generator Wizard, Details, Settings, Siteswap Lab, Feeding, causal editor, and transition graph now have functional slices. Three phone-width Playwright flows exercise the implemented paths. Nested Wizard filter tree, advanced Lab, full Feeding, editor, graph, and localization parity remain. |
+| Feeding and passing workflows | Partial | Siteswap Lab supports throw/beat editing and collision feedback; Feeding validates feeder landings, assigns odd passes to two partners, and previews three-person feeds. Fedee generation/selection, interface compatibility, and combined diagram remain. |
 | MCP server and tool protocol | Partial | rmcp/Axum matches all 13 tools, 204 resources, six prompts, schemas, and stateless HTTP behavior; additive structuredContent/outputSchema and Docker deployment remain. 27 MCP tests pass. |
 | Persistence, settings, URL state, PWA | Partial | Rust Settings persists preferences under the existing `settings` localStorage key; URL compatibility, install/update, offline behavior, and parity remain. |
-| Test suite and golden-master parity | Partial | 8 C# golden-master generator cases and filter parity pass; domain/MCP/DSL have 53/27/12 Rust tests; mobile E2E covers generator, Details, and Settings. Remaining workflows still need parity suites. |
+| Test suite and golden-master parity | Partial | 8 C# golden-master generator cases and filter parity pass; domain/MCP/DSL have 53/27/12 Rust tests; web-app has 4 focused tests and three mobile E2E flows cover generator/filter state, Details, Settings, Lab, Feeding, diagram editing, and transition graph. Remaining workflow parity suites are needed. |
 | Build, CI, packaging, deployment | Partial | Rust CI now checks formatting/tests for generator, DSL, domain, MCP and WASM app; production Pages and preview deployment still use .NET. |
 | Performance and correctness reports | Partial | Generator benchmark report exists; broaden per subsystem and end-to-end UI. |
 
@@ -93,3 +93,14 @@ C# application code.
   validation on commit `101d7f63` passes: C# generator parity 9/9, domain 53,
   MCP 27, DSL 12, CSharpier, all Rust format checks, and `git diff --check`.
   Full route parity and deployment cutover remain; PR validation is running.
+- 2026-12-01: Fixed PR Rust CI setup by supplying the required `toolchain: stable`
+  input to the SHA-pinned rust-toolchain action. The prior Rust job had failed
+  before compilation because that input was missing. Expanded Leptos UI slices:
+  Wizard now supports 2–20 jugglers, local-validity filtering, required throw
+  counts and URL state; Feeding supports partner assignment and feed preview;
+  diagram editor renders/edits a causal SVG; transition graph calculates
+  pairwise transitions and renders SVG plus an accessible list. Added mobile
+  E2E coverage at 390×844 for these flows, all locally passing with no browser
+  errors. Current Rust web-app tests pass 4/4 and WASM check/Trunk release build
+  pass. Transition graph currently caps depth at 3 and input at 8 siteswaps
+  versus C#'s depth 5 and 16 patterns. Production and MCP deployment remain .NET.

@@ -5,7 +5,6 @@ use siteswaps_generator::{Config, CountMode, Filter, Request};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
 
-const MAX_THROW: i32 = 13;
 const MAX_PERIOD: usize = 30;
 const MAX_CLUBS: i32 = 30;
 const RESULTS_PER_CLUB_COUNT: usize = 100;
@@ -30,10 +29,27 @@ struct GeneratedPattern {
 
 #[component]
 pub fn WizardPage() -> impl IntoView {
-    let (period, set_period) = signal(5usize);
-    let (min_clubs, set_min_clubs) = signal(5i32);
-    let (max_clubs, set_max_clubs) = signal(7i32);
-    let (allowed_throws, set_allowed_throws) = signal((2..=MAX_THROW).collect::<Vec<_>>());
+    let (period, set_period) = signal(query_number("period", 5, 1, MAX_PERIOD));
+    let (jugglers, set_jugglers) = signal(query_number("jugglers", 2, 2, 20));
+    let (min_clubs, set_min_clubs) =
+        signal(query_number("minClubs", 5, 2, MAX_CLUBS as usize) as i32);
+    let (max_clubs, set_max_clubs) =
+        signal(query_number("maxClubs", 7, 2, MAX_CLUBS as usize) as i32);
+    let max_throw = crate::settings::max_throw_height();
+    let url_throws = query_value("throws").and_then(|value| {
+        let parsed = value
+            .split(',')
+            .filter_map(|part| part.parse::<i32>().ok())
+            .filter(|height| (0..=max_throw).contains(height))
+            .collect::<Vec<_>>();
+        (!parsed.is_empty()).then_some(parsed)
+    });
+    let (allowed_throws, set_allowed_throws) =
+        signal(url_throws.unwrap_or_else(|| (2..=max_throw).collect::<Vec<_>>()));
+    let (required_throw, set_required_throw) =
+        signal(query_number("requiredThrow", 0, 0, max_throw as usize) as i32);
+    let (required_count, set_required_count) =
+        signal(query_number("requiredCount", 0, 0, MAX_PERIOD));
     let (generating, set_generating) = signal(false);
     let (has_generated, set_has_generated) = signal(false);
     let (results, set_results) = signal(Vec::<GeneratedPattern>::new());
@@ -42,9 +58,22 @@ pub fn WizardPage() -> impl IntoView {
     let submit = move |event: web_sys::SubmitEvent| {
         event.prevent_default();
         let period = period.get_untracked().clamp(1, MAX_PERIOD);
+        let jugglers = jugglers.get_untracked().clamp(2, 20);
         let min_clubs = min_clubs.get_untracked().clamp(2, MAX_CLUBS);
         let max_clubs = max_clubs.get_untracked().clamp(min_clubs, MAX_CLUBS);
         let allowed = allowed_throws.get_untracked();
+        let required_throw = required_throw.get_untracked();
+        let required_count = required_count.get_untracked();
+
+        update_shareable_url(
+            period,
+            jugglers,
+            min_clubs,
+            max_clubs,
+            &allowed,
+            required_throw,
+            required_count,
+        );
 
         if allowed.is_empty() {
             set_results.set(Vec::new());
@@ -62,7 +91,18 @@ pub fn WizardPage() -> impl IntoView {
         set_results.set(Vec::new());
 
         spawn_local(async move {
-            match generate_patterns(period, min_clubs, max_clubs, &allowed, &request_id).await {
+            match generate_patterns(
+                period,
+                jugglers,
+                min_clubs,
+                max_clubs,
+                &allowed,
+                required_throw,
+                required_count,
+                &request_id,
+            )
+            .await
+            {
                 Ok(generated) => {
                     set_results.set(generated);
                     set_has_generated.set(true);
@@ -92,6 +132,23 @@ pub fn WizardPage() -> impl IntoView {
 
             <form class="generator-form" on:submit=submit>
                 <div class="generator-fields">
+                    <label class="number-field">
+                        <span>"Jugglers"</span>
+                        <input
+                            type="number"
+                            min="2"
+                            max="20"
+                            step="1"
+                            inputmode="numeric"
+                            aria-label="Number of jugglers"
+                            prop:value=move || jugglers.get()
+                            on:change=move |event| {
+                                if let Ok(value) = event_target_value(&event).parse::<usize>() {
+                                    set_jugglers.set(value.clamp(2, 20));
+                                }
+                            }
+                        />
+                    </label>
                     <label class="number-field">
                         <span>"Period"</span>
                         <input
@@ -152,7 +209,7 @@ pub fn WizardPage() -> impl IntoView {
                         <HelpIcon id="throw-help" label="Help for allowed throw heights" text="Select one or more heights from 0 to 13." />
                     </legend>
                     <div class="throw-grid">
-                        {(0..=MAX_THROW).map(|height| {
+                        {(0..=max_throw).map(|height| {
                             let notation = siteswap_digit(height);
                             view! {
                                 <button
@@ -177,6 +234,35 @@ pub fn WizardPage() -> impl IntoView {
                             }
                         }).collect_view()}
                     </div>
+                </fieldset>
+
+                <fieldset class="throw-fieldset">
+                    <legend class="throw-legend">"Throw occurrence filter"</legend>
+                    <div class="generator-fields">
+                        <label class="number-field">
+                            <span>"Throw height"</span>
+                            <select aria-label="Required throw height" prop:value=move || required_throw.get()
+                                on:change=move |event| {
+                                    if let Ok(value) = event_target_value(&event).parse::<i32>() {
+                                        set_required_throw.set(value);
+                                    }
+                                }>
+                                <option value="0">"None"</option>
+                                {(1..=max_throw).map(|height| view! { <option value=height>{siteswap_digit(height).to_string()}</option> }).collect_view()}
+                            </select>
+                        </label>
+                        <label class="number-field">
+                            <span>"At least this many"</span>
+                            <input type="number" min="0" max=MAX_PERIOD step="1" inputmode="numeric" aria-label="Minimum throw occurrences"
+                                prop:value=move || required_count.get()
+                                on:change=move |event| {
+                                    if let Ok(value) = event_target_value(&event).parse::<usize>() {
+                                        set_required_count.set(value.min(MAX_PERIOD));
+                                    }
+                                } />
+                        </label>
+                    </div>
+                    <p class="field-hint">"Patterns must also be locally valid for the selected number of jugglers."</p>
                 </fieldset>
 
                 <button class="generate-button" type="submit" disabled=move || generating.get()>
@@ -241,9 +327,12 @@ fn HelpIcon(id: &'static str, label: &'static str, text: &'static str) -> impl I
 
 async fn generate_patterns(
     period: usize,
+    jugglers: usize,
     min_clubs: i32,
     max_clubs: i32,
     allowed_throws: &[i32],
+    required_throw: i32,
+    required_count: usize,
     request_id: &str,
 ) -> Result<Vec<GeneratedPattern>, JsValue> {
     let Some(min_throw) = allowed_throws.iter().min().copied() else {
@@ -261,13 +350,21 @@ async fn generate_patterns(
         })
         .collect::<Vec<_>>();
 
-    let filter = if excluded_heights.is_empty() {
-        None
-    } else {
-        Some(Filter::All {
-            filters: excluded_heights,
-        })
-    };
+    let mut filters = excluded_heights;
+    if required_throw > 0 && required_count > 0 {
+        filters.push(Filter::NumberCount {
+            numbers: vec![required_throw],
+            amount: required_count,
+            mode: CountMode::AtLeast,
+        });
+    }
+    if jugglers > 1 {
+        filters.extend((0..jugglers).map(|juggler| Filter::LocallyValid {
+            jugglers,
+            juggler: juggler as i32,
+        }));
+    }
+    let filter = (!filters.is_empty()).then_some(Filter::All { filters });
 
     let mut requests = Vec::new();
     for clubs in min_clubs..=max_clubs {
@@ -306,6 +403,50 @@ fn create_request_id() -> String {
         let _ = crypto.get_random_values_with_u8_array(&mut bytes);
     }
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn query_value(name: &str) -> Option<String> {
+    let search = web_sys::window()?.location().search().ok()?;
+    search.trim_start_matches('?').split('&').find_map(|pair| {
+        let (key, value) = pair.split_once('=')?;
+        (key == name).then(|| value.replace('+', " "))
+    })
+}
+
+fn query_number(name: &str, default: usize, min: usize, max: usize) -> usize {
+    query_value(name)
+        .and_then(|value| value.parse::<usize>().ok())
+        .unwrap_or(default)
+        .clamp(min, max)
+}
+
+fn update_shareable_url(
+    period: usize,
+    jugglers: usize,
+    min_clubs: i32,
+    max_clubs: i32,
+    allowed: &[i32],
+    required_throw: i32,
+    required_count: usize,
+) {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let Ok(path) = window.location().pathname() else {
+        return;
+    };
+    let throws = allowed
+        .iter()
+        .map(i32::to_string)
+        .collect::<Vec<_>>()
+        .join(",");
+    let search = format!(
+        "?period={period}&jugglers={jugglers}&minClubs={min_clubs}&maxClubs={max_clubs}&throws={throws}&requiredThrow={required_throw}&requiredCount={required_count}"
+    );
+    let Ok(history) = window.history() else {
+        return;
+    };
+    let _ = history.replace_state_with_url(&JsValue::NULL, "", Some(&format!("{path}{search}")));
 }
 
 fn siteswap_digit(height: i32) -> char {

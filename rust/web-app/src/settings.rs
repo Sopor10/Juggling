@@ -157,6 +157,10 @@ fn load_settings() -> Settings {
         .unwrap_or_default()
 }
 
+pub fn max_throw_height() -> i32 {
+    load_settings().max_height.clamp(MIN_HEIGHT, MAX_HEIGHT)
+}
+
 fn save_settings(settings: &Settings) -> Result<(), wasm_bindgen::JsValue> {
     let json = serde_json::to_string(settings)
         .map_err(|error| wasm_bindgen::JsValue::from_str(&error.to_string()))?;

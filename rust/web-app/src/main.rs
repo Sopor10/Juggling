@@ -6,12 +6,18 @@ use leptos_router::{
 };
 use wasm_bindgen::JsCast;
 mod details;
+mod diagram_editor;
+mod feeding;
 mod settings;
 mod siteswap_lab;
+mod transition_graph;
 mod wizard;
 use details::DetailsPage;
+use diagram_editor::DiagramEditorPage;
+use feeding::FeedingPage;
 use settings::SettingsPage;
 use siteswap_lab::SiteswapLabPage;
+use transition_graph::TransitionGraphPage;
 use wizard::WizardPage;
 
 fn main() {
@@ -90,21 +96,6 @@ fn App() -> impl IntoView {
 }
 
 #[component]
-fn FeedingPage() -> impl IntoView {
-    view! { <RoutePlaceholder title="Feeding" description="Feeding pattern generation and arrangement are not ported yet." /> }
-}
-
-#[component]
-fn DiagramEditorPage() -> impl IntoView {
-    view! { <RoutePlaceholder title="Causal diagram editor" description="The interactive causal diagram editor is not ported yet." /> }
-}
-
-#[component]
-fn TransitionGraphPage() -> impl IntoView {
-    view! { <RoutePlaceholder title="Transition graph" description="Transition graph generation and interactive visualization are not ported yet." /> }
-}
-
-#[component]
 fn NotFoundPage() -> impl IntoView {
     view! {
         <section class="route-placeholder">
@@ -112,18 +103,6 @@ fn NotFoundPage() -> impl IntoView {
             <h1>"Page not found"</h1>
             <p>"That address does not match an application route."</p>
             <a href="/" class="primary-link">"Go to the generator"</a>
-        </section>
-    }
-}
-
-#[component]
-fn RoutePlaceholder(title: &'static str, description: &'static str) -> impl IntoView {
-    view! {
-        <section class="route-placeholder">
-            <p class="eyebrow">"Siteswap tools"</p>
-            <h1>{title}</h1>
-            <p>{description}</p>
-            <p class="scaffold-note">"Rust frontend scaffold — this route is not functionally ported yet."</p>
         </section>
     }
 }

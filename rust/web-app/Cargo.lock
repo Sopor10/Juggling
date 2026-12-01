@@ -719,6 +719,7 @@ dependencies = [
  "serde",
  "serde-wasm-bindgen",
  "serde_json",
+ "siteswaps-domain",
  "siteswaps-generator",
  "wasm-bindgen",
  "wasm-bindgen-futures",
@@ -1442,6 +1443,14 @@ dependencies = [
  "cfg-if",
  "cpufeatures",
  "digest",
+]
+
+[[package]]
+name = "siteswaps-domain"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

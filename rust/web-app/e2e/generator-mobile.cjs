@@ -41,8 +41,10 @@ async function main() {
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     const restored = await chip.getAttribute("aria-pressed");
 
+    await page.getByLabel("Required throw height").selectOption("3");
+    await page.getByLabel("Minimum throw occurrences").fill("1");
     await page.getByRole("button", { name: "Generate siteswaps" }).tap();
-    await page.getByText(/\d+ patterns/).waitFor({ timeout: 30000 });
+    await page.waitForFunction(() => document.querySelector(".result-count")?.textContent?.endsWith(" patterns"), null, { timeout: 30000 });
     const summary = await page.locator(".results-header").innerText();
     const resultRows = await page.locator(".pattern-card").count();
 
@@ -51,6 +53,9 @@ async function main() {
     assert.equal(restored, "false");
     assert.ok(box.width >= 40 && box.height >= 40, `chip was ${box.width}x${box.height}`);
     assert.ok(resultRows > 0, "Rust worker should return generated patterns");
+    assert.ok((await page.locator(".pattern-card").allInnerTexts()).every((row) => row.includes("3")), "min occurrence filter should require throw 3");
+    assert.match(await page.evaluate(() => location.search), /jugglers=2/);
+    assert.match(await page.evaluate(() => location.search), /requiredThrow=3/);
     await page.locator(".pattern-card a").first().tap();
     await page.getByRole("heading", { name: "Siteswap details" }).waitFor({ timeout: 5000 });
     const detailRows = await page.locator(".details-table tbody tr").count();
@@ -91,9 +96,25 @@ async function main() {
     assert.equal(await page.locator(".lab-notation").innerText(), "631");
     await page.getByRole("button", { name: "Add beat" }).tap();
     assert.equal(await page.locator(".lab-beat-card").count(), 4);
+    const labPattern = await page.locator(".lab-notation").innerText();
+    const labBeats = await page.locator(".lab-beat-card").count();
+
+    await page.goto(`${baseUrl}/feeding`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Feeding" }).waitFor();
+    const passButton = page.getByRole("button", { name: "Assign beat 1 to Fedee B1" });
+    await passButton.scrollIntoViewIfNeeded();
+    const passTarget = await passButton.boundingBox();
+    assert.ok(passTarget && passTarget.width >= 44 && passTarget.height >= 44, "feeding assignment target should be at least 44x44 CSS px");
+    await page.getByRole("button", { name: "Assign beat 1 to Fedee B1" }).tap();
+    await page.getByRole("button", { name: "Assign beat 2 to Fedee B2" }).tap();
+    assert.match(await page.locator(".feeding-preview").innerText(), /Assignments complete: both fedees receive passes\./);
+    await page.getByLabel("Feeder siteswap").fill("43");
+    await page.getByRole("button", { name: "Load feeder pattern" }).tap();
+    assert.match(await page.locator(".feeding-feedback").innerText(), /landing collision/);
+    const feedingPreview = await page.locator(".feeding-preview").innerText();
 
     assert.deepEqual(errors, [], "page should have no console or runtime errors");
-    console.log(JSON.stringify({ viewport: "390x844", chip: { width: box.width, height: box.height, initialPressed, afterTap, restored }, summary, resultRows, detailRows, settingsPersisted, labPattern: await page.locator(".lab-notation").innerText(), labBeats: await page.locator(".lab-beat-card").count(), beatControl, errors }, null, 2));
+    console.log(JSON.stringify({ viewport: "390x844", chip: { width: box.width, height: box.height, initialPressed, afterTap, restored }, summary, resultRows, detailRows, settingsPersisted, labPattern, labBeats, beatControl, feedingPreview, passTarget, errors }, null, 2));
   } finally {
     await browser.close();
   }

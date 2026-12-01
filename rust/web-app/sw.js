@@ -7,7 +7,14 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('message', event => {
-  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  if (
+    event.origin === self.location.origin &&
+    event.source?.url &&
+    new URL(event.source.url).origin === self.location.origin &&
+    event.data?.type === 'SKIP_WAITING'
+  ) {
+    event.waitUntil(self.skipWaiting());
+  }
 });
 
 self.addEventListener('activate', event => {
