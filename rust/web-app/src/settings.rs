@@ -233,6 +233,18 @@ pub fn SettingsPage() -> impl IntoView {
                     <span>{text(locale, "Show pass destinations", "Passziele anzeigen")}</span>
                 </label>
 
+                <label class="settings-check">
+                    <input
+                        type="checkbox"
+                        prop:checked=move || settings.get().show_throwing_hands
+                        on:change=move |event| {
+                            set_settings.update(|settings| settings.show_throwing_hands = event_target_checked(&event));
+                            set_save_status.set(String::new());
+                        }
+                    />
+                    <span>{text(locale, "Show throwing hands", "Wurfhand anzeigen")}</span>
+                </label>
+
                 <button class="generate-button" type="submit">{text(locale, "Save settings", "Einstellungen speichern")}</button>
                 <p class="settings-save-status" role="status" aria-live="polite">{move || save_status.get()}</p>
             </form>
@@ -277,6 +289,10 @@ pub fn current_culture() -> String {
 
 pub fn max_throw_height() -> i32 {
     load_settings().max_height.clamp(MIN_HEIGHT, MAX_HEIGHT)
+}
+
+pub fn show_throwing_hands() -> bool {
+    load_settings().show_throwing_hands
 }
 
 fn save_settings(settings: &Settings) -> Result<(), wasm_bindgen::JsValue> {

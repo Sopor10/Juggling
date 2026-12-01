@@ -93,12 +93,18 @@ async function main() {
     await page.reload({ waitUntil: "networkidle" });
     assert.equal(await page.getByLabel("Maximum throw height (1–50)").inputValue(), "19");
     assert.equal(await page.getByLabel("Show throw names").isChecked(), false);
+    assert.equal(await page.getByLabel("Show throwing hands").isChecked(), true);
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("settings")).showThrowingHands), true);
     const settingsPersisted = {
       maxHeight: await page.getByLabel("Maximum throw height (1–50)").inputValue(),
       showThrowNames: await page.getByLabel("Show throw names").isChecked(),
       showThrowingHands: await page.evaluate(() => JSON.parse(localStorage.getItem("settings")).showThrowingHands),
     };
+
+    await page.goto(`${baseUrl}/details?s=531`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Siteswap details" }).waitFor();
+    assert.equal(await page.locator(".details-table thead").getByText("Hand").count(), 1);
+    assert.deepEqual(await page.locator(".details-table tbody tr td:nth-child(3)").allInnerTexts(), ["Right", "Left", "Right"]);
 
     await page.goto(`${baseUrl}/siteswap-lab`, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Siteswap Lab" }).waitFor();

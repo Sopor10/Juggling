@@ -112,6 +112,15 @@ button { font: inherit; }
 .filter-builder-row select, .filter-builder-row input[type="text"] { width: 100%; min-height: 48px; padding: 8px 10px; border: 1px solid #c9bed8; border-radius: 9px; background: white; color: var(--ink); font: inherit; }
 .filter-builder-check { min-height: 48px; display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; color: var(--ink); font-weight: 750; }
 .filter-builder-check input { width: 20px; height: 20px; }
+.filter-builder-group { display: grid; gap: 10px; min-width: 0; padding: 12px; border: 1px solid #d5ccdf; border-radius: 10px; background: #fff; }
+.filter-builder-root { border-color: var(--border); background: #faf8fc; }
+.filter-builder-group-controls, .filter-builder-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.filter-builder-group-controls .number-field { flex: 1 1 150px; }
+.filter-builder-children { display: grid; gap: 10px; min-width: 0; }
+.filter-builder-child { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; min-width: 0; }
+.filter-builder-child > .filter-builder-group { grid-column: 1 / -1; }
+.filter-builder-child > .filter-builder-row { min-width: 0; }
+.filter-builder-actions button, .filter-builder-delete { min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 9px; background: white; color: var(--ink); font: inherit; font-weight: 700; }
 .field-hint { margin: 6px 0 12px; color: var(--muted); font-size: 13px; }
 .throw-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 .throw-chip { min-width: 40px; min-height: 44px; border: 1px solid var(--border); border-radius: 10px; background: white; color: var(--brand); font-size: 16px; font-weight: 800; cursor: pointer; }
@@ -129,6 +138,9 @@ button { font: inherit; }
 .pattern-card span { color: var(--muted); font-size: 12px; white-space: nowrap; }
 
 @media (max-width: 560px) {
+  .filter-builder-child { grid-template-columns: minmax(0, 1fr); }
+  .filter-builder-child > .filter-builder-group { grid-column: auto; }
+  .filter-builder-delete { justify-self: start; }
   .generator-fields { grid-template-columns: 1fr; }
   .throw-grid { grid-template-columns: repeat(5, minmax(40px, 1fr)); gap: 6px; }
   .throw-chip { width: 100%; min-width: 0; }

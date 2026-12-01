@@ -1,5 +1,4 @@
 use crate::i18n::{text, use_locale};
-use leptos::ev::SubmitEvent;
 use leptos::prelude::*;
 use siteswaps_domain::{
     DiagramSet, DiagramThrow, JifMapper, JifPattern, Siteswap, SiteswapDiagramBuilder,
@@ -23,83 +22,6 @@ pub fn DiagramEditorPage() -> impl IntoView {
     let (direct_height, set_direct_height) = signal("5".to_owned());
     let model = Memo::new(move |_| create_model(&notation.get()));
 
-    let change_throw = move |beat: usize, delta: i32| {
-        let current = notation.get_untracked();
-        match Siteswap::try_parse(&current) {
-            Ok(siteswap) => {
-                let mut heights = siteswap.items().as_slice().to_vec();
-                let next_height = heights[beat] + delta * siteswap.len() as i32;
-                if next_height < 0 {
-                    set_edit_message.set(
-                        if locale.is_german() {
-                            "Wurfhöhen dürfen nicht negativ sein."
-                        } else {
-                            "Throw heights cannot be negative."
-                        }
-                        .into(),
-                    );
-                    return;
-                }
-                heights[beat] = next_height;
-                match Siteswap::try_new(heights) {
-                    Ok(next) => {
-                        set_notation.set(next.notation());
-                        set_edit_message.set(if locale.is_german() { format!("Beat {} aktualisiert.", beat + 1) } else { format!("Updated beat {}.", beat + 1) });
-                    }
-                    Err(_) => set_edit_message.set(if locale.is_german() {
-                        format!("Durch diese Änderung wäre das Muster ungültig; Beat {} blieb unverändert.", beat + 1)
-                    } else {
-                        format!("That edit makes the pattern invalid; beat {} was left unchanged.", beat + 1)
-                    }),
-                }
-            }
-            Err(_) => set_edit_message.set(
-                if locale.is_german() {
-                    "Gib einen gültigen Siteswap ein, bevor du die Würfe bearbeitest."
-                } else {
-                    "Enter a valid siteswap before editing its throws."
-                }
-                .into(),
-            ),
-        }
-    };
-
-    let set_throw_height = move |beat: usize, height: i32| {
-        let current = notation.get_untracked();
-        match Siteswap::try_parse(&current) {
-            Ok(siteswap) => {
-                let mut heights = siteswap.items().as_slice().to_vec();
-                if beat >= heights.len() || height < 0 {
-                    set_edit_message.set(
-                        if locale.is_german() {
-                            "Ungültige Beat- oder Wurfhöhe."
-                        } else {
-                            "Invalid beat or throw height."
-                        }
-                        .into(),
-                    );
-                    return;
-                }
-                heights[beat] = height;
-                match Siteswap::try_new(heights) {
-                    Ok(next) => {
-                        set_notation.set(next.notation());
-                        set_edit_message.set(if locale.is_german() { format!("Beat {} auf {} gesetzt.", beat + 1, siteswaps_domain::transform_height(height).unwrap_or('?')) } else { format!("Set beat {} to {}.", beat + 1, siteswaps_domain::transform_height(height).unwrap_or('?')) });
-                    }
-                    Err(_) => set_edit_message.set(if locale.is_german() { format!("Diese Höhe würde das Muster ungültig machen; Beat {} blieb unverändert.", beat + 1) } else { format!("That height would make the pattern invalid; beat {} was left unchanged.", beat + 1) }),
-                }
-            }
-            Err(_) => set_edit_message.set(
-                if locale.is_german() {
-                    "Gib zuerst einen gültigen Siteswap ein."
-                } else {
-                    "Enter a valid siteswap first."
-                }
-                .into(),
-            ),
-        }
-    };
-
     view! {
         <section class="diagram-editor-page" aria-labelledby="diagram-editor-title">
             <p class="eyebrow">{text(locale, "Causal diagram", "Kausaldiagramm")}</p>
@@ -111,127 +33,385 @@ pub fn DiagramEditorPage() -> impl IntoView {
                     set_notation.set(event_target_value(&event).to_ascii_lowercase());
                     set_edit_message.set(String::new());
                 } />
-                <div class="diagram-presets" role="group" aria-label=move || if locale.is_german() { "Diagrammmuster laden" } else { "Load diagram pattern" }>
-                    <button type="button" on:click=move |_| { set_notation.set("531".into()); set_edit_message.set(if locale.is_german() { "531 geladen." } else { "Loaded 531." }.into()); }>{text(locale, "Load 531", "531 laden")}</button>
-                    <button type="button" on:click=move |_| { set_notation.set("441".into()); set_edit_message.set(if locale.is_german() { "441 geladen." } else { "Loaded 441." }.into()); }>{text(locale, "Load 441", "441 laden")}</button>
-                </div>
+                <DiagramPresets locale=locale set_notation=set_notation set_edit_message=set_edit_message />
             </div>
-            <section class="diagram-jif-tools" aria-labelledby="diagram-jif-title">
-                <h2 id="diagram-jif-title">{text(locale, "JIF import and export", "JIF-Import und -Export")}</h2>
-                <div class="diagram-jif-export">
-                    <label for="diagram-juggler-count">{text(locale, "Jugglers in exported JIF", "Jongleure im JIF-Export")}</label>
-                    <select id="diagram-juggler-count" aria-label=move || if locale.is_german() { "Jongleure im JIF-Export" } else { "Jugglers in exported JIF" } prop:value=move || juggler_count.get().to_string() on:change=move |event| {
-                        if let Ok(count) = event_target_value(&event).parse::<usize>() {
-                            set_juggler_count.set(count.clamp(1, 6));
-                        }
-                    }>
-                        <option value="1">"1"</option>
-                        <option value="2">"2"</option>
-                        <option value="3">"3"</option>
-                        <option value="4">"4"</option>
-                        <option value="5">"5"</option>
-                        <option value="6">"6"</option>
-                    </select>
-                    <a class="primary-link" href=move || jif_data_url(&notation.get(), juggler_count.get()).unwrap_or_default() download="siteswap.jif">{text(locale, "Download JIF", "JIF herunterladen")}</a>
-                </div>
-                <label for="diagram-jif-import">{text(locale, "Paste a vanilla JIF JSON document", "Vanilla-JIF-JSON-Dokument einfügen")}</label>
-                <textarea id="diagram-jif-import" rows="5" aria-label=move || if locale.is_german() { "JIF-JSON zum Import" } else { "JIF JSON to import" } prop:value=move || jif_json.get() on:input=move |event| set_jif_json.set(event_target_value(&event))></textarea>
-                <button class="diagram-jif-import-button" type="button" on:click=move |_| {
-                    match import_vanilla_jif(&jif_json.get_untracked()) {
-                        Ok(imported) => {
-                            set_notation.set(imported.clone());
-                            set_edit_message.set(if locale.is_german() { format!("JIF importiert: {imported}.") } else { format!("Imported JIF: {imported}.") });
-                        }
-                        Err(error) => set_edit_message.set(if locale.is_german() { format!("JIF konnte nicht importiert werden: {error}") } else { format!("Could not import JIF: {error}") }),
-                    }
-                }>{text(locale, "Import vanilla JIF", "Vanilla-JIF importieren")}</button>
-                <p class="diagram-edit-message" role="status">{move || edit_message.get()}</p>
-            </section>
+            <JifTools locale=locale notation=notation juggler_count=juggler_count set_juggler_count=set_juggler_count jif_json=jif_json set_jif_json=set_jif_json set_notation=set_notation set_edit_message=set_edit_message edit_message=edit_message />
             {move || match model.get() {
-                Ok(diagram_model) => {
-                    let model = diagram_model;
-                    let beat_controls = model.diagram.throws.iter().take(model.input_period).enumerate().map(|(index, throw)| {
-                        let height = model.diagram.height_of(throw).unwrap_or(0);
-                        let decrease = move |_| change_throw(index, -1);
-                        let increase = move |_| change_throw(index, 1);
-                        view! {
-                            <li class="diagram-beat-card">
-                                <span class="diagram-beat-label">{if locale.is_german() { format!("Beat {} · {} Hand", index + 1, throw.hand.name) } else { format!("Beat {} · {} hand", index + 1, throw.hand.name) }}</span>
-                                <strong>{format!("{}", siteswaps_domain::transform_height(height).unwrap_or('?'))}</strong>
-                                <div class="diagram-beat-actions">
-                                    <button type="button" aria-label=move || if locale.is_german() { format!("Wurf an Beat {} verringern", index + 1) } else { format!("Decrease throw at beat {}", index + 1) } on:click=decrease>"−"</button>
-                                    <button type="button" aria-label=move || if locale.is_german() { format!("Wurf an Beat {} erhöhen", index + 1) } else { format!("Increase throw at beat {}", index + 1) } on:click=increase>"+"</button>
-                                </div>
-                            </li>
-                        }
-                    }).collect_view();
-                    let edge_views = model.diagram.causal_arrows.iter().enumerate().map(|(index, edge)| {
-                        let from_x = diagram_x(edge.from.time, model.diagram.step_count);
-                        let to_x = diagram_x(edge.to.time, model.diagram.step_count);
-                        let from_y = hand_y(&edge.from);
-                        let to_y = hand_y(&edge.to);
-                        let curve = if from_y == to_y { 26.0 } else { 0.0 };
-                        let path = format!("M {from_x:.1} {from_y:.1} Q {:.1} {:.1} {to_x:.1} {to_y:.1}", (from_x + to_x) / 2.0, (from_y + to_y) / 2.0 - curve);
-                        view! { <path class="diagram-causal-edge" data-edge-index=index d=path marker-end="url(#diagram-arrowhead)" /> }
-                    }).collect_view();
-                    let node_views = model.diagram.throws.iter().map(|throw| {
-                        let x = diagram_x(throw.time, model.diagram.step_count);
-                        let y = hand_y(throw);
-                        let height = model.diagram.height_of(throw).unwrap_or(0);
-                        let label = siteswaps_domain::transform_height(height).unwrap_or('?').to_string();
-                        view! {
-                            <g class="diagram-throw-node" data-time=throw.time>
-                                <circle cx=format!("{x:.1}") cy=format!("{y:.1}") r="19" />
-                                <text x=format!("{x:.1}") y=format!("{:.1}", y + 5.0) text-anchor="middle">{label}</text>
-                            </g>
-                        }
-                    }).collect_view();
-                    view! {
-                        <div class="diagram-editor-content">
-                            <p class="diagram-validation" role="status">{if locale.is_german() { format!("Gültiger Siteswap · {} Würfe · {} kausale Verbindungen", model.notation, model.diagram.causal_arrows.len()) } else { format!("Valid siteswap · {} throws · {} causal connections", model.notation, model.diagram.causal_arrows.len()) }}</p>
-                            <p class="diagram-edit-hint">{text(locale, "Each height step changes a throw by one full pattern period, preserving its landing beat. Direct notation edits are validated before the diagram is updated.", "Jeder Höhenschritt ändert einen Wurf um eine volle Musterperiode und behält so den Landungsbeat bei. Direkte Notationsänderungen werden vor der Diagrammaktualisierung geprüft.")}</p>
-                            <div class="diagram-direct-edit">
-                                <label for="diagram-selected-beat">{text(locale, "Selected throw", "Ausgewählter Wurf")}</label>
-                                <select id="diagram-selected-beat" aria-label=move || if locale.is_german() { "Beat zum Bearbeiten auswählen" } else { "Select beat to edit" } prop:value=move || selected_beat.get().min(model.input_period - 1).to_string() on:change=move |event| {
-                                    if let Ok(beat) = event_target_value(&event).parse::<usize>() { set_selected_beat.set(beat.min(model.input_period.saturating_sub(1))); }
-                                }>
-                                    {(0..model.input_period).map(|beat| view! { <option value=beat.to_string()>{if locale.is_german() { format!("Beat {}", beat + 1) } else { format!("Beat {}", beat + 1) }}</option> }).collect_view()}
-                                </select>
-                                <label for="diagram-throw-height">{text(locale, "Throw height (0–z)", "Wurfhöhe (0–z)")}</label>
-                <form class="diagram-direct-form" on:submit=move |event: SubmitEvent| {
-                    event.prevent_default();
-                    if let Some(height) = direct_height.get_untracked().chars().next().filter(|_| direct_height.get_untracked().len() == 1).and_then(|character| character.to_digit(36)).map(|height| height as i32) {
-                        set_throw_height(selected_beat.get_untracked(), height);
-                    } else {
-                        set_edit_message.set(if locale.is_german() { "Gib eine einzelne Höhe von 0 bis z ein." } else { "Enter one throw height from 0 to z." }.into());
-                    }
-                }>
-                <input id="diagram-throw-height" aria-label=move || if locale.is_german() { "Direkte Wurfhöhe" } else { "Direct throw height" } maxlength="1" prop:value=move || direct_height.get() on:input=move |event| set_direct_height.set(event_target_value(&event).to_ascii_lowercase()) />
-                <button type="submit" class="diagram-direct-apply">{text(locale, "Apply", "Übernehmen")}</button>
-                </form>
-                            </div>
-                            <div class="diagram-svg-scroll" role="region" aria-label=move || if locale.is_german() { "Kausaldiagramm, horizontal scrollen, um alle Beats zu sehen" } else { "Causal diagram, scroll horizontally to inspect all beats" } tabindex="0">
-                                <svg class="causal-diagram-svg" viewBox="0 0 780 240" role="img" aria-label=move || if locale.is_german() { format!("Kausaldiagramm für {}", model.notation) } else { format!("Causal diagram for {}", model.notation) }>
-                                    <defs><marker id="diagram-arrowhead" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0 L0 6 L9 3 z" /></marker></defs>
-                                    <text class="diagram-lane-label" x="12" y="99">"R"</text>
-                                    <text class="diagram-lane-label" x="12" y="174">"L"</text>
-                                    <line class="diagram-hand-lane" x1="42" x2="765" y1="94" y2="94" />
-                                    <line class="diagram-hand-lane" x1="42" x2="765" y1="169" y2="169" />
-                                    {edge_views}
-                                    {node_views}
-                                </svg>
-                            </div>
-                            <ol class="diagram-beat-list">{beat_controls}</ol>
-                            <p class="diagram-edit-message" role="status">{move || edit_message.get()}</p>
-                        </div>
-                    }.into_any()
-                }
-                Err(error) => view! {
-                    <p class="diagram-validation diagram-validation-error" role="status">{if locale.is_german() { format!("Ungültiger Siteswap: {error}") } else { format!("Invalid siteswap: {error}") }}</p>
-                }.into_any(),
+                Ok(diagram_model) => view! { <DiagramView locale=locale model=diagram_model notation=notation selected_beat=selected_beat set_selected_beat=set_selected_beat direct_height=direct_height set_direct_height=set_direct_height edit_message=edit_message set_edit_message=set_edit_message set_notation=set_notation /> }.into_any(),
+                Err(error) => validation_error_view(locale, error),
             }}
             <a class="primary-link" href="/">{text(locale, "Back to generator", "Zurück zum Generator")}</a>
         </section>
+    }
+}
+
+fn validation_error_view(locale: crate::i18n::Locale, error: String) -> AnyView {
+    view! { <p class="diagram-validation diagram-validation-error" role="status">{if locale.is_german() { format!("Ungültiger Siteswap: {error}") } else { format!("Invalid siteswap: {error}") }}</p> }.into_any()
+}
+
+#[component]
+fn DiagramPresets(
+    locale: crate::i18n::Locale,
+    set_notation: WriteSignal<String>,
+    set_edit_message: WriteSignal<String>,
+) -> impl IntoView {
+    let load = move |pattern: &'static str| {
+        set_notation.set(pattern.into());
+        set_edit_message.set(if locale.is_german() {
+            format!("{pattern} geladen.")
+        } else {
+            format!("Loaded {pattern}.")
+        });
+    };
+    view! {
+        <div class="diagram-presets" role="group" aria-label=move || if locale.is_german() { "Diagrammmuster laden" } else { "Load diagram pattern" }>
+            <button type="button" on:click=move |_| load("531")>{text(locale, "Load 531", "531 laden")}</button>
+            <button type="button" on:click=move |_| load("441")>{text(locale, "Load 441", "441 laden")}</button>
+        </div>
+    }
+}
+
+#[component]
+fn JifTools(
+    locale: crate::i18n::Locale,
+    notation: ReadSignal<String>,
+    juggler_count: ReadSignal<usize>,
+    set_juggler_count: WriteSignal<usize>,
+    jif_json: ReadSignal<String>,
+    set_jif_json: WriteSignal<String>,
+    set_notation: WriteSignal<String>,
+    set_edit_message: WriteSignal<String>,
+    edit_message: ReadSignal<String>,
+) -> impl IntoView {
+    view! {
+        <section class="diagram-jif-tools" aria-labelledby="diagram-jif-title">
+            <h2 id="diagram-jif-title">{text(locale, "JIF import and export", "JIF-Import und -Export")}</h2>
+            <div class="diagram-jif-export">
+                <label for="diagram-juggler-count">{text(locale, "Jugglers in exported JIF", "Jongleure im JIF-Export")}</label>
+                <select id="diagram-juggler-count" aria-label=move || if locale.is_german() { "Jongleure im JIF-Export" } else { "Jugglers in exported JIF" } prop:value=move || juggler_count.get().to_string() on:change=move |event| {
+                    if let Ok(count) = event_target_value(&event).parse::<usize>() { set_juggler_count.set(count.clamp(1, 6)); }
+                }>
+                    <option value="1">"1"</option><option value="2">"2"</option><option value="3">"3"</option>
+                    <option value="4">"4"</option><option value="5">"5"</option><option value="6">"6"</option>
+                </select>
+                <a class="primary-link" href=move || jif_data_url(&notation.get(), juggler_count.get()).unwrap_or_default() download="siteswap.jif">{text(locale, "Download JIF", "JIF herunterladen")}</a>
+            </div>
+            <label for="diagram-jif-import">{text(locale, "Paste a vanilla JIF JSON document", "Vanilla-JIF-JSON-Dokument einfügen")}</label>
+            <textarea id="diagram-jif-import" rows="5" aria-label=move || if locale.is_german() { "JIF-JSON zum Import" } else { "JIF JSON to import" } prop:value=move || jif_json.get() on:input=move |event| set_jif_json.set(event_target_value(&event))></textarea>
+            <button class="diagram-jif-import-button" type="button" on:click=move |_| import_jif(locale, &jif_json.get_untracked(), set_notation, set_edit_message)>{text(locale, "Import vanilla JIF", "Vanilla-JIF importieren")}</button>
+            <p class="diagram-edit-message" role="status">{move || edit_message.get()}</p>
+        </section>
+    }
+}
+
+fn import_jif(
+    locale: crate::i18n::Locale,
+    json: &str,
+    set_notation: WriteSignal<String>,
+    set_edit_message: WriteSignal<String>,
+) {
+    match import_vanilla_jif(json) {
+        Ok(imported) => {
+            set_notation.set(imported.clone());
+            set_edit_message.set(if locale.is_german() {
+                format!("JIF importiert: {imported}.")
+            } else {
+                format!("Imported JIF: {imported}.")
+            });
+        }
+        Err(error) => set_edit_message.set(if locale.is_german() {
+            format!("JIF konnte nicht importiert werden: {error}")
+        } else {
+            format!("Could not import JIF: {error}")
+        }),
+    }
+}
+
+#[component]
+fn DiagramView(
+    locale: crate::i18n::Locale,
+    model: DiagramModel,
+    notation: ReadSignal<String>,
+    selected_beat: ReadSignal<usize>,
+    set_selected_beat: WriteSignal<usize>,
+    direct_height: ReadSignal<String>,
+    set_direct_height: WriteSignal<String>,
+    edit_message: ReadSignal<String>,
+    set_edit_message: WriteSignal<String>,
+    set_notation: WriteSignal<String>,
+) -> impl IntoView {
+    let update_height = move |beat, height| {
+        set_throw_height(
+            notation,
+            set_notation,
+            set_edit_message,
+            locale,
+            beat,
+            height,
+        )
+    };
+    let change_height = move |beat, delta| {
+        change_throw(
+            notation,
+            set_notation,
+            set_edit_message,
+            locale,
+            beat,
+            delta,
+        )
+    };
+    view! {
+        <div class="diagram-editor-content">
+            <p class="diagram-validation" role="status">{validity_message(locale, &model)}</p>
+            <p class="diagram-edit-hint">{text(locale, "Each height step changes a throw by one full pattern period, preserving its landing beat. Direct notation edits are validated before the diagram is updated.", "Jeder Höhenschritt ändert einen Wurf um eine volle Musterperiode und behält so den Landungsbeat bei. Direkte Notationsänderungen werden vor der Diagrammaktualisierung geprüft.")}</p>
+            <DirectThrowEditor locale=locale model=model.clone() selected_beat=selected_beat set_selected_beat=set_selected_beat direct_height=direct_height set_direct_height=set_direct_height update_height=update_height set_edit_message=set_edit_message />
+            <CausalSvg locale=locale model=model.clone() />
+            <BeatControls locale=locale model=model change_height=change_height />
+            <p class="diagram-edit-message" role="status">{move || edit_message.get()}</p>
+        </div>
+    }
+}
+
+fn validity_message(locale: crate::i18n::Locale, model: &DiagramModel) -> String {
+    if locale.is_german() {
+        format!(
+            "Gültiger Siteswap · {} Würfe · {} kausale Verbindungen",
+            model.notation,
+            model.diagram.causal_arrows.len()
+        )
+    } else {
+        format!(
+            "Valid siteswap · {} throws · {} causal connections",
+            model.notation,
+            model.diagram.causal_arrows.len()
+        )
+    }
+}
+
+#[component]
+fn DirectThrowEditor(
+    locale: crate::i18n::Locale,
+    model: DiagramModel,
+    selected_beat: ReadSignal<usize>,
+    set_selected_beat: WriteSignal<usize>,
+    direct_height: ReadSignal<String>,
+    set_direct_height: WriteSignal<String>,
+    update_height: impl Fn(usize, i32) + Copy + Send + Sync + 'static,
+    set_edit_message: WriteSignal<String>,
+) -> impl IntoView {
+    view! {
+        <div class="diagram-direct-edit">
+            <label for="diagram-selected-beat">{text(locale, "Selected throw", "Ausgewählter Wurf")}</label>
+            <select id="diagram-selected-beat" aria-label=move || if locale.is_german() { "Beat zum Bearbeiten auswählen" } else { "Select beat to edit" } prop:value=move || selected_beat.get().min(model.input_period - 1).to_string() on:change=move |event| {
+                if let Ok(beat) = event_target_value(&event).parse::<usize>() { set_selected_beat.set(beat.min(model.input_period.saturating_sub(1))); }
+            }>
+                {(0..model.input_period).map(|beat| view! { <option value=beat.to_string()>{format!("Beat {}", beat + 1)}</option> }).collect_view()}
+            </select>
+            <label for="diagram-throw-height">{text(locale, "Throw height (0–z)", "Wurfhöhe (0–z)")}</label>
+            <form class="diagram-direct-form" on:submit=move |event: web_sys::SubmitEvent| {
+                event.prevent_default();
+                match parse_height(&direct_height.get_untracked()) {
+                    Some(height) => update_height(selected_beat.get_untracked(), height),
+                    None => set_edit_message.set(if locale.is_german() { "Gib eine einzelne Höhe von 0 bis z ein." } else { "Enter one throw height from 0 to z." }.into()),
+                }
+            }>
+                <input id="diagram-throw-height" aria-label=move || if locale.is_german() { "Direkte Wurfhöhe" } else { "Direct throw height" } maxlength="1" prop:value=move || direct_height.get() on:input=move |event| set_direct_height.set(event_target_value(&event).to_ascii_lowercase()) />
+                <button type="submit" class="diagram-direct-apply">{text(locale, "Apply", "Übernehmen")}</button>
+            </form>
+        </div>
+    }
+}
+
+fn parse_height(value: &str) -> Option<i32> {
+    if value.len() != 1 {
+        return None;
+    }
+    value
+        .chars()
+        .next()?
+        .to_digit(36)
+        .map(|height| height as i32)
+}
+
+#[component]
+fn CausalSvg(locale: crate::i18n::Locale, model: DiagramModel) -> impl IntoView {
+    let edges = model.diagram.causal_arrows.iter().enumerate().map(|(index, edge)| {
+        let from_x = diagram_x(edge.from.time, model.diagram.step_count);
+        let to_x = diagram_x(edge.to.time, model.diagram.step_count);
+        let from_y = hand_y(&edge.from);
+        let to_y = hand_y(&edge.to);
+        let curve = if from_y == to_y { 26.0 } else { 0.0 };
+        let path = format!("M {from_x:.1} {from_y:.1} Q {:.1} {:.1} {to_x:.1} {to_y:.1}", (from_x + to_x) / 2.0, (from_y + to_y) / 2.0 - curve);
+        view! { <path class="diagram-causal-edge" data-edge-index=index d=path marker-end="url(#diagram-arrowhead)" /> }
+    }).collect_view();
+    let nodes = model.diagram.throws.iter().map(|throw| {
+        let x = diagram_x(throw.time, model.diagram.step_count);
+        let y = hand_y(throw);
+        let label = model.diagram.height_of(throw).and_then(|height| siteswaps_domain::transform_height(height).ok()).unwrap_or('?').to_string();
+        view! { <g class="diagram-throw-node" data-time=throw.time><circle cx=format!("{x:.1}") cy=format!("{y:.1}") r="19" /><text x=format!("{x:.1}") y=format!("{:.1}", y + 5.0) text-anchor="middle">{label}</text></g> }
+    }).collect_view();
+    view! {
+        <div class="diagram-svg-scroll" role="region" aria-label=move || if locale.is_german() { "Kausaldiagramm, horizontal scrollen, um alle Beats zu sehen" } else { "Causal diagram, scroll horizontally to inspect all beats" } tabindex="0">
+            <svg class="causal-diagram-svg" viewBox="0 0 780 240" role="img" aria-label=move || if locale.is_german() { format!("Kausaldiagramm für {}", model.notation) } else { format!("Causal diagram for {}", model.notation) }>
+                <defs><marker id="diagram-arrowhead" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0 L0 6 L9 3 z" /></marker></defs>
+                <text class="diagram-lane-label" x="12" y="99">"R"</text><text class="diagram-lane-label" x="12" y="174">"L"</text>
+                <line class="diagram-hand-lane" x1="42" x2="765" y1="94" y2="94" /><line class="diagram-hand-lane" x1="42" x2="765" y1="169" y2="169" />
+                {edges}{nodes}
+            </svg>
+        </div>
+    }
+}
+
+#[component]
+fn BeatControls(
+    locale: crate::i18n::Locale,
+    model: DiagramModel,
+    change_height: impl Fn(usize, i32) + Copy + Send + Sync + 'static,
+) -> impl IntoView {
+    let cards = model.diagram.throws.iter().take(model.input_period).enumerate().map(|(index, throw)| {
+        let height = model.diagram.height_of(throw).unwrap_or(0);
+        let decrease = move |_| change_height(index, -1);
+        let increase = move |_| change_height(index, 1);
+        view! {
+            <li class="diagram-beat-card">
+                <span class="diagram-beat-label">{if locale.is_german() { format!("Beat {} · {} Hand", index + 1, throw.hand.name) } else { format!("Beat {} · {} hand", index + 1, throw.hand.name) }}</span>
+                <strong>{siteswaps_domain::transform_height(height).unwrap_or('?')}</strong>
+                <div class="diagram-beat-actions">
+                    <button type="button" aria-label=move || if locale.is_german() { format!("Wurf an Beat {} verringern", index + 1) } else { format!("Decrease throw at beat {}", index + 1) } on:click=decrease>"−"</button>
+                    <button type="button" aria-label=move || if locale.is_german() { format!("Wurf an Beat {} erhöhen", index + 1) } else { format!("Increase throw at beat {}", index + 1) } on:click=increase>"+"</button>
+                </div>
+            </li>
+        }
+    }).collect_view();
+    view! { <ol class="diagram-beat-list">{cards}</ol> }
+}
+
+fn change_throw(
+    notation: ReadSignal<String>,
+    set_notation: WriteSignal<String>,
+    set_message: WriteSignal<String>,
+    locale: crate::i18n::Locale,
+    beat: usize,
+    delta: i32,
+) {
+    let Ok(siteswap) = Siteswap::try_parse(&notation.get_untracked()) else {
+        set_message.set(
+            if locale.is_german() {
+                "Gib einen gültigen Siteswap ein, bevor du die Würfe bearbeitest."
+            } else {
+                "Enter a valid siteswap before editing its throws."
+            }
+            .into(),
+        );
+        return;
+    };
+    let mut heights = siteswap.items().as_slice().to_vec();
+    let next_height = heights[beat] + delta * siteswap.len() as i32;
+    if next_height < 0 {
+        set_message.set(
+            if locale.is_german() {
+                "Wurfhöhen dürfen nicht negativ sein."
+            } else {
+                "Throw heights cannot be negative."
+            }
+            .into(),
+        );
+        return;
+    }
+    heights[beat] = next_height;
+    apply_heights(heights, set_notation, set_message, locale, beat, None);
+}
+
+fn set_throw_height(
+    notation: ReadSignal<String>,
+    set_notation: WriteSignal<String>,
+    set_message: WriteSignal<String>,
+    locale: crate::i18n::Locale,
+    beat: usize,
+    height: i32,
+) {
+    let Ok(siteswap) = Siteswap::try_parse(&notation.get_untracked()) else {
+        set_message.set(
+            if locale.is_german() {
+                "Gib zuerst einen gültigen Siteswap ein."
+            } else {
+                "Enter a valid siteswap first."
+            }
+            .into(),
+        );
+        return;
+    };
+    let mut heights = siteswap.items().as_slice().to_vec();
+    if beat >= heights.len() || height < 0 {
+        set_message.set(
+            if locale.is_german() {
+                "Ungültige Beat- oder Wurfhöhe."
+            } else {
+                "Invalid beat or throw height."
+            }
+            .into(),
+        );
+        return;
+    }
+    heights[beat] = height;
+    apply_heights(
+        heights,
+        set_notation,
+        set_message,
+        locale,
+        beat,
+        Some(height),
+    );
+}
+
+fn apply_heights(
+    heights: Vec<i32>,
+    set_notation: WriteSignal<String>,
+    set_message: WriteSignal<String>,
+    locale: crate::i18n::Locale,
+    beat: usize,
+    direct_height: Option<i32>,
+) {
+    match Siteswap::try_new(heights) {
+        Ok(next) => {
+            set_notation.set(next.notation());
+            let message = direct_height.map_or_else(
+                || {
+                    if locale.is_german() {
+                        format!("Beat {} aktualisiert.", beat + 1)
+                    } else {
+                        format!("Updated beat {}.", beat + 1)
+                    }
+                },
+                |height| {
+                    if locale.is_german() {
+                        format!(
+                            "Beat {} auf {} gesetzt.",
+                            beat + 1,
+                            siteswaps_domain::transform_height(height).unwrap_or('?')
+                        )
+                    } else {
+                        format!(
+                            "Set beat {} to {}.",
+                            beat + 1,
+                            siteswaps_domain::transform_height(height).unwrap_or('?')
+                        )
+                    }
+                },
+            );
+            set_message.set(message);
+        }
+        Err(_) => set_message.set(if locale.is_german() {
+            format!(
+                "Diese Höhe würde das Muster ungültig machen; Beat {} blieb unverändert.",
+                beat + 1
+            )
+        } else {
+            format!(
+                "That edit makes the pattern invalid; beat {} was left unchanged.",
+                beat + 1
+            )
+        }),
     }
 }
 

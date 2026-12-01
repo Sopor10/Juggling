@@ -378,12 +378,161 @@ pub fn WizardPage() -> impl IntoView {
     }
 }
 
-/// A compact visual composer for the most common two-predicate boolean filters.
-/// The generated DSL remains visible/editable below, so every supported DSL
-/// expression can still be inspected and refined in advanced mode.
+/// A recursive visual composer for boolean filter expressions. The generated
+/// DSL remains visible/editable below, so expressions can always be refined.
 #[component]
 fn FilterBuilder(locale: Locale, on_expression: Callback<String>) -> impl IntoView {
-    let functions = [
+    let root = root_filter_group();
+    let root_for_update = root.clone();
+    let update = Callback::new(move |_: ()| {
+        on_expression.run(serialize_filter_node(&root_for_update));
+    });
+    view! {
+        <div class="filter-builder" aria-label=move || if locale.is_german() { "Visueller Filter-Generator" } else { "Visual filter builder" }>
+            <p class="filter-builder-hint">{text(locale, "Add predicates and nested groups. The editable DSL below stays in sync.", "Füge Bedingungen und verschachtelte Gruppen hinzu. Der bearbeitbare DSL-Ausdruck unten bleibt synchron.")}</p>
+            {render_filter_node(root, locale, update, true)}
+        </div>
+    }
+}
+
+#[derive(Clone)]
+enum FilterBuilderNode {
+    Predicate {
+        function: RwSignal<String>,
+        arguments: RwSignal<String>,
+        negated: RwSignal<bool>,
+    },
+    Group {
+        operator: RwSignal<String>,
+        negated: RwSignal<bool>,
+        children: RwSignal<Vec<FilterBuilderNode>>,
+    },
+}
+
+fn root_filter_group() -> FilterBuilderNode {
+    group_filter_node()
+}
+
+fn predicate_filter_node() -> FilterBuilderNode {
+    FilterBuilderNode::Predicate {
+        function: RwSignal::new("hasZeros".to_string()),
+        arguments: RwSignal::new(String::new()),
+        negated: RwSignal::new(false),
+    }
+}
+
+fn group_filter_node() -> FilterBuilderNode {
+    FilterBuilderNode::Group {
+        operator: RwSignal::new("AND".to_string()),
+        negated: RwSignal::new(false),
+        children: RwSignal::new(vec![predicate_filter_node()]),
+    }
+}
+
+fn serialize_filter_node(node: &FilterBuilderNode) -> String {
+    match node {
+        FilterBuilderNode::Predicate {
+            function,
+            arguments,
+            negated,
+        } => format!(
+            "{}{}{}",
+            if negated.get_untracked() { "NOT " } else { "" },
+            function.get_untracked(),
+            format_builder_args(&arguments.get_untracked())
+        ),
+        FilterBuilderNode::Group {
+            operator,
+            negated,
+            children,
+        } => {
+            let body = children
+                .get_untracked()
+                .iter()
+                .map(serialize_filter_node)
+                .collect::<Vec<_>>()
+                .join(&format!(" {} ", operator.get_untracked()));
+            let expression = if children.get_untracked().len() > 1 {
+                format!("({body})")
+            } else {
+                body
+            };
+            if negated.get_untracked() {
+                format!("NOT ({expression})")
+            } else {
+                expression
+            }
+        }
+    }
+}
+
+fn render_filter_node(
+    node: FilterBuilderNode,
+    locale: Locale,
+    on_change: Callback<()>,
+    is_root: bool,
+) -> impl IntoView {
+    match node {
+        FilterBuilderNode::Predicate { function, arguments, negated } => view! {
+            <div class="filter-builder-row filter-builder-predicate">
+                <label class="number-field"><span>{text(locale, "Predicate", "Bedingung")}</span>
+                    <select aria-label=move || if locale.is_german() { "Filterbedingung" } else { "Filter predicate" }
+                        prop:value=move || function.get()
+                        on:change=move |ev| { function.set(event_target_value(&ev)); on_change.run(()); }>
+                        {filter_functions().into_iter().map(|name| view! { <option value=name>{name}</option> }).collect_view()}
+                    </select>
+                </label>
+                <label class="number-field"><span>{text(locale, "Arguments (DSL syntax)", "Argumente (DSL-Syntax)")}</span>
+                    <input type="text" aria-label=move || if locale.is_german() { "Filterargumente" } else { "Filter arguments" } placeholder="(3,1) or ([5,7],1)"
+                        prop:value=move || arguments.get()
+                        on:input=move |ev| { arguments.set(event_target_value(&ev)); on_change.run(()); } />
+                </label>
+                <label class="filter-builder-check"><input type="checkbox" aria-label=move || if locale.is_german() { "Bedingung negieren" } else { "Negate predicate" }
+                    prop:checked=move || negated.get()
+                    on:change=move |ev| { negated.set(event_target_checked(&ev)); on_change.run(()); } />{text(locale, "NOT", "NICHT")}</label>
+            </div>
+        }.into_any(),
+        FilterBuilderNode::Group { operator, negated, children } => {
+            let add_predicate = move |_| { children.update(|items| items.push(predicate_filter_node())); on_change.run(()); };
+            let add_group = move |_| { children.update(|items| items.push(group_filter_node())); on_change.run(()); };
+            view! {
+                <div class=if is_root { "filter-builder-group filter-builder-root" } else { "filter-builder-group" }>
+                    <div class="filter-builder-group-controls">
+                        <label class="number-field"><span>{text(locale, "Group operator", "Gruppenoperator")}</span>
+                            <select aria-label=move || if locale.is_german() { "Gruppenoperator" } else { "Group operator" }
+                                prop:value=move || operator.get()
+                                on:change=move |ev| { operator.set(event_target_value(&ev)); on_change.run(()); }>
+                                <option value="AND">AND</option><option value="OR">OR</option>
+                            </select>
+                        </label>
+                        <label class="filter-builder-check"><input type="checkbox" aria-label=move || if locale.is_german() { "Gruppe negieren" } else { "Negate group" }
+                            prop:checked=move || negated.get()
+                            on:change=move |ev| { negated.set(event_target_checked(&ev)); on_change.run(()); } />{text(locale, "NOT group", "Gruppe NICHT")}</label>
+                    </div>
+                    <div class="filter-builder-children">
+                        {move || children.get().into_iter().enumerate().map(|(index, child)| {
+                            let child_view = render_filter_node(child, locale, on_change, false);
+                            let siblings = children;
+                            let on_change = on_change;
+                            view! { <div class="filter-builder-child">
+                                {child_view}
+                                <button type="button" class="filter-builder-delete" aria-label=move || if locale.is_german() { format!("Bedingung {} entfernen", index + 1) } else { format!("Remove condition {}", index + 1) }
+                                    on:click=move |_| { siblings.update(|items| { if items.len() > 1 { items.remove(index); } }); on_change.run(()); }>{text(locale, "Remove", "Entfernen")}</button>
+                            </div> }
+                        }).collect_view()}
+                    </div>
+                    <div class="filter-builder-actions">
+                        <button type="button" on:click=add_predicate>{text(locale, "Add predicate", "Bedingung hinzufügen")}</button>
+                        <button type="button" on:click=add_group>{text(locale, "Add nested group", "Untergruppe hinzufügen")}</button>
+                    </div>
+                </div>
+            }.into_any()
+        }
+    }
+}
+
+fn filter_functions() -> [&'static str; 18] {
+    [
         "hasZeros",
         "noZeros",
         "ground",
@@ -402,82 +551,7 @@ fn FilterBuilder(locale: Locale, on_expression: Callback<String>) -> impl IntoVi
         "endsWith",
         "contains",
         "state",
-    ];
-    let (left_fn, set_left_fn) = signal("hasZeros".to_string());
-    let (left_args, set_left_args) = signal(String::new());
-    let (left_not, set_left_not) = signal(false);
-    let (join, set_join) = signal("AND".to_string());
-    let (right_fn, set_right_fn) = signal("noZeros".to_string());
-    let (right_args, set_right_args) = signal(String::new());
-    let (right_not, set_right_not) = signal(false);
-    let (include_right, set_include_right) = signal(false);
-    let update = Callback::new(move |_: ()| {
-        let left = format!(
-            "{}{}{}",
-            if left_not.get_untracked() { "NOT " } else { "" },
-            left_fn.get_untracked(),
-            format_builder_args(&left_args.get_untracked())
-        );
-        let expression = if include_right.get_untracked() {
-            let right = format!(
-                "{}{}{}",
-                if right_not.get_untracked() {
-                    "NOT "
-                } else {
-                    ""
-                },
-                right_fn.get_untracked(),
-                format_builder_args(&right_args.get_untracked())
-            );
-            format!("({left}) {} ({right})", join.get_untracked())
-        } else {
-            left
-        };
-        on_expression.run(expression);
-    });
-    view! {
-        <div class="filter-builder" aria-label=move || if locale.is_german() { "Visueller Filter-Generator" } else { "Visual filter builder" }>
-            <p class="filter-builder-hint">{text(locale, "Build a filter, then edit its DSL below if needed.", "Erstelle einen Filter und passe bei Bedarf den DSL-Ausdruck unten an.")}</p>
-            <div class="filter-builder-row">
-                <label class="number-field"><span>{text(locale, "Predicate", "Bedingung")}</span>
-                    <select aria-label=move || if locale.is_german() { "Erste Filterbedingung" } else { "First filter predicate" }
-                        on:change=move |ev| { set_left_fn.set(event_target_value(&ev)); update.run(()); }>
-                        {functions.into_iter().map(|name| view! { <option value=name>{name}</option> }).collect_view()}
-                    </select>
-                </label>
-                <label class="number-field"><span>{text(locale, "Arguments (DSL syntax)", "Argumente (DSL-Syntax)")}</span>
-                    <input type="text" aria-label=move || if locale.is_german() { "Argumente der ersten Bedingung" } else { "Arguments for first predicate" } placeholder="(3,1) or ([5,7],1)"
-                        on:input=move |ev| { set_left_args.set(event_target_value(&ev)); update.run(()); } />
-                </label>
-                <label class="filter-builder-check"><input type="checkbox" aria-label=move || if locale.is_german() { "Erste Bedingung negieren" } else { "Negate first predicate" }
-                    on:change=move |ev| { set_left_not.set(event_target_checked(&ev)); update.run(()); } />{text(locale, "NOT", "NICHT")}</label>
-            </div>
-            <div class="filter-builder-row">
-                <label class="filter-builder-check"><input type="checkbox" aria-label=move || if locale.is_german() { "Zweite Bedingung hinzufügen" } else { "Add a second predicate" }
-                    on:change=move |ev| { set_include_right.set(event_target_checked(&ev)); update.run(()); } />{text(locale, "Add condition", "Bedingung hinzufügen")}</label>
-                <Show when=move || include_right.get()>
-                    <label class="number-field"><span>{text(locale, "Combine with", "Verknüpfen mit")}</span>
-                        <select aria-label=move || if locale.is_german() { "Bedingungen verknüpfen" } else { "Combine predicates" }
-                            on:change=move |ev| { set_join.set(event_target_value(&ev)); update.run(()); }>
-                            <option value="AND">AND</option><option value="OR">OR</option>
-                        </select>
-                    </label>
-                    <label class="number-field"><span>{text(locale, "Predicate", "Bedingung")}</span>
-                        <select aria-label=move || if locale.is_german() { "Zweite Filterbedingung" } else { "Second filter predicate" }
-                            on:change=move |ev| { set_right_fn.set(event_target_value(&ev)); update.run(()); }>
-                            {functions.into_iter().map(|name| view! { <option value=name>{name}</option> }).collect_view()}
-                        </select>
-                    </label>
-                    <label class="number-field"><span>{text(locale, "Arguments", "Argumente")}</span>
-                        <input type="text" aria-label=move || if locale.is_german() { "Argumente der zweiten Bedingung" } else { "Arguments for second predicate" }
-                            on:input=move |ev| { set_right_args.set(event_target_value(&ev)); update.run(()); } />
-                    </label>
-                    <label class="filter-builder-check"><input type="checkbox" aria-label=move || if locale.is_german() { "Zweite Bedingung negieren" } else { "Negate second predicate" }
-                        on:change=move |ev| { set_right_not.set(event_target_checked(&ev)); update.run(()); } />{text(locale, "NOT", "NICHT")}</label>
-                </Show>
-            </div>
-        </div>
-    }
+    ]
 }
 
 fn format_builder_args(args: &str) -> String {
@@ -737,7 +811,11 @@ fn PatternRow(pattern: GeneratedPattern) -> impl IntoView {
 
 #[cfg(test)]
 mod tests {
-    use super::{compile_advanced_filter, format_builder_args};
+    use super::{
+        FilterBuilderNode, compile_advanced_filter, format_builder_args, group_filter_node,
+        serialize_filter_node,
+    };
+    use leptos::prelude::*;
     use siteswaps_generator::{Config, Filter, Request, generate_request};
 
     #[test]
@@ -799,5 +877,68 @@ mod tests {
             2,
         )
         .expect("builder output must be accepted by the DSL validator");
+    }
+
+    #[test]
+    fn visual_builder_serializes_arbitrary_nested_groups() {
+        let root = group_filter_node();
+        let FilterBuilderNode::Group {
+            children: root_children,
+            ..
+        } = &root
+        else {
+            unreachable!()
+        };
+        root_children.update(|items| {
+            let FilterBuilderNode::Predicate {
+                function,
+                arguments,
+                ..
+            } = &items[0]
+            else {
+                unreachable!()
+            };
+            function.set("exactOcc".into());
+            arguments.set("3,1".into());
+            let nested = group_filter_node();
+            let FilterBuilderNode::Group {
+                operator, children, ..
+            } = &nested
+            else {
+                unreachable!()
+            };
+            operator.set("OR".into());
+            let FilterBuilderNode::Predicate {
+                function, negated, ..
+            } = &children.get_untracked()[0]
+            else {
+                unreachable!()
+            };
+            function.set("hasZeros".into());
+            negated.set(true);
+            let deeper = group_filter_node();
+            let FilterBuilderNode::Group {
+                negated,
+                children: deeper_children,
+                ..
+            } = &deeper
+            else {
+                unreachable!()
+            };
+            negated.set(true);
+            let FilterBuilderNode::Predicate { function, .. } = &deeper_children.get_untracked()[0]
+            else {
+                unreachable!()
+            };
+            function.set("hasZeros".into());
+            children.update(|items| items.push(deeper));
+            items.push(nested);
+        });
+        let expression = serialize_filter_node(&root);
+        assert_eq!(
+            expression,
+            "(exactOcc(3,1) AND (NOT hasZeros OR NOT (hasZeros)))"
+        );
+        assert!(compile_advanced_filter(&expression, 5, 5, 2, 7, 2).is_ok());
     }
 }

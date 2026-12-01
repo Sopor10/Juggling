@@ -21,6 +21,7 @@ struct PatternAnalysis {
 #[component]
 pub fn DetailsPage() -> impl IntoView {
     let locale = use_locale();
+    let show_throwing_hands = crate::settings::show_throwing_hands();
     let query = use_query_map();
     let analysis = Memo::new(move |_| analyze_pattern(query.get().get("s").unwrap_or_default()));
 
@@ -41,7 +42,7 @@ pub fn DetailsPage() -> impl IntoView {
                             <table class="details-table">
                                 <caption>{text(locale, "Throw and landing for each beat", "Wurf und Landung für jeden Beat")}</caption>
                                 <thead>
-                                    <tr><th scope="col">{text(locale, "Beat", "Beat")}</th><th scope="col">{text(locale, "Throw", "Wurf")}</th><th scope="col">{text(locale, "Height", "Höhe")}</th><th scope="col">{text(locale, "Lands on beat", "Landet auf Beat")}</th></tr>
+                                    <tr><th scope="col">{text(locale, "Beat", "Beat")}</th><th scope="col">{text(locale, "Throw", "Wurf")}</th>{show_throwing_hands.then(|| view! { <th scope="col">{text(locale, "Hand", "Hand")}</th> })}<th scope="col">{text(locale, "Height", "Höhe")}</th><th scope="col">{text(locale, "Lands on beat", "Landet auf Beat")}</th></tr>
                                 </thead>
                                 <tbody>
                                     <For
@@ -52,6 +53,7 @@ pub fn DetailsPage() -> impl IntoView {
                                         <tr>
                                             <th scope="row">{beat.beat + 1}</th>
                                             <td>{beat.throw.to_string()}</td>
+                                            {show_throwing_hands.then(|| view! { <td>{if beat.beat % 2 == 0 { text(locale, "Right", "Rechts") } else { text(locale, "Left", "Links") }}</td> })}
                                             <td>{beat.height}</td>
                                             <td>{beat.landing_beat + 1}</td>
                                         </tr>

@@ -28,11 +28,11 @@ C# application code.
 | Generator, filters, state graphs | Partial | Rust siteswaps generator, filter contract, DSL compiler, and state graph foundations exist; parity and remaining graph/filter cases remain. |
 | Filter DSL parser and AST | Partial | Rust AST/parser, function registry, semantic validation, and generator filter compilation are implemented and connected to MCP GenerateSiteswaps. |
 | Causal diagrams and editor model | Partial | Core diagrams, standard/passing builders, and full DiagramSet JIF export with prop/limb permutations and unknown-field preservation are ported. Rust UI renders/edits a validated causal SVG, exports vanilla JIF for 1–6 jugglers, and imports patterns from vanilla JIF descriptions; arbitrary JIF diagrams, full multi-juggler editing, drag/presets, malformed HighJack `588825`, and exact .NET decimal precision remain parity gaps. |
-| Browser UI and navigation | Partial | Leptos maps all eight paths; Wizard, Details, Settings, Siteswap Lab, Feeding, causal editor, and transition graph have functional slices, with current-route English/German localization. A two-predicate visual DSL builder now emits editable AND/OR/NOT filter expressions beside the advanced field. Eight existing phone-width Playwright flows cover generation/filter DSL, Feeding and combined diagram, Siteswap Lab passing mode, diagram editing/JIF, transition graph, localization, PWA controls/offline, and Details animation; a focused filter-builder mobile flow is added but awaits wiring into the consolidated script. Full workflow parity remains. |
+| Browser UI and navigation | Partial | Leptos maps all eight paths; Wizard, Details, Settings, Siteswap Lab, Feeding, causal editor, and transition graph have functional slices, with current-route English/German localization. A recursive visual DSL builder composes nested AND/OR groups and NOT predicates beside the advanced field. Nine phone-width Playwright flows cover generation/filter DSL and builder, Feeding and combined diagram, Siteswap Lab passing mode, direct diagram editing/JIF, transition graph, localization, PWA controls/offline, and Details animation. Full workflow parity remains. |
 | Feeding and passing workflows | Partial | Siteswap Lab supports throw/beat editing and collision feedback; Feeding validates feeder landings, assigns odd passes to two partners, and previews three-person feeds. Basic fedee generation via interface filters and a static combined causal diagram via PassingDiagramBuilder are implemented; club-distribution parity, interface-aware selection, rotation, and animated Passist view remain. |
 | MCP server and tool protocol | Partial | rmcp/Axum matches all 13 tools, 204 resources, six prompts, JSON text result format, no outputSchema, and stateless HTTP behavior; the non-root Docker image builds locally and in PR CI. Production publishing/cutover remains. 29 MCP tests pass. |
 | Persistence, settings, URL state, PWA | Partial | Rust Settings persists preferences under the existing `settings` localStorage key; share URLs support nested DSL expressions and transition graphs. Settings exposes update checks/install confirmation, the PWA has install/update controls, and a mobile offline E2E confirms deep-link reload and Rust generation after assets are cached; complete lifecycle parity remains. |
-| Test suite and golden-master parity | Partial | 8 C# golden-master generator cases and filter parity pass; domain/MCP/DSL/web-app have 53/29/12/17 Rust tests; eight mobile E2E flows cover generation/filter DSL, Details animation, Settings, Lab, Feeding, diagram editing/JIF, transition graph, localization, and PWA controls/offline. Remaining workflow parity suites are needed. |
+| Test suite and golden-master parity | Partial | 8 C# golden-master generator cases and filter parity pass; domain/MCP/DSL/web-app have 53/29/12/19 Rust tests; nine mobile E2E flows cover generation/filter DSL and recursive visual builder, Details animation, Settings, Lab, Feeding, direct diagram editing/JIF, transition graph, localization, and PWA controls/offline. Remaining workflow parity suites are needed. |
 | Build, CI, packaging, deployment | Partial | Rust CI checks formatting/tests, WASM app and now builds a pinned non-root Rust MCP container. Local container build and MCP initialize request succeed. Production Pages, preview deployment, and MCP publishing/cutover still use .NET. |
 | Performance and correctness reports | Partial | Native/.NET, Node WASM, and real Chromium worker/UI measurements are documented; warm browser worker p50 is 5.8 ms for 8,946 outputs. A controlled end-to-end C# browser comparison is unavailable, so the 200% browser gain is not formally proven. |
 
@@ -138,10 +138,15 @@ C# application code.
   `rust/web-app/e2e/filter-builder-mobile.cjs`, passing touch hit-area, overflow,
   generated filter, and URL persistence checks. Rust web-app tests pass 18/18 and
   the Trunk release build succeeds. Added it to the consolidated E2E command.
-- 2026-12-01: The causal diagram editor now selects a beat and accepts direct
+- 2026-12-01: Rust Settings now exposes the persisted throwing-hand preference,
+  and Details adds alternating right/left labels when it is enabled. The phone
+  E2E checks the preference survives a save/reload and changes the rendered
+  detail rows. The causal diagram editor now selects a beat and accepts direct
   throw heights from 0 to z, updating only when the Siteswap remains valid. Its
   mobile E2E covers successful digit and `a` edits, a rejected collision, and
-  retains JIF import/export checks. Rust formatting, all crate tests (53 domain,
-  29 MCP, 12 DSL, 18 web-app), WASM check, Trunk release build, and all nine
-  390×844 mobile E2E flows pass locally. The full application remains partial;
+  retains JIF import/export checks. The visual filter builder now supports
+  nested AND/OR groups and NOT predicates. The causal editor page was split into
+  smaller helpers after SonarCloud flagged its complexity. Rust formatting, all
+  crate tests (53 domain, 29 MCP, 12 DSL, 19 web-app), WASM check, Trunk release
+  build, and all nine 390×844 mobile E2E flows pass locally. The full application remains partial;
   see the parity gaps above.
