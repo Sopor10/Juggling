@@ -147,6 +147,18 @@ async function main() {
     await startingClubs.getByRole("heading", { name: "Starting clubs (left / right)" }).waitFor();
     assert.equal(await startingClubs.locator(".feeding-club-row").count(), 3);
     assert.match(await startingClubs.innerText(), /A\s+\d+ \/ \d+[\s\S]*B1\s+\d+ \/ \d+[\s\S]*B2\s+\d+ \/ \d+/);
+    const rotateForward = page.getByRole("button", { name: "Rotate feeder forward one beat" });
+    const rotationTarget = await rotateForward.boundingBox();
+    assert.ok(rotationTarget && rotationTarget.width >= 44 && rotationTarget.height >= 44);
+    await rotateForward.tap();
+    assert.equal(await page.getByLabel("Feeder siteswap").inputValue(), "567");
+    assert.equal(await page.getByRole("button", { name: "Assign beat 1 to Fedee B2" }).getAttribute("aria-pressed"), "true");
+    assert.equal(await page.getByRole("button", { name: "Assign beat 3 to Fedee B1" }).getAttribute("aria-pressed"), "true");
+    assert.equal(await page.getByText("Both fedee patterns satisfy the assigned feeder interface.").count(), 0);
+    await page.getByRole("button", { name: "Rotate feeder back one beat" }).tap();
+    assert.equal(await page.getByLabel("Feeder siteswap").inputValue(), "756");
+    assert.equal(await page.getByRole("button", { name: "Assign beat 1 to Fedee B1" }).getAttribute("aria-pressed"), "true");
+    assert.equal(await page.getByRole("button", { name: "Assign beat 2 to Fedee B2" }).getAttribute("aria-pressed"), "true");
     await page.getByLabel("Feeder siteswap").fill("43");
     await page.getByRole("button", { name: "Load feeder pattern" }).tap();
     assert.match(await page.locator(".feeding-feedback").innerText(), /landing collision/);

@@ -46,6 +46,33 @@ pub fn FeedingPage() -> impl IntoView {
             Err(error) => set_message.set(error),
         }
     };
+    let rotate_pattern = move |steps: isize| {
+        let current = notation.get_untracked();
+        let Ok(current_throws) = parse_feeder(&current) else {
+            return;
+        };
+        let heights = current_throws
+            .iter()
+            .map(|throw| throw.height)
+            .collect::<Vec<_>>();
+        let current_assignments = assignments.get_untracked();
+        let rotated_heights = rotate_values(&heights, steps);
+        let rotated_assignments = rotate_values(&current_assignments, steps);
+        let rotated_notation = rotated_heights
+            .iter()
+            .copied()
+            .map(digit)
+            .collect::<String>();
+        set_notation_input.set(rotated_notation.clone());
+        set_notation.set(rotated_notation);
+        set_assignments.set(rotated_assignments);
+        set_feed_patterns.set(None);
+        set_message.set(if locale.is_german() {
+            "Feederwürfe und Passzuweisungen wurden gemeinsam gedreht.".into()
+        } else {
+            "Feeder throws and pass assignments rotated together.".into()
+        });
+    };
 
     view! {
         <section class="feeding-page" aria-labelledby="feeding-title">
@@ -60,6 +87,10 @@ pub fn FeedingPage() -> impl IntoView {
                 </label>
                 <button class="generate-button" type="submit">{text(locale, "Load feeder pattern", "Feedermuster laden")}</button>
             </form>
+            <div class="feeding-rotation-controls" role="group" aria-label=move || if locale.is_german() { "Feedermuster drehen" } else { "Rotate feeder pattern" }>
+                <button type="button" aria-label=move || if locale.is_german() { "Feedermuster einen Beat zurückdrehen" } else { "Rotate feeder back one beat" } on:click=move |_| rotate_pattern(-1)>{text(locale, "Rotate back", "Zurückdrehen")}</button>
+                <button type="button" aria-label=move || if locale.is_german() { "Feedermuster einen Beat weiterdrehen" } else { "Rotate feeder forward one beat" } on:click=move |_| rotate_pattern(1)>{text(locale, "Rotate forward", "Weiterdrehen")}</button>
+            </div>
 
             {move || if !message.get().is_empty() {
                 view! { <p class="feeding-feedback" role="status">{message.get()}</p> }.into_any()
@@ -469,6 +500,17 @@ fn format_pattern(heights: &[i32]) -> String {
         .collect()
 }
 
+fn rotate_values<T: Clone>(values: &[T], steps: isize) -> Vec<T> {
+    if values.is_empty() {
+        return Vec::new();
+    }
+    let period = values.len() as isize;
+    let offset = steps.rem_euclid(period) as usize;
+    (0..values.len())
+        .map(|index| values[(index + offset) % values.len()].clone())
+        .collect()
+}
+
 fn translate_feeding_error(message: &str) -> String {
     if message == "Enter a feeder siteswap." {
         return "Gib einen Feeder-Siteswap ein.".into();
@@ -529,9 +571,25 @@ fn digit(height: u32) -> char {
 #[cfg(test)]
 mod tests {
     use super::{
-        ClubHands, build_feed_diagram, generate_feed_patterns, parse_feeder,
+        ClubHands, build_feed_diagram, generate_feed_patterns, parse_feeder, rotate_values,
         starting_clubs_for_juggler,
     };
+
+    #[test]
+    fn rotation_matches_csharp_left_rotation_and_keeps_assignments_aligned() {
+        let throws = [7, 5, 6];
+        let assignments = [Some("B1"), Some("B2"), None];
+        assert_eq!(rotate_values(&throws, 1), [5, 6, 7]);
+        assert_eq!(
+            rotate_values(&assignments, 1),
+            [Some("B2"), None, Some("B1")]
+        );
+        assert_eq!(rotate_values(&rotate_values(&throws, 1), -1), throws);
+        assert_eq!(
+            rotate_values(&rotate_values(&assignments, 1), -1),
+            assignments
+        );
+    }
 
     #[test]
     fn starting_club_distribution_matches_csharp_78627_golden() {

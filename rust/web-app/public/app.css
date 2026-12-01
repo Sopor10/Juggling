@@ -271,6 +271,8 @@ button { font: inherit; }
 .feeding-lead { max-width: 72ch; color: var(--muted); line-height: 1.6; }
 .feeding-pattern-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; margin: 20px 0 10px; padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
 .feeding-pattern-form .generate-button { min-width: 190px; padding-inline: 20px; }
+.feeding-rotation-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
+.feeding-rotation-controls button { min-width: 44px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--brand); font-weight: 700; cursor: pointer; }
 .feeding-feedback { min-height: 1.4em; color: var(--muted); }
 .feeding-pattern-summary > h2, .feeding-preview h2 { color: var(--brand); }
 .feeding-beat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; }
