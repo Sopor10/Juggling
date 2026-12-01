@@ -141,6 +141,21 @@ button { font: inherit; }
 .details-table tbody th { color: var(--brand); }
 .details-note { margin: 0; padding: 16px 20px; color: var(--muted); font-size: 13px; line-height: 1.55; }
 .details-error { padding: 18px 20px; border-left: 4px solid #b84242; border-radius: 8px; background: #fff3f3; color: #692626; line-height: 1.55; }
+.details-animation { display: grid; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--border); }
+.details-animation-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 14px; }
+.details-animation-heading h2 { margin: 0; color: var(--brand); font-size: 18px; }
+.details-animation-heading span { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.details-animation-svg { display: block; width: 100%; max-height: 240px; border-radius: 14px; background: #f7f5fa; }
+.details-animation-baseline { stroke: var(--border); stroke-width: 2; }
+.details-animation-beat-line { stroke: #ddd7e7; stroke-width: 1; stroke-dasharray: 3 5; }
+.details-animation-beat-label { fill: var(--muted); font-size: 12px; }
+.details-animation-flight { fill: none; stroke-width: 2; stroke-dasharray: 5 5; opacity: .44; }
+.details-animation-ball { stroke: white; stroke-width: 2; }
+.details-animation-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.details-animation-button { min-width: 44px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--brand); border-radius: 9px; background: white; color: var(--brand); font: inherit; font-weight: 750; cursor: pointer; }
+.details-animation-button:hover { background: #f0e9fa; }
+.details-animation-timeline { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
+.details-animation-timeline input { width: 100%; min-height: 40px; accent-color: var(--brand); }
 
 .diagram-editor-page { max-width: 900px; margin-inline: auto; }
 .diagram-editor-page h1 { margin: 0 0 12px; color: var(--brand); font-size: clamp(30px, 5vw, 42px); }
