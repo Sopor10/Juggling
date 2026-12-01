@@ -28,11 +28,11 @@ C# application code.
 | Generator, filters, state graphs | Partial | Rust siteswaps generator, filter contract, DSL compiler, and state graph foundations exist; parity and remaining graph/filter cases remain. |
 | Filter DSL parser and AST | Partial | Rust AST/parser, function registry, semantic validation, and generator filter compilation are implemented and connected to MCP GenerateSiteswaps. |
 | Causal diagrams and editor model | Partial | Core diagrams, standard/passing builders, and full DiagramSet JIF export with prop/limb permutations and unknown-field preservation are ported. Rust UI renders/edits a validated causal SVG, exports vanilla JIF for 1–6 jugglers, and imports patterns from vanilla JIF descriptions; arbitrary JIF diagrams, full multi-juggler editing, drag/presets, malformed HighJack `588825`, and exact .NET decimal precision remain parity gaps. |
-| Browser UI and navigation | Partial | Leptos maps all eight paths; Wizard, Details, Settings, Siteswap Lab, Feeding, causal editor, and transition graph have functional slices, with current-route English/German localization. Four phone-width Playwright flows cover generation/feeding, diagram editing/JIF, transition graph, and localization. Full workflow parity remains. |
+| Browser UI and navigation | Partial | Leptos maps all eight paths; Wizard, Details, Settings, Siteswap Lab, Feeding, causal editor, and transition graph have functional slices, with current-route English/German localization. Five phone-width Playwright flows cover generation/filter DSL, Feeding, diagram editing/JIF, transition graph, localization, and PWA controls. Full workflow parity remains. |
 | Feeding and passing workflows | Partial | Siteswap Lab supports throw/beat editing and collision feedback; Feeding validates feeder landings, assigns odd passes to two partners, and previews three-person feeds. Basic fedee generation via interface filters is implemented; club-distribution parity, interface-aware selection, and combined diagram remain. |
 | MCP server and tool protocol | Partial | rmcp/Axum matches all 13 tools, 204 resources, six prompts, schemas, and stateless HTTP behavior; the non-root Docker image is built locally and in PR CI. Additive structuredContent/outputSchema and production publishing/cutover remain. 27 MCP tests pass. |
-| Persistence, settings, URL state, PWA | Partial | Rust Settings persists preferences under the existing `settings` localStorage key; URL compatibility, install/update, offline behavior, and parity remain. |
-| Test suite and golden-master parity | Partial | 8 C# golden-master generator cases and filter parity pass; domain/MCP/DSL have 53/27/12 Rust tests; web-app has 9 focused tests and four mobile E2E flows cover generation/filter state, Details, Settings, Lab, Feeding, diagram editing, transition graph, and language switching. Remaining workflow parity suites are needed. |
+| Persistence, settings, URL state, PWA | Partial | Rust Settings persists preferences under the existing `settings` localStorage key; share URLs support nested DSL expressions and transition graphs. Settings exposes update checks/install confirmation, the PWA has install/update controls, and offline behavior/parity remain. |
+| Test suite and golden-master parity | Partial | 8 C# golden-master generator cases and filter parity pass; domain/MCP/DSL have 53/27/12 Rust tests; web-app has 12 focused tests and five mobile E2E flows cover generation/filter state, Details, Settings, Lab, Feeding, diagram editing, transition graph, and language switching. Remaining workflow parity suites are needed. |
 | Build, CI, packaging, deployment | Partial | Rust CI checks formatting/tests, WASM app and now builds a pinned non-root Rust MCP container. Local container build and MCP initialize request succeed. Production Pages, preview deployment, and MCP publishing/cutover still use .NET. |
 | Performance and correctness reports | Partial | Generator benchmark report exists; broaden per subsystem and end-to-end UI. |
 
@@ -100,7 +100,7 @@ C# application code.
   diagram editor renders/edits a causal SVG; transition graph calculates
   pairwise transitions and renders SVG plus an accessible list. Added mobile
   E2E coverage at 390×844 for these flows, all locally passing with no browser
-  errors. Current Rust web-app tests pass 9/9; WASM check, Trunk release build, and all four mobile E2E flows pass. Transition graph matches C# limits of depth 5 and 16 siteswaps, with query restoration. Production and MCP deployment remain .NET.
+  errors. Current Rust web-app tests pass 12/12; WASM check, Trunk release build, and all five mobile E2E flows pass. Transition graph matches C# limits of depth 5 and 16 siteswaps, with query restoration. Production and MCP deployment remain .NET.
 - 2026-12-01: Added a multi-stage Rust MCP Dockerfile, non-root runtime, repository
   build context, and container run instructions. Local Docker image build succeeds
   and a Streamable HTTP `initialize` request succeeds against the running image.
@@ -114,3 +114,10 @@ C# application code.
   from vanilla JIF descriptions. Rust web-app tests pass 9/9 and the four 390×844
   Playwright flows pass, including fedee output, JIF round-trip, graph URL reload,
   and localization.
+
+- 2026-12-01: The Rust Wizard now accepts validated nested boolean filter DSL
+  expressions in share URLs. Settings exposes service-worker update checking and
+  confirmed install actions; mobile E2E covers install/update interactions. A real
+  Chromium run measures the warm worker at 5.8 ms median for 8,946 outputs and a
+  separate Wizard path at 61.8 ms for 122 rendered rows; the report explicitly
+  avoids claiming a controlled 200% browser gain over the unlike native .NET path.

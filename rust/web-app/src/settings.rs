@@ -1,6 +1,17 @@
 use crate::i18n::{text, translate, use_locale};
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
+use wasm_bindgen::prelude::*;
+use wasm_bindgen_futures::{JsFuture, spawn_local};
+
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_namespace = window, js_name = pwaCheckForUpdates)]
+    fn check_for_updates() -> js_sys::Promise;
+
+    #[wasm_bindgen(js_namespace = window, js_name = pwaApplyUpdate)]
+    fn apply_update() -> js_sys::Promise;
+}
 
 const MIN_HEIGHT: i32 = 1;
 const MAX_HEIGHT: i32 = 50;
@@ -34,6 +45,84 @@ pub fn SettingsPage() -> impl IntoView {
     let locale = use_locale();
     let (settings, set_settings) = signal(load_settings());
     let (save_status, set_save_status) = signal(String::new());
+    let (update_status, set_update_status) = signal(String::new());
+    let (update_available, set_update_available) = signal(false);
+    let (update_checking, set_update_checking) = signal(false);
+
+    let check_updates = move |_| {
+        set_update_checking.set(true);
+        set_update_status.set(String::new());
+        set_update_available.set(false);
+        spawn_local(async move {
+            match JsFuture::from(check_for_updates()).await {
+                Ok(result) => {
+                    let status = js_sys::Reflect::get(&result, &JsValue::from_str("status"))
+                        .ok()
+                        .and_then(|value| value.as_string())
+                        .unwrap_or_else(|| "CheckFailed".into());
+                    let available = status == "UpdateAvailable";
+                    set_update_available.set(available);
+                    set_update_status.set(match status.as_str() {
+                        "UpToDate" => {
+                            translate(locale, "App is up to date.", "Die App ist aktuell.")
+                        }
+                        "UpdateAvailable" => translate(
+                            locale,
+                            "An update is ready to install.",
+                            "Ein Update kann installiert werden.",
+                        ),
+                        "Unsupported" => translate(
+                            locale,
+                            "Updates are not available in this browser.",
+                            "Updates sind in diesem Browser nicht verfügbar.",
+                        ),
+                        _ => {
+                            let message =
+                                js_sys::Reflect::get(&result, &JsValue::from_str("message"))
+                                    .ok()
+                                    .and_then(|value| value.as_string());
+                            message.unwrap_or_else(|| {
+                                translate(
+                                    locale,
+                                    "Could not check for updates.",
+                                    "Updates konnten nicht geprüft werden.",
+                                )
+                            })
+                        }
+                    });
+                }
+                Err(error) => {
+                    set_update_status.set(error.as_string().unwrap_or_else(|| {
+                        translate(
+                            locale,
+                            "Could not check for updates.",
+                            "Updates konnten nicht geprüft werden.",
+                        )
+                    }));
+                }
+            }
+            set_update_checking.set(false);
+        });
+    };
+
+    let apply_updates = move |_| {
+        set_update_status.set(translate(
+            locale,
+            "Installing update; the app will reload.",
+            "Update wird installiert; die App wird neu geladen.",
+        ));
+        spawn_local(async move {
+            if let Err(error) = JsFuture::from(apply_update()).await {
+                set_update_status.set(error.as_string().unwrap_or_else(|| {
+                    translate(
+                        locale,
+                        "Could not apply the update.",
+                        "Das Update konnte nicht installiert werden.",
+                    )
+                }));
+            }
+        });
+    };
 
     let save = move |event: web_sys::SubmitEvent| {
         event.prevent_default();
@@ -147,6 +236,19 @@ pub fn SettingsPage() -> impl IntoView {
                 <button class="generate-button" type="submit">{text(locale, "Save settings", "Einstellungen speichern")}</button>
                 <p class="settings-save-status" role="status" aria-live="polite">{move || save_status.get()}</p>
             </form>
+            <section class="settings-update-section" aria-labelledby="settings-updates-title">
+                <h2 id="settings-updates-title">{text(locale, "App updates", "App-Updates")}</h2>
+                <p>{text(locale, "Check for a newer version of the app. Updates are installed only after you confirm.", "Prüfe, ob eine neuere App-Version verfügbar ist. Updates werden erst nach deiner Bestätigung installiert.")}</p>
+                <div class="settings-update-actions">
+                    <button class="settings-secondary-button" type="button" disabled=move || update_checking.get() on:click=check_updates>
+                        {move || if update_checking.get() { translate(locale, "Checking…", "Wird geprüft…") } else { translate(locale, "Check for updates", "Nach Updates suchen") }}
+                    </button>
+                    {move || if update_available.get() {
+                        view! { <button class="generate-button" type="button" on:click=apply_updates>{text(locale, "Install update and reload", "Update installieren und neu laden")}</button> }.into_any()
+                    } else { view! { <span></span> }.into_any() }}
+                </div>
+                <p class="settings-save-status" role="status" aria-live="polite">{move || update_status.get()}</p>
+            </section>
         </section>
     }
 }

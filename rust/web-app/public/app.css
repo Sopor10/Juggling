@@ -92,7 +92,8 @@ button { font: inherit; }
 .generator-form { display: grid; gap: 20px; padding: clamp(18px, 4vw, 28px); border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
 .generator-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .number-field { display: grid; gap: 8px; color: var(--ink); font-size: 14px; font-weight: 750; }
-.number-field input { width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid #c9bed8; border-radius: 9px; color: var(--ink); background: white; font: inherit; }
+.number-field input, .number-field textarea { width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid #c9bed8; border-radius: 9px; color: var(--ink); background: white; font: inherit; }
+.number-field textarea { min-height: 88px; resize: vertical; font-family: ui-monospace, monospace; }
 .throw-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .throw-fieldset legend { color: var(--ink); font-size: 15px; font-weight: 800; }
 .field-hint { margin: 6px 0 12px; color: var(--muted); font-size: 13px; }
@@ -229,4 +230,22 @@ button { font: inherit; }
 @media (max-width: 560px) {
   .feeding-pattern-form { grid-template-columns: 1fr; }
   .feeding-pattern-form .generate-button { width: 100%; }
+}
+
+.settings-update-section { display: grid; gap: 10px; margin-top: 24px; padding: clamp(18px, 4vw, 28px); border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
+.settings-update-section h2 { margin: 0; color: var(--brand); font-size: 20px; }
+.settings-update-section p { margin: 0; color: var(--muted); line-height: 1.5; }
+.settings-update-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.settings-update-actions button, .settings-secondary-button { min-height: 48px; padding: 10px 16px; border: 1px solid var(--brand); border-radius: 10px; font: inherit; font-weight: 750; cursor: pointer; }
+.settings-secondary-button { background: white; color: var(--brand); }
+.settings-update-actions button:disabled { opacity: .65; cursor: wait; }
+.pwa-banner, .pwa-install-button { position: fixed; z-index: 20; min-height: 48px; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 8px 28px #241a3d33; font: inherit; }
+.pwa-banner { right: 12px; bottom: calc(72px + env(safe-area-inset-bottom)); left: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; background: var(--surface); color: var(--ink); }
+.pwa-banner button, .pwa-install-button { min-height: 48px; padding: 10px 16px; background: var(--brand); color: white; font-weight: 750; cursor: pointer; }
+.pwa-install-button { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); }
+@media (max-width: 420px) {
+  .pwa-banner { align-items: stretch; flex-direction: column; }
+  .pwa-banner button { width: 100%; }
+  .settings-update-actions { display: grid; }
+  .settings-update-actions button { width: 100%; }
 }

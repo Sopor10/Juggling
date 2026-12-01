@@ -185,6 +185,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
     protected override void OnInitialized()
     {
+        _comparisonResultsView = null; // Razor assigns this @ref after the first render.
         Navigation.LocationChanged += OnLocationChanged;
     }
 

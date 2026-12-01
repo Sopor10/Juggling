@@ -720,6 +720,7 @@ dependencies = [
  "serde-wasm-bindgen",
  "serde_json",
  "siteswaps-domain",
+ "siteswaps-filter-dsl",
  "siteswaps-generator",
  "wasm-bindgen",
  "wasm-bindgen-futures",
@@ -1451,6 +1452,13 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "siteswaps-filter-dsl"
+version = "0.1.0"
+dependencies = [
+ "siteswaps-generator",
 ]
 
 [[package]]

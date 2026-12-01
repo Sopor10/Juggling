@@ -2,6 +2,7 @@ use crate::i18n::{Locale, text, use_locale};
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use leptos_router::components::A;
+use siteswaps_filter_dsl::{CompileContext, compile, parse, validate};
 use siteswaps_generator::{Config, CountMode, Filter, Request};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
@@ -36,6 +37,7 @@ struct GenerationOptions {
     allowed_throws: Vec<i32>,
     required_throw: i32,
     required_count: usize,
+    advanced_filter: String,
 }
 
 #[component]
@@ -62,6 +64,8 @@ pub fn WizardPage() -> impl IntoView {
         signal(query_number("requiredThrow", 0, 0, max_throw as usize) as i32);
     let (required_count, set_required_count) =
         signal(query_number("requiredCount", 0, 0, MAX_PERIOD));
+    let (advanced_filter, set_advanced_filter) = signal(query_value("filter").unwrap_or_default());
+    let (filter_error, set_filter_error) = signal(String::new());
     let (generating, set_generating) = signal(false);
     let (has_generated, set_has_generated) = signal(false);
     let (results, set_results) = signal(Vec::<GeneratedPattern>::new());
@@ -76,6 +80,20 @@ pub fn WizardPage() -> impl IntoView {
         let allowed = allowed_throws.get_untracked();
         let required_throw = required_throw.get_untracked();
         let required_count = required_count.get_untracked();
+        let advanced_filter = advanced_filter.get_untracked();
+
+        if let Err(error) = compile_advanced_filter(
+            &advanced_filter,
+            period,
+            min_clubs,
+            min_throw_height(&allowed),
+            max_throw_height(&allowed),
+            jugglers,
+        ) {
+            set_filter_error.set(error);
+            return;
+        }
+        set_filter_error.set(String::new());
 
         update_shareable_url(
             period,
@@ -85,6 +103,7 @@ pub fn WizardPage() -> impl IntoView {
             &allowed,
             required_throw,
             required_count,
+            &advanced_filter,
         );
 
         if allowed.is_empty() {
@@ -112,6 +131,7 @@ pub fn WizardPage() -> impl IntoView {
                     allowed_throws: allowed,
                     required_throw,
                     required_count,
+                    advanced_filter,
                 },
                 &request_id,
             )
@@ -250,6 +270,30 @@ pub fn WizardPage() -> impl IntoView {
                     </div>
                 </fieldset>
 
+                <fieldset class="throw-fieldset advanced-filter-fieldset">
+                    <legend class="throw-legend">
+                        {text(locale, "Nested filter expression", "Verschachtelter Filterausdruck")}
+                        <HelpIcon id="filter-expression-help" locale=locale label_en="Help for nested filters" label_de="Hilfe zu verschachtelten Filtern" text_en="Combine filters with AND, OR, NOT and parentheses. Example: minOcc([5,7],1) AND NOT hasZeros." text_de="Kombiniere Filter mit AND, OR, NOT und Klammern. Beispiel: minOcc([5,7],1) AND NOT hasZeros." />
+                    </legend>
+                    <label class="number-field" for="nested-filter-expression">
+                        <span>{text(locale, "Filter expression (optional)", "Filterausdruck (optional)")}</span>
+                        <textarea
+                            id="nested-filter-expression"
+                            rows="3"
+                            maxlength="1000"
+                            aria-label=move || if locale.is_german() { "Verschachtelter Filterausdruck" } else { "Nested filter expression" }
+                            prop:value=move || advanced_filter.get()
+                            on:input=move |event| {
+                                set_advanced_filter.set(event_target_value(&event));
+                                set_filter_error.set(String::new());
+                            }
+                        ></textarea>
+                    </label>
+                    {move || if !filter_error.get().is_empty() {
+                        view! { <p class="filter-expression-error" role="alert">{filter_error.get()}</p> }.into_any()
+                    } else { view! { <span></span> }.into_any() }}
+                </fieldset>
+
                 <fieldset class="throw-fieldset">
                     <legend class="throw-legend">{text(locale, "Throw occurrence filter", "Filter für Wurfhäufigkeit")}</legend>
                     <div class="generator-fields">
@@ -358,6 +402,7 @@ async fn generate_patterns(
         allowed_throws,
         required_throw,
         required_count,
+        advanced_filter,
     } = options;
     let Some(min_throw) = allowed_throws.iter().min().copied() else {
         return Ok(Vec::new());
@@ -374,24 +419,35 @@ async fn generate_patterns(
         })
         .collect::<Vec<_>>();
 
-    let mut filters = excluded_heights;
+    let mut base_filters = excluded_heights;
     if required_throw > 0 && required_count > 0 {
-        filters.push(Filter::NumberCount {
+        base_filters.push(Filter::NumberCount {
             numbers: vec![required_throw],
             amount: required_count,
             mode: CountMode::AtLeast,
         });
     }
     if jugglers > 1 {
-        filters.extend((0..jugglers).map(|juggler| Filter::LocallyValid {
+        base_filters.extend((0..jugglers).map(|juggler| Filter::LocallyValid {
             jugglers,
             juggler: juggler as i32,
         }));
     }
-    let filter = (!filters.is_empty()).then_some(Filter::All { filters });
-
     let mut requests = Vec::new();
     for clubs in min_clubs..=max_clubs {
+        let mut filters = base_filters.clone();
+        if let Some(filter) = compile_advanced_filter(
+            &advanced_filter,
+            period,
+            clubs,
+            min_throw,
+            max_throw,
+            jugglers,
+        )
+        .map_err(|error| JsValue::from_str(&error))?
+        {
+            filters.push(filter);
+        }
         requests.push(Request {
             config: Config {
                 period,
@@ -401,7 +457,7 @@ async fn generate_patterns(
                 limit: RESULTS_PER_CLUB_COUNT,
                 timeout_ms: 5_000,
             },
-            filter: filter.clone(),
+            filter: (!filters.is_empty()).then_some(Filter::All { filters }),
         });
     }
     let request_json =
@@ -433,7 +489,13 @@ fn query_value(name: &str) -> Option<String> {
     let search = web_sys::window()?.location().search().ok()?;
     search.trim_start_matches('?').split('&').find_map(|pair| {
         let (key, value) = pair.split_once('=')?;
-        (key == name).then(|| value.replace('+', " "))
+        if key == name {
+            js_sys::decode_uri_component(&value.replace('+', " "))
+                .ok()
+                .and_then(|decoded| decoded.as_string())
+        } else {
+            None
+        }
     })
 }
 
@@ -452,6 +514,7 @@ fn update_shareable_url(
     allowed: &[i32],
     required_throw: i32,
     required_count: usize,
+    advanced_filter: &str,
 ) {
     let Some(window) = web_sys::window() else {
         return;
@@ -464,13 +527,68 @@ fn update_shareable_url(
         .map(i32::to_string)
         .collect::<Vec<_>>()
         .join(",");
+    let encoded_filter = js_sys::encode_uri_component(advanced_filter)
+        .as_string()
+        .unwrap_or_default();
+    let filter_parameter = if encoded_filter.is_empty() {
+        String::new()
+    } else {
+        format!("&filter={encoded_filter}")
+    };
     let search = format!(
-        "?period={period}&jugglers={jugglers}&minClubs={min_clubs}&maxClubs={max_clubs}&throws={throws}&requiredThrow={required_throw}&requiredCount={required_count}"
+        "?period={period}&jugglers={jugglers}&minClubs={min_clubs}&maxClubs={max_clubs}&throws={throws}&requiredThrow={required_throw}&requiredCount={required_count}{filter_parameter}"
     );
     let Ok(history) = window.history() else {
         return;
     };
     let _ = history.replace_state_with_url(&JsValue::NULL, "", Some(&format!("{path}{search}")));
+}
+
+fn min_throw_height(allowed: &[i32]) -> i32 {
+    allowed.iter().min().copied().unwrap_or(0)
+}
+
+fn max_throw_height(allowed: &[i32]) -> i32 {
+    allowed.iter().max().copied().unwrap_or(0)
+}
+
+fn compile_advanced_filter(
+    expression: &str,
+    period: usize,
+    clubs: i32,
+    min_height: i32,
+    max_height: i32,
+    jugglers: usize,
+) -> Result<Option<Filter>, String> {
+    let expression = expression.trim();
+    if expression.is_empty() {
+        return Ok(None);
+    }
+    if expression.len() > 1000 {
+        return Err("Filter expressions must be 1,000 characters or fewer.".into());
+    }
+    let parsed = parse(expression).map_err(|error| error.to_string())?;
+    let validation = validate(&parsed);
+    if !validation.is_valid {
+        return Err(validation
+            .errors
+            .into_iter()
+            .map(|error| error.message)
+            .collect::<Vec<_>>()
+            .join(" "));
+    }
+    compile(
+        &parsed,
+        CompileContext {
+            period,
+            balls: clubs,
+            min_height,
+            max_height,
+            number_of_jugglers: Some(jugglers),
+        },
+    )
+    .map(Some)
+    .map_err(|error| error.to_string())
 }
 
 fn siteswap_digit(height: i32) -> char {
@@ -485,5 +603,56 @@ fn PatternRow(pattern: GeneratedPattern) -> impl IntoView {
             <A href=detail_href>{pattern.notation}</A>
             <span>{format!("{} clubs", pattern.clubs)}</span>
         </article>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::compile_advanced_filter;
+    use siteswaps_generator::{Config, Filter, Request, generate_request};
+
+    #[test]
+    fn compiles_nested_advanced_filters() {
+        let filter = compile_advanced_filter(
+            "minOcc([5,7],1) AND NOT hasZeros OR passes(2)",
+            5,
+            3,
+            0,
+            13,
+            2,
+        )
+        .unwrap()
+        .unwrap();
+        assert!(
+            matches!(filter, Filter::Any { filters } if matches!(filters[0], Filter::All { .. }) && matches!(filters[1], Filter::NumberOfPasses { amount: 2, jugglers: 2, .. }))
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_advanced_filter_expressions() {
+        let error = compile_advanced_filter("unknownFilter(2)", 5, 3, 0, 13, 2).unwrap_err();
+        assert!(error.contains("Unknown function") || error.contains("Unbekannte Funktion"));
+    }
+
+    #[test]
+    fn generated_results_obey_nested_advanced_filters() {
+        let filter = compile_advanced_filter("exactOcc(3,1) AND NOT hasZeros", 5, 5, 2, 7, 2)
+            .unwrap()
+            .unwrap();
+        let rows = generate_request(&Request {
+            config: Config {
+                period: 5,
+                balls: 5,
+                min: 2,
+                max: 7,
+                limit: 100,
+                timeout_ms: 2_000,
+            },
+            filter: Some(filter),
+        });
+        assert!(!rows.is_empty(), "the filter fixture should have results");
+        assert!(rows.iter().all(|row| {
+            row.iter().filter(|height| **height == 3).count() == 1 && !row.contains(&0)
+        }));
     }
 }

@@ -56,6 +56,21 @@ async function main() {
     assert.ok((await page.locator(".pattern-card").allInnerTexts()).every((row) => row.includes("3")), "min occurrence filter should require throw 3");
     assert.match(await page.evaluate(() => location.search), /jugglers=2/);
     assert.match(await page.evaluate(() => location.search), /requiredThrow=3/);
+
+    const filterExpression = "exactOcc(3,1) AND NOT hasZeros";
+    await page.getByLabel("Nested filter expression").fill(filterExpression);
+    await page.getByRole("button", { name: "Generate siteswaps" }).tap();
+    await page.waitForFunction(() => document.querySelector(".result-count")?.textContent?.endsWith(" patterns"), null, { timeout: 30000 });
+    const advancedRows = await page.locator(".pattern-card").allInnerTexts();
+    assert.ok(advancedRows.length > 0, "nested filter expression should produce matching patterns");
+    assert.ok(advancedRows.every((row) => {
+      const notation = row.split("\n")[0];
+      return [...notation].filter((digit) => digit === "3").length === 1 && !notation.includes("0");
+    }), "nested AND/NOT filter should be applied to every result");
+    assert.equal(await page.evaluate(() => new URL(location.href).searchParams.get("filter")), filterExpression);
+    await page.getByLabel("Nested filter expression").fill("unknownFilter(2)");
+    await page.getByRole("button", { name: "Generate siteswaps" }).tap();
+    await page.getByRole("alert").waitFor();
     await page.locator(".pattern-card a").first().tap();
     await page.getByRole("heading", { name: "Siteswap details" }).waitFor({ timeout: 5000 });
     const detailRows = await page.locator(".details-table tbody tr").count();
