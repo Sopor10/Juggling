@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
           targets: wasm32-unknown-unknown
           components: rustfmt, clippy
@@ -59,8 +59,8 @@ jobs:
       - name: Test generator flow in mobile Chromium
         run: |
           cd rust/web-app
-          npm ci
-          npx playwright install --with-deps chromium
+          npm ci --ignore-scripts
+          ./node_modules/.bin/playwright install --with-deps chromium
           python3 e2e/serve-spa.py > /tmp/rust-web-app-http.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid"' EXIT

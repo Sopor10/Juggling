@@ -21,7 +21,7 @@ async function main() {
     });
 
     const baseUrl = process.env.BASE_URL || "http://127.0.0.1:8088";
-    await page.goto(`${baseUrl}/`, { waitUntil: "networkidle", timeout: 30000 });
+    await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
     await page.getByRole("heading", { name: "Siteswap Generator" }).waitFor({ timeout: 15000 });
 
     const helpButton = page.getByRole("button", { name: "About the generator" });
@@ -64,7 +64,7 @@ async function main() {
       showThrowingHands: true,
       culture: "en",
     })));
-    await page.goto(`${baseUrl}/Settings`, { waitUntil: "networkidle" });
+    await page.goto(`${baseUrl}/Settings`, { waitUntil: "domcontentloaded" });
     const maxHeight = page.getByLabel("Maximum throw height (1–50)");
     await maxHeight.fill("19");
     await page.getByLabel("Show throw names").uncheck();
@@ -80,7 +80,7 @@ async function main() {
       showThrowingHands: await page.evaluate(() => JSON.parse(localStorage.getItem("settings")).showThrowingHands),
     };
 
-    await page.goto(`${baseUrl}/siteswap-lab`, { waitUntil: "networkidle" });
+    await page.goto(`${baseUrl}/siteswap-lab`, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Siteswap Lab" }).waitFor();
     assert.equal(await page.getByRole("status").innerText(), "Valid siteswap");
     const increaseThrow = page.getByRole("button", { name: "Increase throw at beat 1" });
