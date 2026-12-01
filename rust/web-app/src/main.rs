@@ -8,6 +8,7 @@ use wasm_bindgen::JsCast;
 mod details;
 mod diagram_editor;
 mod feeding;
+mod i18n;
 mod settings;
 mod siteswap_lab;
 mod transition_graph;
@@ -15,6 +16,7 @@ mod wizard;
 use details::DetailsPage;
 use diagram_editor::DiagramEditorPage;
 use feeding::FeedingPage;
+use i18n::{create_locale, text};
 use settings::SettingsPage;
 use siteswap_lab::SiteswapLabPage;
 use transition_graph::TransitionGraphPage;
@@ -36,6 +38,8 @@ fn main() {
 fn App() -> impl IntoView {
     let (menu_open, set_menu_open) = signal(false);
     let close_menu = move || set_menu_open.set(false);
+    let locale = create_locale(settings::current_culture() == "de");
+    provide_context(locale);
 
     view! {
         <Router>
@@ -46,13 +50,13 @@ fn App() -> impl IntoView {
                             <img src="public/assets/passing-zone-logo.svg" width="42" height="42" alt="" />
                             <span class="brand-copy">
                                 <strong>"Passing Zone"</strong>
-                                <span>"Siteswap Generator"</span>
+                                <span>{text(locale, "Siteswap Generator", "Siteswap-Generator")}</span>
                             </span>
                         </A>
                         <button
                             type="button"
                             class="menu-toggle"
-                            aria-label="Toggle navigation"
+                            aria-label=move || if locale.is_german() { "Navigation umschalten" } else { "Toggle navigation" }
                             aria-controls="primary-navigation"
                             aria-expanded=move || if menu_open.get() { "true" } else { "false" }
                             on:click=move |_| set_menu_open.update(|open| *open = !*open)
@@ -63,15 +67,15 @@ fn App() -> impl IntoView {
                             id="primary-navigation"
                             class="primary-navigation"
                             class:open=move || menu_open.get()
-                            aria-label="Primary navigation"
+                            aria-label=move || if locale.is_german() { "Hauptnavigation" } else { "Primary navigation" }
                             on:click=move |_| close_menu()
                         >
-                            <A href="/" exact=true>"Generator"</A>
-                            <A href="/feeding">"Feeding"</A>
-                            <A href="/siteswap-lab">"Siteswap Lab"</A>
-                            <A href="/causal-diagram-editor">"Diagram editor"</A>
-                            <A href="/transitionGraph">"Transition graph"</A>
-                            <A href="/Settings">"Settings"</A>
+                            <A href="/" exact=true>{text(locale, "Generator", "Generator")}</A>
+                            <A href="/feeding">{text(locale, "Feeding", "Feeding")}</A>
+                            <A href="/siteswap-lab">{text(locale, "Siteswap Lab", "Siteswap-Labor")}</A>
+                            <A href="/causal-diagram-editor">{text(locale, "Diagram editor", "Diagrammeditor")}</A>
+                            <A href="/transitionGraph">{text(locale, "Transition graph", "Übergangsgraph")}</A>
+                            <A href="/Settings">{text(locale, "Settings", "Einstellungen")}</A>
                         </nav>
                     </div>
                 </header>
@@ -88,7 +92,7 @@ fn App() -> impl IntoView {
                     </Routes>
                 </main>
                 <footer class="app-footer">
-                    <p>"Juggling pattern tools"</p>
+                    <p>{text(locale, "Juggling pattern tools", "Jongliermuster-Werkzeuge")}</p>
                 </footer>
             </div>
         </Router>
@@ -97,12 +101,13 @@ fn App() -> impl IntoView {
 
 #[component]
 fn NotFoundPage() -> impl IntoView {
+    let locale = i18n::use_locale();
     view! {
         <section class="route-placeholder">
             <p class="eyebrow">"404"</p>
-            <h1>"Page not found"</h1>
-            <p>"That address does not match an application route."</p>
-            <a href="/" class="primary-link">"Go to the generator"</a>
+            <h1>{text(locale, "Page not found", "Seite nicht gefunden")}</h1>
+            <p>{text(locale, "That address does not match an application route.", "Diese Adresse gehört zu keiner Anwendungsseite.")}</p>
+            <a href="/" class="primary-link">{text(locale, "Go to the generator", "Zum Generator")}</a>
         </section>
     }
 }

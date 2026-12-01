@@ -1,4 +1,4 @@
-import { cancel, generate } from "/public/rust/rustInterop.js";
+import { cancel, generate } from "../../../../public/rust/rustInterop.js";
 const batches = new Map();
 
 export async function generateJson(requestsJson, requestId) {

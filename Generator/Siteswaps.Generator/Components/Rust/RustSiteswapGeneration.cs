@@ -61,7 +61,7 @@ internal static class RustSiteswapGeneration
     {
         if (state.AllowedThrows.Count == 0)
             yield break;
-        var useLiteral = state.ShowThrowNames is false;
+        var useLiteral = !state.ShowThrowNames;
         var allowed = state
             .AllowedThrows.SelectMany(t =>
                 t.GetHeightForJugglers(state.NumberOfJugglers, useLiteral)

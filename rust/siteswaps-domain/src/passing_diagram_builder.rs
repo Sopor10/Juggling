@@ -327,7 +327,16 @@ fn calculate_start_props(
             }
         }
     }
-    let prop_count: i32 = counts.values().map(|p| p.left + p.right).sum();
+    ensure_prop_count_matches_periodic_height(diagram, &counts, period)?;
+    Ok(counts)
+}
+
+fn ensure_prop_count_matches_periodic_height(
+    diagram: &DiagramSet,
+    counts: &HashMap<String, StartProps>,
+    period: f64,
+) -> Result<(), PassingDiagramError> {
+    let prop_count: i32 = counts.values().map(|props| props.left + props.right).sum();
     let total_height: i32 = diagram
         .throws
         .iter()
@@ -338,7 +347,7 @@ fn calculate_start_props(
             "periodic causal paths do not account for the throw-height prop count".into(),
         ));
     }
-    Ok(counts)
+    Ok(())
 }
 
 #[cfg(test)]

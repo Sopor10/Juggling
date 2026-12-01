@@ -4,7 +4,7 @@ use std::collections::HashSet;
 pub struct PassingThrowNames;
 
 impl PassingThrowNames {
-    const CATALOG: [(&'static str, i32); 11] = [
+    const CATALOG: [(&str, i32); 11] = [
         ("Zip", 2),
         ("Hold", 4),
         ("Zap", 5),

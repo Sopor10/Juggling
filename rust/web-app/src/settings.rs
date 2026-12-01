@@ -1,3 +1,4 @@
+use crate::i18n::{text, translate, use_locale};
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -30,6 +31,7 @@ impl Default for Settings {
 
 #[component]
 pub fn SettingsPage() -> impl IntoView {
+    let locale = use_locale();
     let (settings, set_settings) = signal(load_settings());
     let (save_status, set_save_status) = signal(String::new());
 
@@ -39,32 +41,42 @@ pub fn SettingsPage() -> impl IntoView {
         let result = save_settings(&current);
         match result {
             Ok(()) => {
+                locale.set_german(current.culture == "de");
                 if let Some(root) = web_sys::window()
                     .and_then(|window| window.document())
                     .and_then(|document| document.document_element())
                 {
                     let _ = root.set_attribute("lang", &current.culture);
                 }
-                set_save_status.set("Settings saved on this device.".into());
+                set_save_status.set(translate(
+                    locale,
+                    "Settings saved on this device.",
+                    "Einstellungen wurden auf diesem Gerät gespeichert.",
+                ));
             }
             Err(error) => {
                 web_sys::console::error_1(&error);
-                set_save_status.set("Could not save settings in this browser.".into());
+                set_save_status.set(translate(
+                    locale,
+                    "Could not save settings in this browser.",
+                    "Einstellungen konnten in diesem Browser nicht gespeichert werden.",
+                ));
             }
         }
     };
 
     view! {
         <section class="settings-page" aria-labelledby="settings-title">
-            <p class="eyebrow">"Preferences"</p>
-            <h1 id="settings-title">"Settings"</h1>
+            <p class="eyebrow">{text(locale, "Preferences", "Einstellungen")}</p>
+            <h1 id="settings-title">{text(locale, "Settings", "Einstellungen")}</h1>
             <form class="settings-form" on:submit=save>
                 <label class="settings-control">
-                    <span>"Language"</span>
+                    <span>{text(locale, "Language", "Sprache")}</span>
                     <select
                         prop:value=move || settings.get().culture
                         on:change=move |event| {
                             let value = event_target_value(&event);
+                            locale.set_german(value == "de");
                             set_settings.update(|settings| settings.culture = value);
                             set_save_status.set(String::new());
                         }
@@ -83,11 +95,11 @@ pub fn SettingsPage() -> impl IntoView {
                             set_save_status.set(String::new());
                         }
                     />
-                    <span>"Show throw names"</span>
+                    <span>{text(locale, "Show throw names", "Wurfnamen anzeigen")}</span>
                 </label>
 
                 <label class="settings-control">
-                    <span>"Throw display in details"</span>
+                    <span>{text(locale, "Throw display in details", "Wurfdarstellung in Details")}</span>
                     <select
                         prop:value=move || settings.get().throw_display_mode
                         on:change=move |event| {
@@ -96,14 +108,14 @@ pub fn SettingsPage() -> impl IntoView {
                             set_save_status.set(String::new());
                         }
                     >
-                        <option value="Local">"Local"</option>
-                        <option value="Global">"Global"</option>
-                        <option value="Name">"Names"</option>
+                        <option value="Local">{text(locale, "Local", "Lokal")}</option>
+                        <option value="Global">{text(locale, "Global", "Global")}</option>
+                        <option value="Name">{text(locale, "Names", "Namen")}</option>
                     </select>
                 </label>
 
                 <label class="settings-control">
-                    <span>"Maximum throw height (1–50)"</span>
+                    <span>{text(locale, "Maximum throw height (1–50)", "Maximale Wurfhöhe (1–50)")}</span>
                     <input
                         type="number"
                         min=MIN_HEIGHT
@@ -129,10 +141,10 @@ pub fn SettingsPage() -> impl IntoView {
                             set_save_status.set(String::new());
                         }
                     />
-                    <span>"Show pass destinations"</span>
+                    <span>{text(locale, "Show pass destinations", "Passziele anzeigen")}</span>
                 </label>
 
-                <button class="generate-button" type="submit">"Save settings"</button>
+                <button class="generate-button" type="submit">{text(locale, "Save settings", "Einstellungen speichern")}</button>
                 <p class="settings-save-status" role="status" aria-live="polite">{move || save_status.get()}</p>
             </form>
         </section>
@@ -155,6 +167,10 @@ fn load_settings() -> Settings {
             settings
         })
         .unwrap_or_default()
+}
+
+pub fn current_culture() -> String {
+    load_settings().culture
 }
 
 pub fn max_throw_height() -> i32 {

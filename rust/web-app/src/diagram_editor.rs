@@ -1,3 +1,4 @@
+use crate::i18n::{text, use_locale};
 use leptos::prelude::*;
 use siteswaps_domain::{DiagramSet, DiagramThrow, Siteswap, SiteswapDiagramBuilder};
 
@@ -10,6 +11,7 @@ struct DiagramModel {
 
 #[component]
 pub fn DiagramEditorPage() -> impl IntoView {
+    let locale = use_locale();
     let (notation, set_notation) = signal("531".to_owned());
     let (edit_message, set_edit_message) = signal(String::new());
     let model = Memo::new(move |_| create_model(&notation.get()));
@@ -21,41 +23,54 @@ pub fn DiagramEditorPage() -> impl IntoView {
                 let mut heights = siteswap.items().as_slice().to_vec();
                 let next_height = heights[beat] + delta * siteswap.len() as i32;
                 if next_height < 0 {
-                    set_edit_message.set("Throw heights cannot be negative.".into());
+                    set_edit_message.set(
+                        if locale.is_german() {
+                            "Wurfhöhen dürfen nicht negativ sein."
+                        } else {
+                            "Throw heights cannot be negative."
+                        }
+                        .into(),
+                    );
                     return;
                 }
                 heights[beat] = next_height;
                 match Siteswap::try_new(heights) {
                     Ok(next) => {
                         set_notation.set(next.notation());
-                        set_edit_message.set(format!("Updated beat {}.", beat + 1));
+                        set_edit_message.set(if locale.is_german() { format!("Beat {} aktualisiert.", beat + 1) } else { format!("Updated beat {}.", beat + 1) });
                     }
-                    Err(_) => set_edit_message.set(format!(
-                        "That edit makes the pattern invalid; beat {} was left unchanged.",
-                        beat + 1
-                    )),
+                    Err(_) => set_edit_message.set(if locale.is_german() {
+                        format!("Durch diese Änderung wäre das Muster ungültig; Beat {} blieb unverändert.", beat + 1)
+                    } else {
+                        format!("That edit makes the pattern invalid; beat {} was left unchanged.", beat + 1)
+                    }),
                 }
             }
-            Err(_) => {
-                set_edit_message.set("Enter a valid siteswap before editing its throws.".into())
-            }
+            Err(_) => set_edit_message.set(
+                if locale.is_german() {
+                    "Gib einen gültigen Siteswap ein, bevor du die Würfe bearbeitest."
+                } else {
+                    "Enter a valid siteswap before editing its throws."
+                }
+                .into(),
+            ),
         }
     };
 
     view! {
         <section class="diagram-editor-page" aria-labelledby="diagram-editor-title">
-            <p class="eyebrow">"Causal diagram"</p>
-            <h1 id="diagram-editor-title">"Causal diagram editor"</h1>
-            <p class="diagram-editor-intro">"Inspect the Rust domain model’s causal throw and landing edges. Edit a valid asynchronous pattern with the controls or enter siteswap notation directly."</p>
+            <p class="eyebrow">{text(locale, "Causal diagram", "Kausaldiagramm")}</p>
+            <h1 id="diagram-editor-title">{text(locale, "Causal diagram editor", "Kausaldiagramm-Editor")}</h1>
+            <p class="diagram-editor-intro">{text(locale, "Inspect the causal throw and landing edges. Edit a valid asynchronous pattern with the controls or enter siteswap notation directly.", "Untersuche die kausalen Wurf- und Landungskanten. Bearbeite ein gültiges asynchrones Muster mit den Steuerelementen oder gib die Siteswap-Notation direkt ein.")}</p>
             <div class="diagram-editor-controls">
-                <label for="diagram-siteswap">"Siteswap pattern"</label>
-                <input id="diagram-siteswap" aria-label="Siteswap pattern" maxlength="64" value=move || notation.get() on:input=move |event| {
+                <label for="diagram-siteswap">{text(locale, "Siteswap pattern", "Siteswap-Muster")}</label>
+                <input id="diagram-siteswap" aria-label=move || if locale.is_german() { "Siteswap-Muster" } else { "Siteswap pattern" } maxlength="64" value=move || notation.get() on:input=move |event| {
                     set_notation.set(event_target_value(&event).to_ascii_lowercase());
                     set_edit_message.set(String::new());
                 } />
-                <div class="diagram-presets" role="group" aria-label="Load diagram pattern">
-                    <button type="button" on:click=move |_| { set_notation.set("531".into()); set_edit_message.set("Loaded 531.".into()); }>"Load 531"</button>
-                    <button type="button" on:click=move |_| { set_notation.set("441".into()); set_edit_message.set("Loaded 441.".into()); }>"Load 441"</button>
+                <div class="diagram-presets" role="group" aria-label=move || if locale.is_german() { "Diagrammmuster laden" } else { "Load diagram pattern" }>
+                    <button type="button" on:click=move |_| { set_notation.set("531".into()); set_edit_message.set(if locale.is_german() { "531 geladen." } else { "Loaded 531." }.into()); }>{text(locale, "Load 531", "531 laden")}</button>
+                    <button type="button" on:click=move |_| { set_notation.set("441".into()); set_edit_message.set(if locale.is_german() { "441 geladen." } else { "Loaded 441." }.into()); }>{text(locale, "Load 441", "441 laden")}</button>
                 </div>
             </div>
             {move || match model.get() {
@@ -66,11 +81,11 @@ pub fn DiagramEditorPage() -> impl IntoView {
                         let increase = move |_| change_throw(index, 1);
                         view! {
                             <li class="diagram-beat-card">
-                                <span class="diagram-beat-label">{format!("Beat {} · {} hand", index + 1, throw.hand.name)}</span>
+                                <span class="diagram-beat-label">{if locale.is_german() { format!("Beat {} · {} Hand", index + 1, throw.hand.name) } else { format!("Beat {} · {} hand", index + 1, throw.hand.name) }}</span>
                                 <strong>{format!("{}", siteswaps_domain::transform_height(height).unwrap_or('?'))}</strong>
                                 <div class="diagram-beat-actions">
-                                    <button type="button" aria-label=format!("Decrease throw at beat {}", index + 1) on:click=decrease>"−"</button>
-                                    <button type="button" aria-label=format!("Increase throw at beat {}", index + 1) on:click=increase>"+"</button>
+                                    <button type="button" aria-label=move || if locale.is_german() { format!("Wurf an Beat {} verringern", index + 1) } else { format!("Decrease throw at beat {}", index + 1) } on:click=decrease>"−"</button>
+                                    <button type="button" aria-label=move || if locale.is_german() { format!("Wurf an Beat {} erhöhen", index + 1) } else { format!("Increase throw at beat {}", index + 1) } on:click=increase>"+"</button>
                                 </div>
                             </li>
                         }
@@ -98,10 +113,10 @@ pub fn DiagramEditorPage() -> impl IntoView {
                     }).collect_view();
                     view! {
                         <div class="diagram-editor-content">
-                            <p class="diagram-validation" role="status">{format!("Valid siteswap · {} throws · {} causal connections", model.notation, model.diagram.causal_arrows.len())}</p>
-                            <p class="diagram-edit-hint">"Each height step changes a throw by one full pattern period, preserving its landing beat. Direct notation edits are validated before the diagram is updated."</p>
-                            <div class="diagram-svg-scroll" role="region" aria-label="Causal diagram, scroll horizontally to inspect all beats" tabindex="0">
-                                <svg class="causal-diagram-svg" viewBox="0 0 780 240" role="img" aria-label=format!("Causal diagram for {}", model.notation)>
+                            <p class="diagram-validation" role="status">{if locale.is_german() { format!("Gültiger Siteswap · {} Würfe · {} kausale Verbindungen", model.notation, model.diagram.causal_arrows.len()) } else { format!("Valid siteswap · {} throws · {} causal connections", model.notation, model.diagram.causal_arrows.len()) }}</p>
+                            <p class="diagram-edit-hint">{text(locale, "Each height step changes a throw by one full pattern period, preserving its landing beat. Direct notation edits are validated before the diagram is updated.", "Jeder Höhenschritt ändert einen Wurf um eine volle Musterperiode und behält so den Landungsbeat bei. Direkte Notationsänderungen werden vor der Diagrammaktualisierung geprüft.")}</p>
+                            <div class="diagram-svg-scroll" role="region" aria-label=move || if locale.is_german() { "Kausaldiagramm, horizontal scrollen, um alle Beats zu sehen" } else { "Causal diagram, scroll horizontally to inspect all beats" } tabindex="0">
+                                <svg class="causal-diagram-svg" viewBox="0 0 780 240" role="img" aria-label=move || if locale.is_german() { format!("Kausaldiagramm für {}", model.notation) } else { format!("Causal diagram for {}", model.notation) }>
                                     <defs><marker id="diagram-arrowhead" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0 L0 6 L9 3 z" /></marker></defs>
                                     <text class="diagram-lane-label" x="12" y="99">"R"</text>
                                     <text class="diagram-lane-label" x="12" y="174">"L"</text>
@@ -117,10 +132,10 @@ pub fn DiagramEditorPage() -> impl IntoView {
                     }.into_any()
                 }
                 Err(error) => view! {
-                    <p class="diagram-validation diagram-validation-error" role="status">{format!("Invalid siteswap: {error}")}</p>
+                    <p class="diagram-validation diagram-validation-error" role="status">{if locale.is_german() { format!("Ungültiger Siteswap: {error}") } else { format!("Invalid siteswap: {error}") }}</p>
                 }.into_any(),
             }}
-            <a class="primary-link" href="/">"Back to generator"</a>
+            <a class="primary-link" href="/">{text(locale, "Back to generator", "Zurück zum Generator")}</a>
         </section>
     }
 }

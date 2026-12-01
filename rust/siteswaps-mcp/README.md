@@ -10,6 +10,15 @@ cargo run --manifest-path rust/siteswaps-mcp/Cargo.toml
 
 The default bind address is `127.0.0.1:8000`. Set `SITESWAPS_MCP_BIND` to change it, for example `0.0.0.0:8000` in a container.
 
+## Container
+
+Build from the repository root and run the stateless Streamable HTTP service:
+
+```sh
+docker build -f rust/siteswaps-mcp/Dockerfile -t siteswaps-mcp:local .
+docker run --rm -p 8000:8000 siteswaps-mcp:local
+```
+
 ## Ported MCP surface
 
 - HTTP Streamable transport and initialize lifecycle.

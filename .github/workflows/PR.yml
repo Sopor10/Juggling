@@ -46,6 +46,8 @@ jobs:
           cargo test --manifest-path rust/siteswaps-filter-dsl/Cargo.toml
           cargo test --manifest-path rust/siteswaps-domain/Cargo.toml
           cargo test --manifest-path rust/siteswaps-mcp/Cargo.toml
+      - name: Build Rust MCP container
+        run: docker build -f rust/siteswaps-mcp/Dockerfile -t siteswaps-mcp:ci .
       - name: Check browser app for WebAssembly
         run: |
           cargo check --manifest-path rust/web-app/Cargo.toml --target wasm32-unknown-unknown

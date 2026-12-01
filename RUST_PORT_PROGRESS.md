@@ -34,7 +34,7 @@ C# application code.
 | MCP server and tool protocol | Partial | rmcp/Axum matches all 13 tools, 204 resources, six prompts, schemas, and stateless HTTP behavior; additive structuredContent/outputSchema and Docker deployment remain. 27 MCP tests pass. |
 | Persistence, settings, URL state, PWA | Partial | Rust Settings persists preferences under the existing `settings` localStorage key; URL compatibility, install/update, offline behavior, and parity remain. |
 | Test suite and golden-master parity | Partial | 8 C# golden-master generator cases and filter parity pass; domain/MCP/DSL have 53/27/12 Rust tests; web-app has 4 focused tests and three mobile E2E flows cover generator/filter state, Details, Settings, Lab, Feeding, diagram editing, and transition graph. Remaining workflow parity suites are needed. |
-| Build, CI, packaging, deployment | Partial | Rust CI now checks formatting/tests for generator, DSL, domain, MCP and WASM app; production Pages and preview deployment still use .NET. |
+| Build, CI, packaging, deployment | Partial | Rust CI checks formatting/tests, WASM app and now builds a pinned non-root Rust MCP container. Local container build and MCP initialize request succeed. Production Pages, preview deployment, and MCP publishing/cutover still use .NET. |
 | Performance and correctness reports | Partial | Generator benchmark report exists; broaden per subsystem and end-to-end UI. |
 
 ## Inventory details
@@ -104,3 +104,7 @@ C# application code.
   errors. Current Rust web-app tests pass 4/4 and WASM check/Trunk release build
   pass. Transition graph currently caps depth at 3 and input at 8 siteswaps
   versus C#'s depth 5 and 16 patterns. Production and MCP deployment remain .NET.
+- 2026-12-01: Added a multi-stage Rust MCP Dockerfile, non-root runtime, repository
+  build context, and container run instructions. Local Docker image build succeeds
+  and a Streamable HTTP `initialize` request succeeds against the running image.
+  PR validation now builds the MCP image as well as running Rust crate tests.

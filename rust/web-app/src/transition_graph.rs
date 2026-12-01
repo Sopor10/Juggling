@@ -1,3 +1,4 @@
+use crate::i18n::{Locale, text, use_locale};
 use leptos::prelude::*;
 use siteswaps_domain::{Siteswap, Transition, TransitionCalculator};
 
@@ -16,6 +17,7 @@ struct GeneratedGraph {
 
 #[component]
 pub fn TransitionGraphPage() -> impl IntoView {
+    let locale = use_locale();
     let (notation, set_notation) = signal("441,51,70701".to_owned());
     let (max_length, set_max_length) = signal(2_i32);
     let (graph, set_graph) = signal(None::<GeneratedGraph>);
@@ -35,26 +37,26 @@ pub fn TransitionGraphPage() -> impl IntoView {
 
     view! {
         <section class="transition-graph-page" aria-labelledby="transition-graph-title">
-            <p class="eyebrow">"Pattern tools"</p>
-            <h1 id="transition-graph-title">"Transition graph"</h1>
-            <p>"Enter up to eight siteswaps. The graph links patterns that can transition between their states."</p>
+            <p class="eyebrow">{text(locale, "Pattern tools", "Musterwerkzeuge")}</p>
+            <h1 id="transition-graph-title">{text(locale, "Transition graph", "Übergangsgraph")}</h1>
+            <p>{text(locale, "Enter up to eight siteswaps. The graph links patterns that can transition between their states.", "Gib bis zu acht Siteswaps ein. Der Graph verbindet Muster, deren Zustände ineinander übergehen können.")}</p>
             <form class="transition-graph-form" on:submit=move |event: web_sys::SubmitEvent| {
                 event.prevent_default();
                 generate(());
             }>
                 <label class="settings-control">
-                    <span>"Siteswaps (comma separated)"</span>
+                    <span>{text(locale, "Siteswaps (comma separated)", "Siteswaps (durch Komma getrennt)")}</span>
                     <input
                         type="text"
-                        aria-label="Siteswaps, comma separated"
+                        aria-label=move || if locale.is_german() { "Siteswaps, durch Komma getrennt" } else { "Siteswaps, comma separated" }
                         value=move || notation.get()
                         on:input=move |event| set_notation.set(event_target_value(&event))
                     />
                 </label>
                 <label class="settings-control">
-                    <span>"Maximum transition length"</span>
+                    <span>{text(locale, "Maximum transition length", "Maximale Übergangslänge")}</span>
                     <select
-                        aria-label="Maximum transition length"
+                        aria-label=move || if locale.is_german() { "Maximale Übergangslänge" } else { "Maximum transition length" }
                         prop:value=move || max_length.get().to_string()
                         on:change=move |event| {
                             if let Ok(value) = event_target_value(&event).parse::<i32>() {
@@ -62,15 +64,15 @@ pub fn TransitionGraphPage() -> impl IntoView {
                             }
                         }
                     >
-                        <option value="1">"1 throw"</option>
-                        <option value="2">"2 throws"</option>
-                        <option value="3">"3 throws"</option>
+                        <option value="1">{text(locale, "1 throw", "1 Wurf")}</option>
+                        <option value="2">{text(locale, "2 throws", "2 Würfe")}</option>
+                        <option value="3">{text(locale, "3 throws", "3 Würfe")}</option>
                     </select>
                 </label>
-                <button class="generate-button" type="submit">"Generate graph"</button>
+                <button class="generate-button" type="submit">{text(locale, "Generate graph", "Graph erzeugen")}</button>
             </form>
-            <p class="details-error" role="status" aria-live="polite">{move || error.get()}</p>
-            {move || graph.get().map(|value| view! { <GraphVisualization graph=value /> })}
+            <p class="details-error" role="status" aria-live="polite">{move || if locale.is_german() { translate_graph_error(&error.get()) } else { error.get() }}</p>
+            {move || graph.get().map(|value| view! { <GraphVisualization graph=value locale=locale /> })}
         </section>
     }
 }
@@ -136,8 +138,22 @@ fn transition_label(transition: &Transition) -> String {
         .collect()
 }
 
+fn translate_graph_error(message: &str) -> String {
+    match message {
+        "Enter at least one valid siteswap." => {
+            "Gib mindestens einen gültigen Siteswap ein.".into()
+        }
+        "Enter no more than eight siteswaps." => "Gib höchstens acht Siteswaps ein.".into(),
+        "Transition length must be between one and three throws." => {
+            "Die Übergangslänge muss zwischen einem und drei Würfen liegen.".into()
+        }
+        _ if message.contains("not a valid siteswap") => format!("Ungültiger Siteswap: {message}"),
+        _ => message.to_owned(),
+    }
+}
+
 #[component]
-fn GraphVisualization(graph: GeneratedGraph) -> impl IntoView {
+fn GraphVisualization(graph: GeneratedGraph, locale: Locale) -> impl IntoView {
     let count = graph.nodes.len();
     let points = graph
         .nodes
@@ -152,12 +168,12 @@ fn GraphVisualization(graph: GeneratedGraph) -> impl IntoView {
 
     view! {
         <section class="transition-graph-results" aria-labelledby="transition-results-title">
-            <h2 id="transition-results-title">"Generated graph"</h2>
-            <p role="status">{format!("{} siteswaps, {} transitions", graph.nodes.len(), graph.edges.len())}</p>
-            <div class="transition-graph-scroll" role="region" aria-label="Transition graph visualization" tabindex="0">
+            <h2 id="transition-results-title">{text(locale, "Generated graph", "Erzeugter Graph")}</h2>
+            <p role="status">{if locale.is_german() { format!("{} Siteswaps, {} Übergänge", graph.nodes.len(), graph.edges.len()) } else { format!("{} siteswaps, {} transitions", graph.nodes.len(), graph.edges.len()) }}</p>
+            <div class="transition-graph-scroll" role="region" aria-label=move || if locale.is_german() { "Übergangsgraph-Visualisierung" } else { "Transition graph visualization" } tabindex="0">
                 <svg viewBox="0 0 360 340" class="transition-graph-svg" role="img" aria-labelledby="graph-svg-title graph-svg-description" style="display:block;width:100%;min-width:360px;height:auto">
-                    <title id="graph-svg-title">"Siteswap transition graph"</title>
-                    <desc id="graph-svg-description">"Nodes are siteswaps; directed arrows are transition throws. A matching transition list follows."</desc>
+                    <title id="graph-svg-title">{text(locale, "Siteswap transition graph", "Siteswap-Übergangsgraph")}</title>
+                    <desc id="graph-svg-description">{text(locale, "Nodes are siteswaps; directed arrows are transition throws. A matching transition list follows.", "Knoten zeigen Siteswaps; gerichtete Pfeile zeigen Übergangswürfe. Darunter folgt eine passende Übergangsliste.")}</desc>
                     <defs>
                         <marker id="transition-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
                             <path d="M0,0 L8,4 L0,8 z" fill="currentColor" />
@@ -187,7 +203,7 @@ fn GraphVisualization(graph: GeneratedGraph) -> impl IntoView {
                     }).collect_view()}
                 </svg>
             </div>
-            <ol class="transition-edge-list" aria-label="Transitions">
+            <ol class="transition-edge-list" aria-label=move || if locale.is_german() { "Übergänge" } else { "Transitions" }>
                 {graph.edges.iter().map(|edge| view! {
                     <li>{format!("{} —{}→ {}", graph.nodes[edge.from], edge.label, graph.nodes[edge.to])}</li>
                 }).collect_view()}

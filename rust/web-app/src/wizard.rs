@@ -1,3 +1,4 @@
+use crate::i18n::{Locale, text, use_locale};
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use leptos_router::components::A;
@@ -27,8 +28,19 @@ struct GeneratedPattern {
     clubs: i32,
 }
 
+struct GenerationOptions {
+    period: usize,
+    jugglers: usize,
+    min_clubs: i32,
+    max_clubs: i32,
+    allowed_throws: Vec<i32>,
+    required_throw: i32,
+    required_count: usize,
+}
+
 #[component]
 pub fn WizardPage() -> impl IntoView {
+    let locale = use_locale();
     let (period, set_period) = signal(query_number("period", 5, 1, MAX_PERIOD));
     let (jugglers, set_jugglers) = signal(query_number("jugglers", 2, 2, 20));
     let (min_clubs, set_min_clubs) =
@@ -92,13 +104,15 @@ pub fn WizardPage() -> impl IntoView {
 
         spawn_local(async move {
             match generate_patterns(
-                period,
-                jugglers,
-                min_clubs,
-                max_clubs,
-                &allowed,
-                required_throw,
-                required_count,
+                GenerationOptions {
+                    period,
+                    jugglers,
+                    min_clubs,
+                    max_clubs,
+                    allowed_throws: allowed,
+                    required_throw,
+                    required_count,
+                },
                 &request_id,
             )
             .await
@@ -123,24 +137,24 @@ pub fn WizardPage() -> impl IntoView {
     view! {
         <section class="wizard-page-content" aria-labelledby="wizard-title">
             <header class="wizard-intro">
-                <p class="eyebrow">"Siteswap tools"</p>
+                <p class="eyebrow">{text(locale, "Siteswap tools", "Siteswap-Werkzeuge")}</p>
                 <div class="wizard-title-row">
-                    <h1 id="wizard-title">"Siteswap Generator"</h1>
-                    <HelpIcon id="generator-help" label="About the generator" text="Choose a period, club range, and allowed throw heights." />
+                    <h1 id="wizard-title">{text(locale, "Siteswap Generator", "Siteswap-Generator")}</h1>
+                    <HelpIcon id="generator-help" locale=locale label_en="About the generator" label_de="Hilfe zum Generator" text_en="Choose a period, club range, and allowed throw heights." text_de="Wähle die Periode, den Keulenbereich und die erlaubten Wurfhöhen." />
                 </div>
             </header>
 
             <form class="generator-form" on:submit=submit>
                 <div class="generator-fields">
                     <label class="number-field">
-                        <span>"Jugglers"</span>
+                        <span>{text(locale, "Jugglers", "Jongleure")}</span>
                         <input
                             type="number"
                             min="2"
                             max="20"
                             step="1"
                             inputmode="numeric"
-                            aria-label="Number of jugglers"
+                            aria-label=move || if locale.is_german() { "Anzahl der Jongleure" } else { "Number of jugglers" }
                             prop:value=move || jugglers.get()
                             on:change=move |event| {
                                 if let Ok(value) = event_target_value(&event).parse::<usize>() {
@@ -150,7 +164,7 @@ pub fn WizardPage() -> impl IntoView {
                         />
                     </label>
                     <label class="number-field">
-                        <span>"Period"</span>
+                        <span>{text(locale, "Period", "Periode")}</span>
                         <input
                             type="number"
                             min="1"
@@ -166,7 +180,7 @@ pub fn WizardPage() -> impl IntoView {
                         />
                     </label>
                     <label class="number-field">
-                        <span>"Minimum clubs"</span>
+                        <span>{text(locale, "Minimum clubs", "Minimale Keulenanzahl")}</span>
                         <input
                             type="number"
                             min="2"
@@ -186,7 +200,7 @@ pub fn WizardPage() -> impl IntoView {
                         />
                     </label>
                     <label class="number-field">
-                        <span>"Maximum clubs"</span>
+                        <span>{text(locale, "Maximum clubs", "Maximale Keulenanzahl")}</span>
                         <input
                             type="number"
                             min="2"
@@ -205,8 +219,8 @@ pub fn WizardPage() -> impl IntoView {
 
                 <fieldset class="throw-fieldset">
                     <legend class="throw-legend">
-                        "Allowed throw heights"
-                        <HelpIcon id="throw-help" label="Help for allowed throw heights" text="Select one or more heights from 0 to 13." />
+                        {text(locale, "Allowed throw heights", "Erlaubte Wurfhöhen")}
+                        <HelpIcon id="throw-help" locale=locale label_en="Help for allowed throw heights" label_de="Hilfe zu erlaubten Wurfhöhen" text_en="Select one or more heights from 0 to 13." text_de="Wähle eine oder mehrere Wurfhöhen von 0 bis 13." />
                     </legend>
                     <div class="throw-grid">
                         {(0..=max_throw).map(|height| {
@@ -216,7 +230,7 @@ pub fn WizardPage() -> impl IntoView {
                                     type="button"
                                     class="throw-chip"
                                     class:selected=move || allowed_throws.get().contains(&height)
-                                    aria-label=format!("Allow throw {notation}")
+                                    aria-label=move || if locale.is_german() { format!("Wurf {notation} erlauben") } else { format!("Allow throw {notation}") }
                                     aria-pressed=move || if allowed_throws.get().contains(&height) { "true" } else { "false" }
                                     on:click=move |_| {
                                         set_allowed_throws.update(|allowed| {
@@ -237,23 +251,23 @@ pub fn WizardPage() -> impl IntoView {
                 </fieldset>
 
                 <fieldset class="throw-fieldset">
-                    <legend class="throw-legend">"Throw occurrence filter"</legend>
+                    <legend class="throw-legend">{text(locale, "Throw occurrence filter", "Filter für Wurfhäufigkeit")}</legend>
                     <div class="generator-fields">
                         <label class="number-field">
-                            <span>"Throw height"</span>
-                            <select aria-label="Required throw height" prop:value=move || required_throw.get()
+                            <span>{text(locale, "Throw height", "Wurfhöhe")}</span>
+                            <select aria-label=move || if locale.is_german() { "Erforderliche Wurfhöhe" } else { "Required throw height" } prop:value=move || required_throw.get()
                                 on:change=move |event| {
                                     if let Ok(value) = event_target_value(&event).parse::<i32>() {
                                         set_required_throw.set(value);
                                     }
                                 }>
-                                <option value="0">"None"</option>
+                                <option value="0">{text(locale, "None", "Keine")}</option>
                                 {(1..=max_throw).map(|height| view! { <option value=height>{siteswap_digit(height).to_string()}</option> }).collect_view()}
                             </select>
                         </label>
                         <label class="number-field">
-                            <span>"At least this many"</span>
-                            <input type="number" min="0" max=MAX_PERIOD step="1" inputmode="numeric" aria-label="Minimum throw occurrences"
+                            <span>{text(locale, "At least this many", "Mindestens so oft")}</span>
+                            <input type="number" min="0" max=MAX_PERIOD step="1" inputmode="numeric" aria-label=move || if locale.is_german() { "Mindestanzahl der Würfe" } else { "Minimum throw occurrences" }
                                 prop:value=move || required_count.get()
                                 on:change=move |event| {
                                     if let Ok(value) = event_target_value(&event).parse::<usize>() {
@@ -262,30 +276,30 @@ pub fn WizardPage() -> impl IntoView {
                                 } />
                         </label>
                     </div>
-                    <p class="field-hint">"Patterns must also be locally valid for the selected number of jugglers."</p>
+                    <p class="field-hint">{text(locale, "Patterns must also be locally valid for the selected number of jugglers.", "Muster müssen außerdem für die gewählte Jongleurzahl lokal gültig sein.")}</p>
                 </fieldset>
 
                 <button class="generate-button" type="submit" disabled=move || generating.get()>
-                    {move || if generating.get() { "Generating…" } else { "Generate siteswaps" }}
+                    {move || if generating.get() { if locale.is_german() { "Wird berechnet…" } else { "Generating…" } } else if locale.is_german() { "Siteswaps erzeugen" } else { "Generate siteswaps" }}
                 </button>
             </form>
 
             <section class="generator-results" aria-labelledby="results-title" aria-busy=move || if generating.get() { "true" } else { "false" }>
                 <div class="results-header">
-                    <h2 id="results-title">"Results"</h2>
+                    <h2 id="results-title">{text(locale, "Results", "Ergebnisse")}</h2>
                     {move || if has_generated.get() && !generating.get() {
-                        view! { <span class="result-count">{format!("{} patterns", results.get().len())}</span> }.into_any()
+                        view! { <span class="result-count">{if locale.is_german() { format!("{} Muster", results.get().len()) } else { format!("{} patterns", results.get().len()) }}</span> }.into_any()
                     } else {
-                        view! { <span class="result-count">"Set your inputs and generate."</span> }.into_any()
+                        view! { <span class="result-count">{text(locale, "Set your inputs and generate.", "Lege die Werte fest und starte die Berechnung.")}</span> }.into_any()
                     }}
                 </div>
                 {move || if generating.get() {
                     view! {
-                        <p class="generation-status" role="status" aria-live="polite">"Generating siteswaps…"</p>
+                        <p class="generation-status" role="status" aria-live="polite">{text(locale, "Generating siteswaps…", "Siteswaps werden berechnet…")}</p>
                     }.into_any()
                 } else if has_generated.get() && results.get().is_empty() {
                     view! {
-                        <p class="empty-results" role="status">"No matching patterns. Try more throw heights or a shorter period."</p>
+                        <p class="empty-results" role="status">{text(locale, "No matching patterns. Try more throw heights or a shorter period.", "Keine passenden Muster. Probiere weitere Wurfhöhen oder eine kürzere Periode.")}</p>
                     }.into_any()
                 } else {
                     view! {
@@ -306,35 +320,45 @@ pub fn WizardPage() -> impl IntoView {
 }
 
 #[component]
-fn HelpIcon(id: &'static str, label: &'static str, text: &'static str) -> impl IntoView {
+fn HelpIcon(
+    id: &'static str,
+    locale: Locale,
+    label_en: &'static str,
+    label_de: &'static str,
+    text_en: &'static str,
+    text_de: &'static str,
+) -> impl IntoView {
     let (expanded, set_expanded) = signal(false);
     view! {
         <span class="inline-help">
             <button
                 type="button"
                 class="info-icon"
-                aria-label=label
+                aria-label=move || if locale.is_german() { label_de } else { label_en }
                 aria-controls=id
                 aria-expanded=move || if expanded.get() { "true" } else { "false" }
                 on:click=move |_| set_expanded.update(|value| *value = !*value)
             >
                 <span aria-hidden="true">"i"</span>
             </button>
-            <span id=id class="inline-help-text" hidden=move || !expanded.get()>{text}</span>
+            <span id=id class="inline-help-text" hidden=move || !expanded.get()>{text(locale, text_en, text_de)}</span>
         </span>
     }
 }
 
 async fn generate_patterns(
-    period: usize,
-    jugglers: usize,
-    min_clubs: i32,
-    max_clubs: i32,
-    allowed_throws: &[i32],
-    required_throw: i32,
-    required_count: usize,
+    options: GenerationOptions,
     request_id: &str,
 ) -> Result<Vec<GeneratedPattern>, JsValue> {
+    let GenerationOptions {
+        period,
+        jugglers,
+        min_clubs,
+        max_clubs,
+        allowed_throws,
+        required_throw,
+        required_count,
+    } = options;
     let Some(min_throw) = allowed_throws.iter().min().copied() else {
         return Ok(Vec::new());
     };

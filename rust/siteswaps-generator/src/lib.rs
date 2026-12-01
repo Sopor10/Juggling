@@ -116,6 +116,13 @@ pub struct Request {
     pub filter: Option<Filter>,
 }
 
+struct SearchState {
+    items: Vec<i32>,
+    occupied: Vec<bool>,
+    nodes: u32,
+    results: Vec<Vec<i32>>,
+}
+
 pub fn generate(config: &Config) -> Vec<Vec<i32>> {
     generate_request(&Request {
         config: config.clone(),
@@ -126,63 +133,54 @@ pub fn generate(config: &Config) -> Vec<Vec<i32>> {
 pub fn generate_request(request: &Request) -> Vec<Vec<i32>> {
     let c = &request.config;
     assert!(c.period > 0 && c.min >= 0 && c.max >= c.min);
-    let mut items = vec![-1; c.period];
-    items[0] = c.max;
-    let mut occupied = vec![false; c.period];
-    occupied[c.max as usize % c.period] = true;
-    let mut out = Vec::new();
+    let mut search = SearchState {
+        items: vec![-1; c.period],
+        occupied: vec![false; c.period],
+        nodes: 0,
+        results: Vec::new(),
+    };
+    search.items[0] = c.max;
+    search.occupied[c.max as usize % c.period] = true;
     let deadline = now_ms() + c.timeout_ms as f64;
-    let mut nodes = 0u32;
-    backtrack(
-        request,
-        &mut items,
-        &mut occupied,
-        0,
-        0,
-        deadline,
-        &mut nodes,
-        &mut out,
-    );
-    out
+    backtrack(request, &mut search, 0, 0, deadline);
+    search.results
 }
 
 fn backtrack(
     request: &Request,
-    items: &mut [i32],
-    occupied: &mut [bool],
+    search: &mut SearchState,
     idx: usize,
     unique_max_index: usize,
     deadline: f64,
-    nodes: &mut u32,
-    out: &mut Vec<Vec<i32>>,
 ) {
     let c = &request.config;
-    if out.len() >= c.limit {
+    if search.results.len() >= c.limit {
         return;
     }
     let n = c.period;
     let unique_max_index = unique_max_index % n;
-    let unique_max = if items[unique_max_index] != -1 {
-        items[unique_max_index]
+    let unique_max = if search.items[unique_max_index] != -1 {
+        search.items[unique_max_index]
     } else {
-        items[(unique_max_index + n - 1) % n]
+        search.items[(unique_max_index + n - 1) % n]
     };
     let mut min = c.min;
     let mut max = unique_max;
-    let previous_value = items[idx];
-    let partial_sum: i32 = items
+    let previous_value = search.items[idx];
+    let partial_sum: i32 = search
+        .items
         .iter()
         .enumerate()
-        .filter(|(i, &v)| *i != idx && v >= 0)
+        .filter(|(i, v)| *i != idx && **v >= 0)
         .map(|(_, v)| v)
         .sum();
     let rem = n.saturating_sub(idx + 1) as i32;
     if previous_value >= 0 {
-        occupied[(idx + previous_value as usize) % n] = false;
+        search.occupied[(idx + previous_value as usize) % n] = false;
     }
     if rem > 0 {
-        let max_rest = max_sum_to_generate(c, occupied, idx + 1);
-        let min_rest = min_sum_to_generate(c, occupied, idx + 1);
+        let max_rest = max_sum_to_generate(c, &search.occupied, idx + 1);
+        let min_rest = min_sum_to_generate(c, &search.occupied, idx + 1);
         min = min.max(c.balls * n as i32 - partial_sum - max_rest);
         if min_rest < i32::MAX {
             max = max.min(c.balls * n as i32 - partial_sum - min_rest);
@@ -190,34 +188,37 @@ fn backtrack(
     }
 
     for h in (min..=max).rev() {
-        *nodes = nodes.wrapping_add(1);
-        if *nodes & 255 == 0 && now_ms() >= deadline {
+        search.nodes = search.nodes.wrapping_add(1);
+        if search.nodes & 255 == 0 && now_ms() >= deadline {
             break;
         }
-        if out.len() >= c.limit {
+        if search.results.len() >= c.limit {
             break;
         }
         let landing = (idx + h as usize) % n;
-        if occupied[landing] {
+        if search.occupied[landing] {
             continue;
         }
-        items[idx] = h;
-        occupied[landing] = true;
+        search.items[idx] = h;
+        search.occupied[landing] = true;
         let can_still_match = request
             .filter
             .as_ref()
-            .is_none_or(|filter| can_fulfill_partial(filter, items, c));
+            .is_none_or(|filter| can_fulfill_partial(filter, &search.items, c));
         if !can_still_match {
-            occupied[landing] = false;
-            items[idx] = -1;
+            search.occupied[landing] = false;
+            search.items[idx] = -1;
             continue;
         }
         if idx + 1 == n {
-            if items.iter().sum::<i32>() == c.balls * n as i32
+            if search.items.iter().sum::<i32>() == c.balls * n as i32
                 && h != unique_max
-                && request.filter.as_ref().is_none_or(|f| accepts(f, items, c))
+                && request
+                    .filter
+                    .as_ref()
+                    .is_none_or(|f| accepts(f, &search.items, c))
             {
-                out.push(items.to_vec());
+                search.results.push(search.items.clone());
             }
         } else {
             let next_unique_index = if h == unique_max {
@@ -225,22 +226,13 @@ fn backtrack(
             } else {
                 0
             };
-            backtrack(
-                request,
-                items,
-                occupied,
-                idx + 1,
-                next_unique_index,
-                deadline,
-                nodes,
-                out,
-            );
+            backtrack(request, search, idx + 1, next_unique_index, deadline);
         }
-        occupied[landing] = false;
-        items[idx] = -1;
+        search.occupied[landing] = false;
+        search.items[idx] = -1;
     }
     if previous_value >= 0 {
-        occupied[(idx + previous_value as usize) % n] = true;
+        search.occupied[(idx + previous_value as usize) % n] = true;
     }
 }
 
@@ -332,20 +324,10 @@ fn accepts(filter: &Filter, items: &[i32], c: &Config) -> bool {
             jugglers,
             mode,
             rotation: _,
-            min_height,
-            max_height,
+            min_height: _,
+            max_height: _,
         } => {
-            let check = |offset: usize| {
-                pattern_matches(
-                    items,
-                    slots,
-                    *jugglers,
-                    *mode,
-                    offset,
-                    *min_height,
-                    *max_height,
-                )
-            };
+            let check = |offset: usize| pattern_matches(items, slots, *jugglers, *mode, offset);
             match mode {
                 PatternMode::Absolute => check(0),
                 PatternMode::Global | PatternMode::Local => (0..items.len()).any(check),
@@ -374,8 +356,6 @@ fn accepts(filter: &Filter, items: &[i32], c: &Config) -> bool {
                             .unwrap_or(&[-1]),
                         value,
                         *jugglers,
-                        c.min,
-                        c.max,
                     ) && throws.as_ref().is_none_or(|m| {
                         slot_accepts(
                             m.get((i + r) % m.len().max(1))
@@ -383,8 +363,6 @@ fn accepts(filter: &Filter, items: &[i32], c: &Config) -> bool {
                                 .unwrap_or(&[-1]),
                             value,
                             *jugglers,
-                            c.min,
-                            c.max,
                         )
                     })
                 })
@@ -457,18 +435,10 @@ fn accepts_at_rotation(filter: &Filter, items: &[i32], c: &Config, rotation: usi
             slots,
             jugglers,
             mode: PatternMode::Juggler,
-            min_height,
-            max_height,
+            min_height: _,
+            max_height: _,
             ..
-        } => pattern_matches(
-            items,
-            slots,
-            *jugglers,
-            PatternMode::Juggler,
-            rotation,
-            *min_height,
-            *max_height,
-        ),
+        } => pattern_matches(items, slots, *jugglers, PatternMode::Juggler, rotation),
         Filter::State { values, max_height } => {
             state_matches_at_rotation(items, values, *max_height, rotation)
         }
@@ -524,20 +494,10 @@ fn can_fulfill_partial(filter: &Filter, items: &[i32], c: &Config) -> bool {
             jugglers,
             mode,
             rotation,
-            min_height,
-            max_height,
+            min_height: _,
+            max_height: _,
         } => {
-            let matches = |offset| {
-                pattern_matches_partial(
-                    items,
-                    slots,
-                    *jugglers,
-                    *mode,
-                    offset,
-                    *min_height,
-                    *max_height,
-                )
-            };
+            let matches = |offset| pattern_matches_partial(items, slots, *jugglers, *mode, offset);
             if matches!(mode, PatternMode::Absolute) {
                 matches(*rotation)
             } else {
@@ -566,7 +526,7 @@ fn can_fulfill_partial(filter: &Filter, items: &[i32], c: &Config) -> bool {
                             .get((land + r) % landing.len().max(1))
                             .map(Vec::as_slice)
                             .unwrap_or(&[-1]);
-                        slot_accepts(landing_slot, height, *jugglers, c.min, c.max)
+                        slot_accepts(landing_slot, height, *jugglers)
                             && throws.as_ref().is_none_or(|m| {
                                 slot_accepts(
                                     m.get((i + r) % m.len().max(1))
@@ -574,8 +534,6 @@ fn can_fulfill_partial(filter: &Filter, items: &[i32], c: &Config) -> bool {
                                         .unwrap_or(&[-1]),
                                     height,
                                     *jugglers,
-                                    c.min,
-                                    c.max,
                                 )
                             })
                     })
@@ -610,8 +568,6 @@ fn pattern_matches(
     jugglers: usize,
     mode: PatternMode,
     offset: usize,
-    min: i32,
-    max: i32,
 ) -> bool {
     (0..items.len()).all(|i| {
         let slot_index = match mode {
@@ -621,7 +577,7 @@ fn pattern_matches(
             PatternMode::Juggler => (i + items.len() - offset % items.len()) % items.len(),
         };
         let slot = slots.get(slot_index).map(Vec::as_slice).unwrap_or(&[-1]);
-        slot_accepts(slot, items[i], jugglers, min, max)
+        slot_accepts(slot, items[i], jugglers)
     })
 }
 
@@ -631,8 +587,6 @@ fn pattern_matches_partial(
     jugglers: usize,
     mode: PatternMode,
     offset: usize,
-    min: i32,
-    max: i32,
 ) -> bool {
     items.iter().enumerate().all(|(i, &value)| {
         if value == -1 {
@@ -648,18 +602,16 @@ fn pattern_matches_partial(
             slots.get(slot_index).map(Vec::as_slice).unwrap_or(&[-1]),
             value,
             jugglers,
-            min,
-            max,
         )
     })
 }
 
-fn slot_accepts(slot: &[i32], value: i32, jugglers: usize, min: i32, max: i32) -> bool {
+fn slot_accepts(slot: &[i32], value: i32, jugglers: usize) -> bool {
     slot.iter().any(|&v| match v {
         -1 => true,
         -2 => jugglers > 0 && value % jugglers as i32 != 0,
         -3 => jugglers > 0 && value % jugglers as i32 == 0,
-        n => n == value || ((n >= 0) && (value >= min) && (value <= max) && value == n),
+        n => n == value,
     })
 }
 
