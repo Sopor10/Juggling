@@ -184,7 +184,7 @@
                     var editing = groupedThrows.Any(node => IsEditingThrow(node.Id, currentCycle));
                     @if (AllowNodeMove || AllowThrowActions)
                     {
-                        <circle class="throw-hit-target @(editing ? "editing" : "")" data-throw-id="@item.Id" data-throw-ids="@string.Join(',', groupedThrows.Select(node => node.Id))" data-multiplex-count="@groupedThrows.Length" data-juggler-id="@item.JugglerId" data-start-time="@item.StartTime.ToString(CultureInfo.InvariantCulture)" data-cycle="@currentCycle" cx="@SvgNumber(nodeX)" cy="@nodeY" r="28" tabindex="0" role="button" aria-label="@ThrowAccessibleLabel(groupedThrows, currentCycle)" aria-pressed="@Aria(groupedThrows.Any(node => node.Id == _selectedId))" @onclick="() => HandleThrowClick(item.Id, currentCycle)" @oncontextmenu="() => OpenThrowMenu(item.Id, currentCycle)" @oncontextmenu:preventDefault @onkeydown="e => HandleThrowKey(item.Id, currentCycle, e)" @onpointerdown="e => BeginThrowInteraction(item.Id, currentCycle, e)" />
+                        <circle class="throw-hit-target @(editing ? "editing" : "")" data-throw-id="@item.Id" data-throw-ids="@string.Join(',', groupedThrows.Select(node => node.Id))" data-multiplex-count="@groupedThrows.Length" data-juggler-id="@item.JugglerId" data-start-time="@item.StartTime.ToString(CultureInfo.InvariantCulture)" data-cycle="@currentCycle" cx="@SvgNumber(nodeX)" cy="@nodeY" r="28" tabindex="0" role="button" aria-label="@ThrowAccessibleLabel(groupedThrows, currentCycle)" aria-pressed="@Aria(groupedThrows.Any(node => node.Id == _selectedId))" aria-expanded="@Aria(editing)" @onclick="() => HandleThrowClick(item.Id, currentCycle)" @oncontextmenu="() => OpenThrowMenu(item.Id, currentCycle)" @oncontextmenu:preventDefault @onkeydown="e => HandleThrowKey(item.Id, currentCycle, e)" @onpointerdown="e => BeginThrowInteraction(item.Id, currentCycle, e)" />
                     }
                     <g class="throw-node-visual @(editing ? "wiggling" : "")">
                         <circle class="pd-node @(groupedThrows.All(node => node.Hand == "L") ? "left" : "right") @(groupedThrows.Any(node => node.Id == _selectedId) ? "selected" : "") @(groupedThrows.Any(node => connectionIssueIds.Contains(node.Id)) ? "connection-error" : "")" data-juggler-id="@item.JugglerId" data-throw-id="@item.Id" data-multiplex-count="@groupedThrows.Length" cx="@SvgNumber(nodeX)" cy="@nodeY" r="20" pointer-events="none" />
@@ -232,7 +232,7 @@
                     {
                         var menuX = nodeX > SvgWidth - 220 ? nodeX - 208 : nodeX + 32;
                         <foreignObject class="throw-context-menu-foreign" x="@SvgNumber(menuX)" y="@(nodeY - 36)" width="204" height="@(groupedThrows.Length > 1 ? 204 : 156)">
-                            <div xmlns="http://www.w3.org/1999/xhtml" class="throw-context-menu" role="group" aria-label="Knotenaktionen">
+                            <div xmlns="http://www.w3.org/1999/xhtml" class="throw-context-menu" role="group" aria-label="Knotenaktionen" @onkeydown="HandleThrowMenuKey">
                                 @if (groupedThrows.Length > 1)
                                 {
                                     <label class="throw-context-menu-throw-select">
@@ -832,6 +832,11 @@
         if (node is null) return;
         _selectedId = node.Id;
         _editingThrow = (node.Id, cycle);
+    }
+
+    private void HandleThrowMenuKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _editingThrow = null;
     }
 
     private async Task BeginEdgeDrag(string edgeId, int sourceCycle, PointerEventArgs e)

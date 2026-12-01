@@ -236,6 +236,14 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
 
         (await throwTargets.CountAsync()).Should().Be(originalCount);
         (await originalTarget.GetAttributeAsync("data-multiplex-count")).Should().Be("2");
+        var throwSelect = page.GetByLabel("Wurf in diesem Knoten");
+        var selectBox = await throwSelect.BoundingBoxAsync();
+        selectBox.Should().NotBeNull();
+        selectBox!.Width.Should().BeGreaterThanOrEqualTo(44);
+        selectBox.Height.Should().BeGreaterThanOrEqualTo(44);
+        ((double)selectBox.X + selectBox.Width)
+            .Should()
+            .BeLessThanOrEqualTo(await page.EvaluateAsync<double>("window.innerWidth"));
         (await page.Locator(".throw-node-visual").CountAsync()).Should().Be(originalCount);
         var animatedThrowsAfterAdd = int.Parse(
             await animationWidget.GetAttributeAsync("data-throws") ?? "0",
@@ -291,6 +299,12 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         var addedId = groupIds.Single(id => id != sourceId);
         await page.GetByLabel("Wurf in diesem Knoten").SelectOptionAsync(addedId);
         (await source.GetAttributeAsync("aria-label")).Should().Contain("L und R");
+        var deleteButton = page.Locator(".throw-context-menu button").Nth(0);
+        await deleteButton.FocusAsync();
+        await deleteButton.PressAsync("Escape");
+        (await page.Locator(".throw-context-menu").CountAsync()).Should().Be(0);
+        await source.ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
+        await Assertions.Expect(page.Locator(".throw-context-menu")).ToBeVisibleAsync();
         (await animationWidget.GetAttributeAsync("data-throws"))
             .Should()
             .NotBe(originalAnimatedThrows.ToString(CultureInfo.InvariantCulture));
