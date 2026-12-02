@@ -27,6 +27,9 @@
   <data name="Passing Zone – Siteswap Generator" xml:space="preserve">
     <value>Passing Zone – מחולל Siteswap</value>
   </data>
+  <data name="Siteswap Generator" xml:space="preserve">
+    <value>מחולל Siteswap</value>
+  </data>
   <data name="Generator" xml:space="preserve">
     <value>מחולל</value>
   </data>

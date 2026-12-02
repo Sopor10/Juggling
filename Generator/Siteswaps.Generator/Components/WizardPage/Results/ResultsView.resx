@@ -4,4 +4,16 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="{0} results" xml:space="preserve"><value>{0} results</value></data>
+  <data name="1 result" xml:space="preserve"><value>1 result</value></data>
+  <data name="Back" xml:space="preserve"><value>Back</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Dense" xml:space="preserve"><value>Dense</value></data>
+  <data name="Dense mode" xml:space="preserve"><value>Dense mode</value></data>
+  <data name="Generating results" xml:space="preserve"><value>Generating results</value></data>
+  <data name="Generating…" xml:space="preserve"><value>Generating…</value></data>
+  <data name="Load more ({0} of {1})" xml:space="preserve"><value>Load more ({0} of {1})</value></data>
+  <data name="Loading more results…" xml:space="preserve"><value>Loading more results…</value></data>
+  <data name="New search" xml:space="preserve"><value>New search</value></data>
+  <data name="No matching patterns found. Try different settings or fewer filters." xml:space="preserve"><value>No matching patterns found. Try different settings or fewer filters.</value></data>
 </root>

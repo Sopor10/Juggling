@@ -79,6 +79,7 @@ public sealed class LocalizationResourceAnalyzer : DiagnosticAnalyzer
                         continue;
                     }
                 }
+
             }
         }
     }

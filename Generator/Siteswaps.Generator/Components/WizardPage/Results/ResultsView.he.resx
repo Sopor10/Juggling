@@ -12,4 +12,16 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="{0} results" xml:space="preserve"><value>{0} תוצאות</value></data>
+  <data name="1 result" xml:space="preserve"><value>תוצאה אחת</value></data>
+  <data name="Back" xml:space="preserve"><value>חזרה</value></data>
+  <data name="Cancel" xml:space="preserve"><value>ביטול</value></data>
+  <data name="Dense" xml:space="preserve"><value>צפוף</value></data>
+  <data name="Dense mode" xml:space="preserve"><value>מצב צפוף</value></data>
+  <data name="Generating results" xml:space="preserve"><value>יוצר תוצאות</value></data>
+  <data name="Generating…" xml:space="preserve"><value>יוצר…</value></data>
+  <data name="Load more ({0} of {1})" xml:space="preserve"><value>טעינת עוד ({0} מתוך {1})</value></data>
+  <data name="Loading more results…" xml:space="preserve"><value>טוען תוצאות נוספות…</value></data>
+  <data name="New search" xml:space="preserve"><value>חיפוש חדש</value></data>
+  <data name="No matching patterns found. Try different settings or fewer filters." xml:space="preserve"><value>לא נמצאו תבניות תואמות. נסו לשנות את ההגדרות או להפחית מסננים.</value></data>
 </root>
