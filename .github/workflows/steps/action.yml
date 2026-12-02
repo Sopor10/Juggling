@@ -44,6 +44,12 @@ runs:
         cat /tmp/microsandbox-dockerd.log >&2
         exit 1
       shell: bash
+    - name: Pull Playwright test image
+      run: |
+        version=$(sed -n 's/.*PackageVersion Include="Microsoft.Playwright" Version="\([^"]*\)".*/\1/p' Directory.Packages.props)
+        test -n "$version"
+        sudo docker -H tcp://127.0.0.1:2375 pull "mcr.microsoft.com/playwright:v${version}-jammy"
+      shell: bash
     - name: Test
       run: dotnet test
       shell: bash
