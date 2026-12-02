@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using Siteswap.Details.CausalDiagram;
 using Siteswap.Details.Jif;
 
@@ -35,10 +36,31 @@ public static class CausalDiagramEditorJifAdapter
             return true;
         }
 
-        if (state.Throws.Any(node => state.CausalEdges.All(edge => edge.FromThrowId != node.Id)))
+        var throwsWithoutOutgoingEdges = state
+            .Throws.Where(node => state.CausalEdges.All(edge => edge.FromThrowId != node.Id))
+            .Select(node =>
+            {
+                var jugglerName = state
+                    .Jugglers.FirstOrDefault(juggler => juggler.Id == node.JugglerId)
+                    ?.Name
+                    ?? node.JugglerId;
+                var beat = node.StartTime.ToString("0.##", CultureInfo.InvariantCulture);
+                return $"{jugglerName} · Beat {beat} · Hand {node.Hand}";
+            })
+            .ToArray();
+        if (throwsWithoutOutgoingEdges.Length > 0)
         {
+            var affectedThrows = string.Join("; ", throwsWithoutOutgoingEdges.Take(3));
+            var additionalThrows = throwsWithoutOutgoingEdges.Length - 3;
+            if (additionalThrows > 0)
+                affectedThrows += $"; und {additionalThrows} weitere";
+
+            var prefix =
+                throwsWithoutOutgoingEdges.Length == 1
+                    ? "Kein ausgehender Kausalpfeil für"
+                    : "Ausgehende Kausalpfeile fehlen für";
             error =
-                "Jeder Wurf braucht einen kausalen Pfeil, damit seine Höhe berechnet werden kann.";
+                $"{prefix}: {affectedThrows}. Jeder Wurf braucht einen kausalen Pfeil, damit seine Höhe berechnet werden kann.";
             return false;
         }
 

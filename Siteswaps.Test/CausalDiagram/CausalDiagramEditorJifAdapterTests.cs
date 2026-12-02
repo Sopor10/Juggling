@@ -194,6 +194,18 @@ public sealed class CausalDiagramEditorJifAdapterTests
     }
 
     [Test]
+    public void MissingOutgoingCausalEdgeNamesTheAffectedThrowLocation()
+    {
+        var state = CausalDiagramEditorState.CreateFeedingPattern(2, 3, "custom");
+        var affectedThrow = state.Throws.First(node => node.JugglerId == "P1");
+        state.CausalEdges.RemoveAll(edge => edge.FromThrowId == affectedThrow.Id);
+
+        CausalDiagramEditorJifAdapter.TryMap(state, out _, out var error).Should().BeFalse();
+        error.Should().Contain("A · Beat 0 · Hand R");
+        error.Should().Contain("Jeder Wurf braucht einen kausalen Pfeil");
+    }
+
+    [Test]
     public void Siteswap3_ManualHandAssignmentIsAuthoritativeInGenericMapping()
     {
         var state = CausalDiagramEditorState.CreateSiteswapPattern("3");
