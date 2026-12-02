@@ -53,6 +53,29 @@ function releasePointer(element, pointerId) {
 export function bindTouchDragTargets(svg) {
     if (!svg || touchDragHandlers.has(svg)) return;
     const activeTouchGuards = new Map();
+    const scroller = svg.closest(".diagram-scroll");
+    const positionContextMenu = () => {
+        const menu = svg.querySelector(".throw-context-menu-foreign");
+        if (!menu || !scroller) return;
+        const menuBounds = menu.getBoundingClientRect();
+        const scrollBounds = scroller.getBoundingClientRect();
+        const inset = 4;
+        let shift = 0;
+        if (menuBounds.right > scrollBounds.right - inset)
+            shift = scrollBounds.right - inset - menuBounds.right;
+        else if (menuBounds.left < scrollBounds.left + inset)
+            shift = scrollBounds.left + inset - menuBounds.left;
+        if (shift === 0) return;
+        const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+        const currentX = Number(menu.getAttribute("x"));
+        if (Number.isFinite(currentX) && scale > 0)
+            menu.setAttribute("x", String(currentX + shift / scale));
+    };
+    const scheduleMenuPosition = () => requestAnimationFrame(positionContextMenu);
+    const menuObserver = new MutationObserver(scheduleMenuPosition);
+    menuObserver.observe(svg, { childList: true, subtree: true });
+    scroller?.addEventListener("scroll", scheduleMenuPosition, { passive: true });
+    window.addEventListener("resize", scheduleMenuPosition, { passive: true });
     const keyDown = event => {
         const control = event.target.closest?.(
             ".throw-hit-target, .arrow-target-handle, .juggler-add-target, .throw-context-menu button"
@@ -95,7 +118,7 @@ export function bindTouchDragTargets(svg) {
         activeTouchGuards.set(event.pointerId, () => cleanup(true));
     };
     svg.addEventListener("pointerdown", pointerDown, { capture: true, passive: false });
-    touchDragHandlers.set(svg, { pointerDown, keyDown, activeTouchGuards });
+    touchDragHandlers.set(svg, { pointerDown, keyDown, activeTouchGuards, menuObserver, scroller, scheduleMenuPosition });
 }
 
 export function unbindTouchDragTargets(svg) {
@@ -103,6 +126,9 @@ export function unbindTouchDragTargets(svg) {
     if (!binding) return;
     svg.removeEventListener("pointerdown", binding.pointerDown, true);
     svg.removeEventListener("keydown", binding.keyDown, true);
+    binding.menuObserver.disconnect();
+    binding.scroller?.removeEventListener("scroll", binding.scheduleMenuPosition);
+    window.removeEventListener("resize", binding.scheduleMenuPosition);
     for (const cleanup of binding.activeTouchGuards.values()) cleanup();
     touchDragHandlers.delete(svg);
 }

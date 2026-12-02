@@ -228,10 +228,13 @@
                     var item = groupedThrows.FirstOrDefault(node => node.Id == _selectedId) ?? groupedThrows[0];
                     var nodeX = X(item.StartTime + currentCycle * _state.CycleLength);
                     var nodeY = RowY(JugglerIndex(item.JugglerId));
+                    var hasOutgoingCausalEdge = _state.CausalEdges.Any(edge => edge.FromThrowId == item.Id);
+                    var contextMenuHeight = (groupedThrows.Length > 1 ? 204 : 156)
+                        + (hasOutgoingCausalEdge ? 0 : 48);
                     @if (IsEditingThrow(item.Id, currentCycle))
                     {
                         var menuX = nodeX > SvgWidth - 220 ? nodeX - 208 : nodeX + 32;
-                        <foreignObject class="throw-context-menu-foreign" x="@SvgNumber(menuX)" y="@(nodeY - 36)" width="204" height="@(groupedThrows.Length > 1 ? 204 : 156)">
+                        <foreignObject class="throw-context-menu-foreign" x="@SvgNumber(menuX)" y="@(nodeY - 36)" width="204" height="@contextMenuHeight">
                             <div xmlns="http://www.w3.org/1999/xhtml" class="throw-context-menu" role="group" aria-label="Knotenaktionen" @onkeydown="e => HandleThrowMenuKey(groupedThrows[0].Id, currentCycle, e)">
                                 @if (groupedThrows.Length > 1)
                                 {
@@ -246,9 +249,13 @@
                                         </select>
                                     </label>
                                 }
-                                <button type="button" role="menuitem" @onclick="() => DeleteThrow(_selectedId ?? item.Id)">Wurf löschen</button>
-                                <button type="button" role="menuitem" @onclick="() => ToggleThrowHand(_selectedId ?? item.Id)">Hand wechseln</button>
-                                <button type="button" role="menuitem" disabled="@(!CanAddMultiplexThrow(_selectedId ?? item.Id))" @onclick="() => AddMultiplexThrow(_selectedId ?? item.Id)">Wurf hinzufügen</button>
+                                <button type="button" @onclick="() => DeleteThrow(_selectedId ?? item.Id)">Wurf löschen</button>
+                                <button type="button" @onclick="() => ToggleThrowHand(_selectedId ?? item.Id)">Hand wechseln</button>
+                                @if (!hasOutgoingCausalEdge && _state.CausalEdges.Count < 2_000)
+                                {
+                                    <button type="button" data-testid="add-causal-edge" @onclick="() => AddCausalEdge(item.Id, currentCycle)">Pfeil ergänzen</button>
+                                }
+                                <button type="button" disabled="@(!CanAddMultiplexThrow(_selectedId ?? item.Id))" @onclick="() => AddMultiplexThrow(_selectedId ?? item.Id)">Wurf hinzufügen</button>
                             </div>
                         </foreignObject>
                     }
@@ -1076,6 +1083,18 @@
 
     private bool CanAddMultiplexThrow(string id) => _state.CausalEdges.Any(edge => edge.FromThrowId == id)
         && _state.Throws.Count < 500;
+
+    private void AddCausalEdge(string id, int cycle)
+    {
+        if (_state.CausalEdges.Count >= 2_000 || _state.CausalEdges.Any(edge => edge.FromThrowId == id))
+            return;
+
+        _state.CausalEdges.Add(new EditorCausalEdge($"e-{Guid.NewGuid():N}", id, id, -1));
+        _state.NormalizeCausalEdgeOffsets();
+        _selectedId = id;
+        _editingThrow = (id, cycle);
+        PatternChanged();
+    }
 
     private void AddJuggler()
     {
