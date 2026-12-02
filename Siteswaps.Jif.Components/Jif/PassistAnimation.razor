@@ -7,7 +7,7 @@
 @inject IJSRuntime JS
 
 <div class="passist-animation">
-    <div class="passist-animation-stage" @ref="_target" role="img" aria-label="Passist-JIF-Animation"></div>
+    <div class="passist-animation-stage" @ref="_target" role="group" aria-label="Passist-JIF-Animation"></div>
     @if (ShowLayoutEditor && _layoutNames.Length > 1 && _layoutPoses.Length == _layoutNames.Length)
     {
         <JugglerLayoutEditor JugglerNames="_layoutNames"

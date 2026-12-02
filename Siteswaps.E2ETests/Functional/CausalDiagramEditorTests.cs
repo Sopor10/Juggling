@@ -153,6 +153,9 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         await Assertions
             .Expect(stage.Locator(".test-passist-widget"))
             .ToHaveAttributeAsync("data-throws", "60");
+        await Assertions
+            .Expect(stage.Locator(".test-passist-widget"))
+            .ToHaveAttributeAsync("data-teaser", "false");
 
         await SelectPresetAsync(session.Page, "siteswap-3");
         await Assertions.Expect(stage).ToBeVisibleAsync();
@@ -651,6 +654,7 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
                             this.el.className = 'test-passist-widget';
                             this.el.dataset.throws = String(this.props.jif.throws?.length ?? 0);
                             this.el.dataset.timeScale = String(this.props.jif.timeStretchFactor ?? 0);
+                            this.el.dataset.teaser = String(this.props.teaser);
                             this.target.appendChild(this.el);
                           }
                           $set(props) { this.props = { ...this.props, ...props }; this.render(); }
