@@ -1,4 +1,4 @@
-﻿name: Reusable steps (AKA composite action)
+name: Reusable steps (AKA composite action)
 description: Demonstrate how to use reusable steps in a workflow
 runs:
   using: 'composite'
@@ -24,7 +24,7 @@ runs:
           sudo dpkg -i /tmp/packages-microsoft-prod.deb
         fi
         sudo apt-get update
-        sudo apt-get install --no-install-recommends -y powershell libatomic1 docker.io
+        sudo apt-get install --no-install-recommends -y powershell libatomic1 docker.io rsync
       shell: bash
     - name: Install Playwright browsers
       run: |
