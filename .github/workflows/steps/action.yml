@@ -33,7 +33,7 @@ runs:
       shell: bash
     - name: Start Docker for container-backed tests
       run: |
-        sudo dockerd --host=unix:///var/run/docker.sock --host=tcp://127.0.0.1:2375 >/tmp/microsandbox-dockerd.log 2>&1 &
+        sudo dockerd --storage-driver=vfs --host=unix:///var/run/docker.sock --host=tcp://127.0.0.1:2375 >/tmp/microsandbox-dockerd.log 2>&1 &
         for attempt in $(seq 1 30); do
           if sudo docker -H tcp://127.0.0.1:2375 info >/dev/null 2>&1; then
             echo "DOCKER_HOST=tcp://127.0.0.1:2375" >> "$GITHUB_ENV"
