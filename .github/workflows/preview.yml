@@ -41,7 +41,7 @@ jobs:
           -c:Release
           -o:publish
           -p:GHPages=true
-          -p:GHPagesBase=/pr-preview/${{ github.event.pull_request.head.sha }}/pr-${{ github.event.number }}/
+          -p:GHPagesBase=/pr-preview/pr-${{ github.event.number }}/
 
       # GitHub Pages serves its root 404 page for deep links, which gives a
       # PR preview the production base URL. Add an index at this route so the
@@ -75,7 +75,7 @@ jobs:
         with:
           source-dir: ./publish/wwwroot/
           preview-branch: gh-pages
-          umbrella-dir: pr-preview/${{ github.event.pull_request.head.sha }}
+          umbrella-dir: pr-preview
           pages-base-url: siteswaps.passing.zone
           action: auto
           comment: true
