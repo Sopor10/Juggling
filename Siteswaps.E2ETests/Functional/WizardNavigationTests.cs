@@ -7,6 +7,7 @@ using Program = Siteswaps.E2ETests.Server.Program;
 namespace Siteswaps.E2ETests.Functional;
 
 /// <summary>Step state preservation and reload contracts for /wizard (history/double-next live in Ux).</summary>
+[Trait("Category", "Ui")]
 public class WizardNavigationTests(SharedBlazorFixture host) : IClassFixture<SharedBlazorFixture>
 {
     /// <summary>Summary: Jugglers and period chosen on step 1 must survive forward and back navigation.</summary>

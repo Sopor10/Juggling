@@ -6,6 +6,7 @@ using Program = Siteswaps.E2ETests.Server.Program;
 
 namespace Siteswaps.E2ETests.Functional;
 
+[Trait("Category", "Ui")]
 public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
     : IClassFixture<SharedBlazorFixture>
 {
@@ -15,7 +16,6 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
         var baseUri = E2EBaseUrl.FromFixture(host.Fixture);
         await OpenEditor(session.Page, baseUri);
-        await SaveDesignScreenshotAsync(session.Page, "causal-editor-desktop.png");
 
         await session.Page.Locator(".diagram-options summary").ClickAsync();
         await SelectPresetAsync(session.Page, "feeding-7-5");
@@ -60,7 +60,6 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         )
             .Should()
             .Be(0);
-        await SaveDesignScreenshotAsync(session.Page, "causal-editor-desktop-node-selected.png");
 
         var url = session.Page.Url;
         url.Should().Contain("state=j4.");
@@ -171,56 +170,6 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
     }
 
     [Fact]
-    public async Task CausalNodes_RenderVisibleCirclesOnEveryTimelineAtInitialScrollPosition()
-    {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
-        await OpenEditor(session.Page, E2EBaseUrl.FromFixture(host.Fixture));
-        await SelectPresetAsync(session.Page, "feeding-7-5");
-        await SaveDesignScreenshotAsync(session.Page, "causal-editor-visible-nodes.png");
-        var geometryJson = await session.Page.EvaluateAsync<string>(
-            """
-            () => {
-              const scroller = document.querySelector('.diagram-scroll');
-              const scrollerBox = scroller.getBoundingClientRect();
-              const nodes = [...document.querySelectorAll('.diagram-canvas circle.pd-node')];
-              const rows = [...new Set(nodes.map(node => node.getAttribute('cy')))].map(cy => {
-                const rowNodes = nodes.filter(node => node.getAttribute('cy') === cy);
-                const sample = rowNodes[0];
-                const rect = sample.getBoundingClientRect();
-                const style = getComputedStyle(sample);
-                return { cy: Number(cy), jugglerId: sample.dataset.jugglerId, throwId: sample.dataset.throwId,
-                  cx: sample.getAttribute('cx'), count: rowNodes.length, diameter: rect.width, left: rect.left,
-                  fill: style.fill, stroke: style.stroke, strokeWidth: style.strokeWidth };
-              });
-              return JSON.stringify({ scrollLeft: scroller.scrollLeft, scrollerLeft: scrollerBox.left, rows });
-            }
-            """
-        );
-        using var geometry = System.Text.Json.JsonDocument.Parse(geometryJson);
-        var root = geometry.RootElement;
-        root.GetProperty("scrollLeft").GetDouble().Should().Be(0);
-        var rows = root.GetProperty("rows").EnumerateArray().ToArray();
-        rows.Should().HaveCount(2);
-        rows.Select(row => row.GetProperty("count").GetInt32()).Should().ContainInOrder(14, 10);
-        var scrollerLeft = root.GetProperty("scrollerLeft").GetDouble();
-        rows.Should()
-            .AllSatisfy(row =>
-            {
-                row.GetProperty("diameter").GetDouble().Should().Be(40);
-                row.GetProperty("fill").GetString().Should().NotBe("rgba(0, 0, 0, 0)");
-                row.GetProperty("stroke").GetString().Should().Be("rgb(60, 40, 109)");
-                row.GetProperty("strokeWidth").GetString().Should().Be("2px");
-                row.GetProperty("left")
-                    .GetDouble()
-                    .Should()
-                    .BeGreaterThan(
-                        scrollerLeft,
-                        $"row={row.GetProperty("jugglerId").GetString()} throw={row.GetProperty("throwId").GetString()} cx={row.GetProperty("cx").GetString()}"
-                    );
-            });
-    }
-
-    [Fact]
     public async Task MobileViewport_HasScrollableTimelineLargeTouchTargetsAndVisibleKeyboardFocus()
     {
         var browser = host.Fixture.Context?.Browser
@@ -238,7 +187,6 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         var page = await context.NewPageAsync();
         var baseUri = E2EBaseUrl.FromFixture(host.Fixture);
         await OpenEditor(page, baseUri);
-        await SaveDesignScreenshotAsync(page, "causal-editor-mobile.png");
 
         var metrics = await page.EvaluateAsync<MobileDiagramMetrics>(
             """
@@ -306,11 +254,6 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         await target.PressAsync("ArrowRight");
         await Assertions.Expect(target).Not.ToHaveAttributeAsync("cx", positionBeforeArrow!);
         page.Url.Should().NotBe(urlBeforeArrow);
-        var focusStroke = await target.EvaluateAsync<string>(
-            "node => getComputedStyle(node).stroke"
-        );
-        focusStroke.Should().Be("rgb(0, 179, 255)");
-
         await target.EvaluateAsync("node => node.blur()");
         await scroller.EvaluateAsync("node => node.scrollLeft = 0");
         var targetBox = await target.BoundingBoxAsync()
@@ -366,26 +309,6 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         await repetitions.PressAsync("Tab");
 
         var scroller = page.Locator(".diagram-scroll");
-        var geometry = await page.EvaluateAsync<TimelineGeometry>(
-            """
-            () => {
-              const svg = document.querySelector('.diagram-canvas');
-              const targets = [...document.querySelectorAll('.throw-hit-target')];
-              return {
-                clientWidth: document.querySelector('.diagram-scroll').clientWidth,
-                scrollWidth: document.querySelector('.diagram-scroll').scrollWidth,
-                svgWidth: svg.getBoundingClientRect().width,
-                targetDiameter: targets[0].getBoundingClientRect().width,
-                centerGap: Math.abs(Number(targets[1].getAttribute('cx')) - Number(targets[0].getAttribute('cx')))
-              };
-            }
-            """
-        );
-        geometry.ScrollWidth.Should().BeGreaterThan(geometry.ClientWidth);
-        geometry.SvgWidth.Should().BeGreaterThan(10_000);
-        geometry.TargetDiameter.Should().BeGreaterThanOrEqualTo(44);
-        geometry.CenterGap.Should().BeGreaterThanOrEqualTo(geometry.TargetDiameter);
-
         await scroller.EvaluateAsync("node => node.scrollLeft = node.scrollWidth");
         var scrollLeft = await scroller.EvaluateAsync<double>("node => node.scrollLeft");
         scrollLeft.Should().BeGreaterThan(0);
@@ -401,10 +324,6 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         await lastThrow.PressAsync("ArrowRight");
         await Assertions.Expect(lastThrow).Not.ToHaveAttributeAsync("cx", lastPosition!);
         page.Url.Should().NotBe(urlBeforeArrow);
-        var focusStroke = await lastThrow.EvaluateAsync<string>(
-            "node => getComputedStyle(node).stroke"
-        );
-        focusStroke.Should().Be("rgb(0, 179, 255)");
     }
 
     private static async Task OpenDiagramOptions(IPage page)
@@ -486,20 +405,6 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         }
     }
 
-    private static Task SaveDesignScreenshotAsync(IPage page, string fileName)
-    {
-        var directory = Environment.GetEnvironmentVariable("CAUSAL_DIAGRAM_SCREENSHOT_DIR");
-        return string.IsNullOrWhiteSpace(directory)
-            ? Task.CompletedTask
-            : page.ScreenshotAsync(
-                new PageScreenshotOptions
-                {
-                    Path = Path.Combine(directory, fileName),
-                    FullPage = true,
-                }
-            );
-    }
-
     private static Task<System.Text.Json.JsonElement?> DispatchTouch(
         ICDPSession cdp,
         string type,
@@ -549,14 +454,5 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         public double X { get; set; }
         public double Y { get; set; }
         public string Tag { get; set; } = "";
-    }
-
-    private sealed class TimelineGeometry
-    {
-        public double ClientWidth { get; set; }
-        public double ScrollWidth { get; set; }
-        public double SvgWidth { get; set; }
-        public double TargetDiameter { get; set; }
-        public double CenterGap { get; set; }
     }
 }

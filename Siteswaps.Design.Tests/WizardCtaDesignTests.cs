@@ -1,25 +1,29 @@
 using FluentAssertions;
 using Microsoft.Playwright;
+using NUnit.Framework;
 using PlaywrightTesting.Infrastructure;
-using Xunit;
-using Program = Siteswaps.E2ETests.Server.Program;
+using Siteswaps.Design.Tests.Infrastructure;
 
-namespace Siteswaps.E2ETests.Design;
+namespace Siteswaps.Design.Tests;
 
 /// <summary>Asserts Passing Zone CTA orange and cyan focus language on /wizard (mockup pz-btn-primary = orange).</summary>
-public class WizardCtaFocusTests(SharedBlazorFixture host) : IClassFixture<SharedBlazorFixture>
+[TestFixture]
+[Category("Ui")]
+public sealed class WizardCtaFocusTests
 {
     /// <summary>Summary: Forward CTA (Weiter) must use brand orange #f9a500 with dark purple text, not purple fill or Bootstrap primary.</summary>
-    [Fact]
+    [Test]
     public async Task Wizard_ForwardCta_UsesBrandOrangeNotPurpleFill()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(
+            SharedE2EHostFixture.Host.Fixture
+        );
         var button = design.PrimaryForwardButton;
         await Assertions.Expect(button).ToBeVisibleAsync();
 
-        var backgroundImage = await design.StyleAsync(button, "background-image");
-        var backgroundColor = await design.StyleAsync(button, "background-color");
-        var color = await design.StyleAsync(button, "color");
+        var backgroundImage = await WizardDesignPage.StyleAsync(button, "background-image");
+        var backgroundColor = await WizardDesignPage.StyleAsync(button, "background-color");
+        var color = await WizardDesignPage.StyleAsync(button, "color");
         var combinedBg = $"{backgroundImage} {backgroundColor}";
 
         (
@@ -47,17 +51,25 @@ public class WizardCtaFocusTests(SharedBlazorFixture host) : IClassFixture<Share
     }
 
     /// <summary>Summary: Generate CTA must use orange gradient #f9a500 with purple-950 text for contrast.</summary>
-    [Fact]
+    [Test]
     public async Task Wizard_GenerateCta_UsesOrangeGradientWithDarkPurpleText()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(
+            SharedE2EHostFixture.Host.Fixture
+        );
         await design.Wizard.ClickNextAsync();
         await design.Wizard.ClickNextAsync();
         await Assertions.Expect(design.GenerateButton).ToBeVisibleAsync();
 
-        var backgroundImage = await design.StyleAsync(design.GenerateButton, "background-image");
-        var backgroundColor = await design.StyleAsync(design.GenerateButton, "background-color");
-        var color = await design.StyleAsync(design.GenerateButton, "color");
+        var backgroundImage = await WizardDesignPage.StyleAsync(
+            design.GenerateButton,
+            "background-image"
+        );
+        var backgroundColor = await WizardDesignPage.StyleAsync(
+            design.GenerateButton,
+            "background-color"
+        );
+        var color = await WizardDesignPage.StyleAsync(design.GenerateButton, "color");
         var combinedBg = $"{backgroundImage} {backgroundColor}";
 
         DesignColor
@@ -76,16 +88,20 @@ public class WizardCtaFocusTests(SharedBlazorFixture host) : IClassFixture<Share
     }
 
     /// <summary>Summary: Keyboard focus ring on wizard controls must be cyan #00b3ff, not browser default or Material blue.</summary>
-    [Fact]
+    [Test]
     public async Task Wizard_FocusVisible_UsesBrandCyanOutline()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(
+            SharedE2EHostFixture.Host.Fixture
+        );
         var button = design.PrimaryForwardButton;
-        await design.FocusVisibleAsync(button);
+        await WizardDesignPage.FocusVisibleAsync(button);
 
-        var outlineColor = await design.StyleAsync(button, "outline-color");
-        var outlineStyle = await design.StyleAsync(button, "outline-style");
-        var outlineWidth = DesignColor.ParseCssPx(await design.StyleAsync(button, "outline-width"));
+        var outlineColor = await WizardDesignPage.StyleAsync(button, "outline-color");
+        var outlineStyle = await WizardDesignPage.StyleAsync(button, "outline-style");
+        var outlineWidth = DesignColor.ParseCssPx(
+            await WizardDesignPage.StyleAsync(button, "outline-width")
+        );
 
         outlineStyle.Should().NotBe("none");
         outlineWidth.Should().BeGreaterThanOrEqualTo(2);
@@ -96,15 +112,20 @@ public class WizardCtaFocusTests(SharedBlazorFixture host) : IClassFixture<Share
     }
 
     /// <summary>Summary: Ghost Back control stays soft lavender purple-100, not gray Bootstrap secondary.</summary>
-    [Fact]
+    [Test]
     public async Task Wizard_GhostBack_UsesLavenderPurpleNotGray()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(
+            SharedE2EHostFixture.Host.Fixture
+        );
         await design.Wizard.ClickNextAsync();
         await Assertions.Expect(design.GhostBackButton).ToBeVisibleAsync();
 
-        var background = await design.StyleAsync(design.GhostBackButton, "background-color");
-        var color = await design.StyleAsync(design.GhostBackButton, "color");
+        var background = await WizardDesignPage.StyleAsync(
+            design.GhostBackButton,
+            "background-color"
+        );
+        var color = await WizardDesignPage.StyleAsync(design.GhostBackButton, "color");
 
         DesignColor
             .EqualsHex(background, DesignColor.BrandPurple100)

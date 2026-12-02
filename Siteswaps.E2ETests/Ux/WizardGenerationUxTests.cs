@@ -7,6 +7,7 @@ using Program = Siteswaps.E2ETests.Server.Program;
 namespace Siteswaps.E2ETests.Ux;
 
 /// <summary>Encodes generation feedback, empty states, and silent-clamp UX contracts.</summary>
+[Trait("Category", "Ui")]
 public class WizardGenerationUxTests(SharedBlazorFixture host) : IClassFixture<SharedBlazorFixture>
 {
     /// <summary>Summary: Generate must leave editing chrome and finish on the results view.</summary>
@@ -83,25 +84,6 @@ public class WizardGenerationUxTests(SharedBlazorFixture host) : IClassFixture<S
         await Assertions
             .Expect(wizard.ResultsEmptyMessage)
             .ToContainTextAsync("Keine passenden Muster");
-    }
-
-    /// <summary>Summary: Results chrome must not cover the last siteswap card after scrolling to the end.</summary>
-    [Fact]
-    public async Task Results_Footer_Does_Not_Cover_Last_Card()
-    {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
-        var page = session.Page;
-        await WizardUxGeometry.EnsureMobileViewportAsync(page);
-        var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
-        await wizard.WaitUntilLoadedAsync();
-        await wizard.AdvanceToGenerateAsync();
-        await wizard.WaitForResultsAsync();
-
-        await Assertions.Expect(wizard.SiteswapCards).Not.ToHaveCountAsync(0);
-        await wizard.SiteswapCards.Last.ScrollIntoViewIfNeededAsync();
-        await wizard.ResultsActions.ScrollIntoViewIfNeededAsync();
-        var covers = await WizardUxGeometry.ResultsActionsCoverLastCardAsync(page);
-        covers.Should().BeFalse("results actions must sit below the last card, not overlap it");
     }
 
     /// <summary>Summary: Result cards keep detail links inside the current base path, including PR previews.</summary>

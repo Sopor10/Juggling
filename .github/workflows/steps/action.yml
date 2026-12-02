@@ -1,10 +1,5 @@
 ﻿name: Reusable steps (AKA composite action)
 description: Demonstrate how to use reusable steps in a workflow
-inputs:
-  include-ui-tests:
-    description: Run Playwright end-to-end and design screenshot tests
-    required: false
-    default: 'false'
 runs:
   using: 'composite'
   steps:
@@ -22,22 +17,21 @@ runs:
       run: dotnet workload install wasm-tools
       shell: bash
     - name: Install Playwright browsers
-      if: inputs.include-ui-tests == 'true'
+      if: github.ref == 'refs/heads/main'
       run: |
-        dotnet build Siteswaps.E2ETests/Siteswaps.E2ETests.csproj
+        dotnet build
         pwsh Siteswaps.E2ETests/bin/Debug/net11.0/playwright.ps1 install --with-deps chromium
       shell: bash
     - name: Test
       run: |
-        dotnet test Generator/Siteswaps.Generator.Test/Siteswaps.Generator.Test.csproj
-        dotnet test Siteswaps.Test/Siteswaps.Test.csproj
-        if [[ "${{ inputs.include-ui-tests }}" == "true" ]]; then
-          dotnet test Siteswaps.E2ETests/Siteswaps.E2ETests.csproj
-          dotnet test Siteswaps.Design.Tests/Siteswaps.Design.Tests.csproj
+        if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+          dotnet test --filter "Category!=Ui"
+        else
+          dotnet test
         fi
       shell: bash
     - name: Upload design screenshot diffs
-      if: inputs.include-ui-tests == 'true' && failure()
+      if: github.ref == 'refs/heads/main' && failure()
       uses: actions/upload-artifact@v7
       with:
         name: design-screenshot-diffs

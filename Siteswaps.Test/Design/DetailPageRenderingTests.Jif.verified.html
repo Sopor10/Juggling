@@ -1,0 +1,42 @@
+﻿<div class="sd-page"><header class="sd-header"><div class="sd-header-notation" role="group" aria-label="Siteswap rotation"><button type="button" class="sd-rotate" aria-label="Rotate siteswap left">
+                    ◄
+                </button>
+                <span class="sd-header-notation-value">531</span>
+                <button type="button" class="sd-rotate" aria-label="Rotate siteswap right">
+                    ►
+                </button></div>
+            <div class="sd-header-meta" role="group" aria-label="Jugglers and clubs"><div class="sd-juggler-stepper" role="group" aria-label="Number of jugglers"><button type="button" class="sd-rotate sd-juggler-step" aria-label="Fewer jugglers">
+                        ◄
+                    </button>
+                    <span class="sd-header-meta-value">2 jugglers</span>
+                    <button type="button" class="sd-rotate sd-juggler-step" aria-label="More jugglers">
+                        ►
+                    </button></div>
+                <span class="sd-header-meta-clubs">3 clubs</span></div></header>
+
+    <div class="sd-sheet"><div class="sd-orbit-toggle-row"><div class="sd-orbit-toggle" role="radiogroup" aria-label="Wurffarben"><button type="button" role="radio" class="active" aria-checked>Orbits</button>
+                    <button type="button" role="radio">Pass / Self</button></div></div>
+            <div class="sd-tabs" role="tablist" aria-label="Detail variants"><button type="button" role="tab" class="sd-tab ">Overview</button><button type="button" role="tab" class="sd-tab ">Analysis</button><button type="button" role="tab" class="sd-tab ">Transitions</button><button type="button" role="tab" class="sd-tab ">Diagrams</button><button type="button" role="tab" class="sd-tab active" aria-selected>JIF · Passist</button></div><div class="sd-variant" role="tabpanel"><section class="sdv-jif"><div class="passist-animation"><div class="passist-animation-stage" role="img" aria-label="Passist-JIF-Animation"></div><section class="juggler-layout-editor" aria-labelledby="juggler-layout-title"><div class="juggler-layout-heading"><h2 id="juggler-layout-title">Animation layout</h2>
+            <button type="button" class="juggler-layout-help-toggle" aria-label="Show help" aria-controls="juggler-layout-hint"><span aria-hidden="true">ⓘ</span></button></div><div class="juggler-layout-controls"><div class="juggler-layout-presets" role="group" aria-label="Layout presets"><button type="button" class="juggler-layout-preset "><span>Circle</span></button>
+                <button type="button" class="juggler-layout-preset active" aria-pressed><span>W/V</span>
+                    <span class="juggler-layout-state">Current</span></button></div>
+            <button type="button" class="juggler-layout-customize">Customize positions</button></div>
+
+        <dialog class="juggler-layout-dialog" aria-labelledby="juggler-layout-dialog-title"><div class="juggler-layout-dialog-header"><h2 id="juggler-layout-dialog-title">Customize positions</h2>
+                <button type="button" class="juggler-layout-dialog-close" aria-label="Close">×</button></div>
+            <div class="juggler-layout-canvas-wrap"><svg class="juggler-layout-canvas" viewBox="0 0 360 240" role="group" aria-label="Top-down juggler layout"><rect class="juggler-layout-board" x="10" y="10" width="340" height="220" rx="18"></rect>
+                    <line class="juggler-layout-axis" x1="180" y1="20" x2="180" y2="220"></line>
+                    <line class="juggler-layout-axis" x1="20" y1="120" x2="340" y2="120"></line><g class="juggler-layout-person-group" tabindex="0" role="button" aria-label="Move or rotate A" transform="translate(231.556 120)"><title>Move or rotate A</title>
+                            <circle class="juggler-layout-person" r="18"></circle>
+                            <g class="juggler-layout-facing" transform="rotate(270)" pointer-events="none"><path d="M0 9 L0 -14 M-5 -8 L0 -14 L5 -8"></path></g>
+                            <circle class="juggler-layout-rotation-handle" cx="0" cy="-27" r="7" role="button" aria-label="Rotate A"></circle>
+                            <text class="juggler-layout-person-label" text-anchor="middle" y="5" pointer-events="none">A</text></g><g class="juggler-layout-person-group" tabindex="0" role="button" aria-label="Move or rotate B" transform="translate(128.444 120)"><title>Move or rotate B</title>
+                            <circle class="juggler-layout-person" r="18"></circle>
+                            <g class="juggler-layout-facing" transform="rotate(90)" pointer-events="none"><path d="M0 9 L0 -14 M-5 -8 L0 -14 L5 -8"></path></g>
+                            <circle class="juggler-layout-rotation-handle" cx="0" cy="-27" r="7" role="button" aria-label="Rotate B"></circle>
+                            <text class="juggler-layout-person-label" text-anchor="middle" y="5" pointer-events="none">B</text></g></svg></div></dialog></section><label class="passist-animation-speed"><input type="range" aria-label="Animationsgeschwindigkeit" min="0.5" max="4" step="0.1" value="0.8" />
+        <output>0.8×</output></label></div>
+        <p class="sdv-jif-attribution">
+            Animation mit <a href="https://passist.org" target="_blank" rel="noopener">Passist</a> · Danke an Passist
+        </p><div class="jif-copy-control"><button type="button" class="jif-copy-button" @onclick="CopyJif">Copy JIF</button>
+    <span class="jif-copy-status" role="status" aria-live="polite"></span></div></section></div></div></div>

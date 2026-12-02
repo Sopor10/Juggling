@@ -7,6 +7,7 @@ using Program = Siteswaps.E2ETests.Server.Program;
 namespace Siteswaps.E2ETests.Ux;
 
 /// <summary>Encodes filter bottom-sheet focus, dismiss, and contrast UX contracts.</summary>
+[Trait("Category", "Ui")]
 public class WizardFilterSheetUxTests(SharedBlazorFixture host) : IClassFixture<SharedBlazorFixture>
 {
     /// <summary>Summary: Filter sheet must trap Tab focus inside the dialog while open.</summary>

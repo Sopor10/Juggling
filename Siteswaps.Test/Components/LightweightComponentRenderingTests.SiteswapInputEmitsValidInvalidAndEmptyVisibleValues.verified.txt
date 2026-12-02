@@ -1,0 +1,1 @@
+﻿<input value="  " blazor:oninput="1" />

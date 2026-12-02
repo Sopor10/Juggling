@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Siteswaps.E2ETests.Design;
+namespace Siteswaps.Design.Tests.Infrastructure;
 
 /// <summary>Helpers for comparing CSS colors from Playwright computed styles against Passing Zone brand hexes.</summary>
 public static partial class DesignColor

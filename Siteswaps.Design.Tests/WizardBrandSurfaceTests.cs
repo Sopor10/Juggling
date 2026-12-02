@@ -1,19 +1,23 @@
 using FluentAssertions;
 using Microsoft.Playwright;
+using NUnit.Framework;
 using PlaywrightTesting.Infrastructure;
-using Xunit;
-using Program = Siteswaps.E2ETests.Server.Program;
+using Siteswaps.Design.Tests.Infrastructure;
 
-namespace Siteswaps.E2ETests.Design;
+namespace Siteswaps.Design.Tests;
 
 /// <summary>Asserts Passing Zone brand surfaces on /wizard: purple tokens, lavender wash, Baloo/Nunito, purple header — not Material #8E44AD.</summary>
-public class WizardBrandSurfaceTests(SharedBlazorFixture host) : IClassFixture<SharedBlazorFixture>
+[TestFixture]
+[Category("Ui")]
+public sealed class WizardBrandSurfaceTests
 {
     /// <summary>Summary: Wizard CSS vars must be brand purple/orange/lavender, never legacy Material #8E44AD.</summary>
-    [Fact]
+    [Test]
     public async Task Wizard_CssTokens_MatchPassingZoneBrand()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(
+            SharedE2EHostFixture.Host.Fixture
+        );
 
         DesignColor
             .NormalizeHex(await design.CssVarAsync("--decision-color-text-secondary"))
@@ -38,11 +42,13 @@ public class WizardBrandSurfaceTests(SharedBlazorFixture host) : IClassFixture<S
     }
 
     /// <summary>Summary: Page wash must be lavender #f5f3fb, not flat gray Bootstrap base.</summary>
-    [Fact]
+    [Test]
     public async Task Wizard_PageBackground_IsLavenderBrandWash()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
-        var background = await design.StyleAsync(design.Wizard.Root, "background-color");
+        await using var design = await WizardDesignPage.OpenAsync(
+            SharedE2EHostFixture.Host.Fixture
+        );
+        var background = await WizardDesignPage.StyleAsync(design.Wizard.Root, "background-color");
         DesignColor
             .EqualsHex(background, DesignColor.BrandLavenderBg)
             .Should()
@@ -50,12 +56,14 @@ public class WizardBrandSurfaceTests(SharedBlazorFixture host) : IClassFixture<S
     }
 
     /// <summary>Summary: Header must be deep brand-purple radial, not Material purple or flat gray.</summary>
-    [Fact]
+    [Test]
     public async Task Wizard_Header_UsesBrandPurpleGradient()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
-        var backgroundImage = await design.StyleAsync(design.Header, "background-image");
-        var backgroundColor = await design.StyleAsync(design.Header, "background-color");
+        await using var design = await WizardDesignPage.OpenAsync(
+            SharedE2EHostFixture.Host.Fixture
+        );
+        var backgroundImage = await WizardDesignPage.StyleAsync(design.Header, "background-image");
+        var backgroundColor = await WizardDesignPage.StyleAsync(design.Header, "background-color");
         var combined = $"{backgroundImage} {backgroundColor}";
 
         DesignColor
@@ -73,15 +81,17 @@ public class WizardBrandSurfaceTests(SharedBlazorFixture host) : IClassFixture<S
     }
 
     /// <summary>Summary: Display titles use Baloo 2; PZ brand mark is present; wizard body uses Nunito.</summary>
-    [Fact]
+    [Test]
     public async Task Wizard_Fonts_UseBalooDisplayAndNunitoBody()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(
+            SharedE2EHostFixture.Host.Fixture
+        );
 
-        var pageFont = await design.StyleAsync(design.Wizard.Root, "font-family");
+        var pageFont = await WizardDesignPage.StyleAsync(design.Wizard.Root, "font-family");
         pageFont.Should().ContainEquivalentOf("Nunito");
 
-        var titleFont = await design.StyleAsync(design.DisplaySample, "font-family");
+        var titleFont = await WizardDesignPage.StyleAsync(design.DisplaySample, "font-family");
         titleFont.Should().ContainEquivalentOf("Baloo");
 
         await Assertions.Expect(design.Logo).ToBeVisibleAsync();

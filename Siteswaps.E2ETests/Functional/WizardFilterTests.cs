@@ -7,6 +7,7 @@ using Program = Siteswaps.E2ETests.Server.Program;
 namespace Siteswaps.E2ETests.Functional;
 
 /// <summary>Filter sheet and list contracts for wizard step 3 (clamp feedback lives in Ux).</summary>
+[Trait("Category", "Ui")]
 public class WizardFilterTests(SharedBlazorFixture host) : IClassFixture<SharedBlazorFixture>
 {
     /// <summary>Summary: Saving a number filter must show it in the list and removing it must clear the list.</summary>

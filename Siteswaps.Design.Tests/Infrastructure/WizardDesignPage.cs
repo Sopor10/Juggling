@@ -1,8 +1,9 @@
 using Microsoft.Playwright;
 using PlaywrightTesting.Infrastructure;
+using Siteswaps.E2ETests;
 using Program = Siteswaps.E2ETests.Server.Program;
 
-namespace Siteswaps.E2ETests.Design;
+namespace Siteswaps.Design.Tests.Infrastructure;
 
 /// <summary>Design-focused locators and computed-style reads for the /wizard Passing Zone UI.</summary>
 public sealed class WizardDesignPage : IAsyncDisposable
@@ -62,13 +63,13 @@ public sealed class WizardDesignPage : IAsyncDisposable
                 name
             );
 
-    public async Task<string> StyleAsync(ILocator locator, string property) =>
+    public static async Task<string> StyleAsync(ILocator locator, string property) =>
         await locator.EvaluateAsync<string>(
             "(el, prop) => getComputedStyle(el).getPropertyValue(prop).trim()",
             property
         );
 
-    public async Task FocusVisibleAsync(ILocator locator)
+    public static async Task FocusVisibleAsync(ILocator locator)
     {
         await locator.EvaluateAsync("el => el.focus({ focusVisible: true })");
     }

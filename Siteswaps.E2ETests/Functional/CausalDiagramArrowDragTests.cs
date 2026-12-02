@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Siteswaps.E2ETests.Functional;
 
+[Trait("Category", "Ui")]
 public sealed class CausalDiagramArrowDragTests(SharedBlazorFixture host)
     : IClassFixture<SharedBlazorFixture>
 {

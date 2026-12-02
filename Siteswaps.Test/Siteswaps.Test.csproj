@@ -9,6 +9,7 @@
     <PackageReference Include="NUnit" />
     <PackageReference Include="NUnit3TestAdapter" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="Verify" />
     <PackageReference Include="Verify.ImageMagick" />
     <PackageReference Include="Magick.NET-Q16-AnyCPU" NoWarn="NU1902" />
@@ -18,5 +19,6 @@
     <ProjectReference Include="..\Siteswap.Details\Siteswap.Details.csproj" />
     <ProjectReference Include="..\Siteswaps.Components\Siteswaps.Components.csproj" />
     <ProjectReference Include="..\Siteswaps.Design.Fixtures\Siteswaps.Design.Fixtures.csproj" />
+    <ProjectReference Include="..\Siteswaps.Analyzers\Siteswaps.Analyzers.csproj" />
   </ItemGroup>
 </Project>

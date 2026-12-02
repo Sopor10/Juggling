@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using Blazored.LocalStorage;
 using Bunit;
@@ -9,14 +10,32 @@ namespace Siteswaps.Test.Design;
 internal static class DesignFixtureTestSupport
 {
     private static readonly Regex GeneratedId = new(
-        @"(?:(?:stepper|wizard-select)-[0-9a-f]{32}|dualrange-[0-9]+)",
+        @"(?:(?:stepper|wizard-select|pd-arrow)-[0-9a-f]{32}|dualrange-[0-9]+)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant
     );
 
     private static readonly Regex BlazorHandler = new(
-        @"\s+blazor:[^\s=>]+(?:=""[^""]*"")?",
+        @"\s+(?:blazor:[^\s=>]+(?:=""[^""]*"")?|b-[a-z0-9]+(?=[\s>]))",
         RegexOptions.Compiled | RegexOptions.CultureInvariant
     );
+
+    private static readonly Action<StringBuilder> HtmlScrubber = builder =>
+    {
+        var ids = new Dictionary<string, string>(StringComparer.Ordinal);
+        var nextId = 0;
+        var stableMarkup = GeneratedId.Replace(builder.ToString(), match =>
+        {
+            if (!ids.TryGetValue(match.Value, out var replacement))
+            {
+                replacement = $"generated-id-{++nextId}";
+                ids.Add(match.Value, replacement);
+            }
+
+            return replacement;
+        });
+
+        builder.Clear().Append(BlazorHandler.Replace(stableMarkup, string.Empty));
+    };
 
     public static BunitContext CreateContext()
     {
@@ -30,24 +49,14 @@ internal static class DesignFixtureTestSupport
     public static Task VerifyHtmlAsync<TComponent>(IRenderedComponent<TComponent> cut)
         where TComponent : IComponent => VerifyHtmlAsync(cut.Markup);
 
-    public static Task VerifyHtmlAsync(string markup)
+    public static Task VerifyHtmlAsync(string markup, string? methodName = null)
     {
-        var ids = new Dictionary<string, string>(StringComparer.Ordinal);
-        var nextId = 0;
-        var stableMarkup = GeneratedId.Replace(markup, match =>
-        {
-            if (!ids.TryGetValue(match.Value, out var replacement))
-            {
-                replacement = $"generated-id-{++nextId}";
-                ids.Add(match.Value, replacement);
-            }
-
-            return replacement;
-        });
-        stableMarkup = BlazorHandler.Replace(stableMarkup, string.Empty);
-
         var settings = new VerifySettings();
-        settings.AutoVerify();
-        return Verify(new Target("html", stableMarkup), settings);
+        settings.AddScrubber(HtmlScrubber);
+        if (methodName is not null)
+        {
+            settings.UseMethodName(methodName);
+        }
+        return Verify(new Target("html", markup), settings);
     }
 }

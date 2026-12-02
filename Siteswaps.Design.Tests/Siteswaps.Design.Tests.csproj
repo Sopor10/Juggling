@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="FluentAssertions" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Microsoft.Playwright" />
@@ -14,5 +15,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Siteswaps.Design.TestHost\Siteswaps.Design.TestHost.csproj" />
     <ProjectReference Include="..\Siteswaps.Design.Fixtures\Siteswaps.Design.Fixtures.csproj" />
+    <ProjectReference Include="..\Siteswaps.E2ETests\Siteswaps.E2ETests.csproj" />
   </ItemGroup>
 </Project>

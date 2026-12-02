@@ -8,6 +8,7 @@ using Program = Siteswaps.E2ETests.Server.Program;
 namespace Siteswaps.E2ETests.Ux;
 
 /// <summary>Encodes navigation, history, and step-clarity UX contracts for the wizard at /.</summary>
+[Trait("Category", "Ui")]
 public class WizardNavigationUxTests(SharedBlazorFixture host) : IClassFixture<SharedBlazorFixture>
 {
     private static readonly Regex WizardRootPath = new(

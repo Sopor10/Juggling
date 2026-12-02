@@ -7,6 +7,7 @@ using Program = Siteswaps.E2ETests.Server.Program;
 namespace Siteswaps.E2ETests.Functional;
 
 /// <summary>Generation contracts for the wizard flow with stock and constrained inputs.</summary>
+[Trait("Category", "Ui")]
 public class WizardGenerationTests(SharedBlazorFixture host) : IClassFixture<SharedBlazorFixture>
 {
     /// <summary>Summary: Stock jugglers/period/clubs/throws must produce at least one siteswap.</summary>

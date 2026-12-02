@@ -1,24 +1,28 @@
 using FluentAssertions;
 using Microsoft.Playwright;
+using NUnit.Framework;
 using PlaywrightTesting.Infrastructure;
-using Xunit;
-using Program = Siteswaps.E2ETests.Server.Program;
+using Siteswaps.Design.Tests.Infrastructure;
 
-namespace Siteswaps.E2ETests.Design;
+namespace Siteswaps.Design.Tests;
 
 /// <summary>Asserts Passing Zone chrome: sheet radii, pill/chip language, orange progress, and primary CTA size (chip/stepper touch targets live in Ux).</summary>
-public class WizardChromeTouchTests(SharedBlazorFixture host) : IClassFixture<SharedBlazorFixture>
+[TestFixture]
+[Category("Ui")]
+public sealed class WizardChromeTouchTests
 {
     /// <summary>Summary: Content sheet over header must use large top radius (~22px), not flat Material seam.</summary>
-    [Fact]
+    [Test]
     public async Task Wizard_StepSheet_HasLargeRoundedTopOverHeader()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(
+            SharedE2EHostFixture.Host.Fixture
+        );
         var topLeft = DesignColor.ParseCssPx(
-            await design.StyleAsync(design.StepSheet, "border-top-left-radius")
+            await WizardDesignPage.StyleAsync(design.StepSheet, "border-top-left-radius")
         );
         var topRight = DesignColor.ParseCssPx(
-            await design.StyleAsync(design.StepSheet, "border-top-right-radius")
+            await WizardDesignPage.StyleAsync(design.StepSheet, "border-top-right-radius")
         );
 
         topLeft.Should().BeGreaterThanOrEqualTo(20);
@@ -26,11 +30,16 @@ public class WizardChromeTouchTests(SharedBlazorFixture host) : IClassFixture<Sh
     }
 
     /// <summary>Summary: Active progress dot must be brand orange #f9a500 on purple header.</summary>
-    [Fact]
+    [Test]
     public async Task Wizard_ActiveProgressDot_IsBrandOrange()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
-        var background = await design.StyleAsync(design.ActiveProgressDot, "background-color");
+        await using var design = await WizardDesignPage.OpenAsync(
+            SharedE2EHostFixture.Host.Fixture
+        );
+        var background = await WizardDesignPage.StyleAsync(
+            design.ActiveProgressDot,
+            "background-color"
+        );
         DesignColor
             .EqualsHex(background, DesignColor.BrandOrange)
             .Should()
@@ -38,23 +47,27 @@ public class WizardChromeTouchTests(SharedBlazorFixture host) : IClassFixture<Sh
     }
 
     /// <summary>Summary: Stepper value inputs must use Baloo display typography, not body Nunito.</summary>
-    [Fact]
+    [Test]
     public async Task Wizard_StepperValue_UsesBalooDisplayFont()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(
+            SharedE2EHostFixture.Host.Fixture
+        );
         var input = design.DisplaySample;
         await Assertions.Expect(input).ToBeVisibleAsync();
 
-        var font = await design.StyleAsync(input, "font-family");
+        var font = await WizardDesignPage.StyleAsync(input, "font-family");
 
         font.Should().ContainEquivalentOf("Baloo");
     }
 
     /// <summary>Summary: Primary CTA height ≥48px and progress-dot hit target ≥40px (chips/steppers covered by Ux).</summary>
-    [Fact]
+    [Test]
     public async Task Wizard_PrimaryCtaAndProgressDots_MeetBrandTouchSizes()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(
+            SharedE2EHostFixture.Host.Fixture
+        );
 
         var ctaBox = await design.PrimaryForwardButton.BoundingBoxAsync();
         ctaBox.Should().NotBeNull();
@@ -66,10 +79,12 @@ public class WizardChromeTouchTests(SharedBlazorFixture host) : IClassFixture<Sh
     }
 
     /// <summary>Summary: Filter bottom sheet must use rounded top (~24px), matching PZ sheet language.</summary>
-    [Fact]
+    [Test]
     public async Task Wizard_FilterBottomSheet_HasRoundedTopCorners()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(
+            SharedE2EHostFixture.Host.Fixture
+        );
         await design.Wizard.ClickNextAsync();
         await design.Wizard.ClickNextAsync();
         await design.Wizard.OpenAddFilterSheetAsync();
@@ -77,10 +92,10 @@ public class WizardChromeTouchTests(SharedBlazorFixture host) : IClassFixture<Sh
         var sheet = design.BottomSheet;
         await Assertions.Expect(sheet).ToBeVisibleAsync();
         var topLeft = DesignColor.ParseCssPx(
-            await design.StyleAsync(sheet, "border-top-left-radius")
+            await WizardDesignPage.StyleAsync(sheet, "border-top-left-radius")
         );
         var topRight = DesignColor.ParseCssPx(
-            await design.StyleAsync(sheet, "border-top-right-radius")
+            await WizardDesignPage.StyleAsync(sheet, "border-top-right-radius")
         );
 
         topLeft.Should().BeGreaterThanOrEqualTo(22);
@@ -88,25 +103,29 @@ public class WizardChromeTouchTests(SharedBlazorFixture host) : IClassFixture<Sh
     }
 
     /// <summary>Summary: Primary CTA must be pill rounded — not a sharp Material rectangle.</summary>
-    [Fact]
+    [Test]
     public async Task Wizard_PrimaryCta_UsesPillRadius()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(
+            SharedE2EHostFixture.Host.Fixture
+        );
         var box = await design.PrimaryForwardButton.BoundingBoxAsync();
         box.Should().NotBeNull();
         var radius = DesignColor.ParseCssPx(
-            await design.StyleAsync(design.PrimaryForwardButton, "border-top-left-radius")
+            await WizardDesignPage.StyleAsync(design.PrimaryForwardButton, "border-top-left-radius")
         );
         radius.Should().BeGreaterThanOrEqualTo(box!.Height / 2 - 1);
     }
 
     /// <summary>Summary: Swipe hint on the purple header must stay high-contrast (near-white, not washed out).</summary>
-    [Fact]
+    [Test]
     public async Task Wizard_SwipeHint_IsHighContrastOnHeader()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
-        var color = await design.StyleAsync(design.SwipeHint, "color");
-        var opacity = await design.StyleAsync(design.SwipeHint, "opacity");
+        await using var design = await WizardDesignPage.OpenAsync(
+            SharedE2EHostFixture.Host.Fixture
+        );
+        var color = await WizardDesignPage.StyleAsync(design.SwipeHint, "color");
+        var opacity = await WizardDesignPage.StyleAsync(design.SwipeHint, "opacity");
 
         DesignColor
             .TryParseCssRgba(color, out var rgba)
