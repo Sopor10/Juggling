@@ -32,7 +32,9 @@ public sealed class NoVerifyAutoVerifyAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeInvocation(SyntaxNodeAnalysisContext context)
     {
         var invocation = (InvocationExpressionSyntax)context.Node;
-        var method = context.SemanticModel.GetSymbolInfo(invocation).Symbol as IMethodSymbol;
+        var method =
+            context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol
+            as IMethodSymbol;
         if (
             method?.Name == "AutoVerify"
             && method.ContainingNamespace.ToDisplayString() == "VerifyTests"

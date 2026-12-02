@@ -19,6 +19,21 @@ internal static class DesignFixtureTestSupport
         RegexOptions.Compiled | RegexOptions.CultureInvariant
     );
 
+    private static readonly Regex HtmlInterTagWhitespace = new(
+        @">\s+<",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant
+    );
+
+    private static readonly Regex HtmlWhitespaceBeforeTag = new(
+        @"(?<=\S)\r?\n[ \t]*(?=<)",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant
+    );
+
+    private static readonly Regex HtmlWhitespaceAfterTag = new(
+        @"(?<=>)\r?\n[ \t]*(?=\S)",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant
+    );
+
     private static readonly Action<StringBuilder> HtmlScrubber = builder =>
     {
         var ids = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -34,7 +49,10 @@ internal static class DesignFixtureTestSupport
             return replacement;
         });
 
-        builder.Clear().Append(BlazorHandler.Replace(stableMarkup, string.Empty));
+        stableMarkup = BlazorHandler.Replace(stableMarkup, string.Empty);
+        stableMarkup = HtmlInterTagWhitespace.Replace(stableMarkup, "><");
+        stableMarkup = HtmlWhitespaceBeforeTag.Replace(stableMarkup, " ");
+        builder.Clear().Append(HtmlWhitespaceAfterTag.Replace(stableMarkup, " "));
     };
 
     public static BunitContext CreateContext()

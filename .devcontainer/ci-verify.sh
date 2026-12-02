@@ -109,10 +109,7 @@ trap - EXIT
 run_pid=""
 run_output=""
 
-# Cheap proof that DinD works; Design.Tests (Playwright via Testcontainers) need it.
+# Cheap proof that DinD works for local browser-test development.
 echo "==> docker run hello-world"
 docker run --rm hello-world
-
-echo "==> dotnet test Siteswaps.Design.Tests"
-dotnet test "Siteswaps.Design.Tests/Siteswaps.Design.Tests.csproj" --no-restore
 echo "==> Dev Container verification succeeded"

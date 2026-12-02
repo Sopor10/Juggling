@@ -2,7 +2,6 @@
   <ItemGroup>
     <PackageReference Include="Bogus" />
     <PackageReference Include="bunit" />
-    <PackageReference Include="coverlet.collector" />
     <PackageReference Include="FluentAssertions" />
     <PackageReference Include="FsCheck" />
     <PackageReference Include="Meziantou.Framework.InlineSnapshotTesting" />
