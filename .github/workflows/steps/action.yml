@@ -20,7 +20,7 @@ runs:
       run: |
         if ! command -v pwsh >/dev/null; then
           . /etc/os-release
-          curl -fsSLo /tmp/packages-microsoft-prod.deb "https://packages.microsoft.com/config/ubuntu/${VERSION_ID}/packages-microsoft-prod.deb"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --output /tmp/packages-microsoft-prod.deb "https://packages.microsoft.com/config/ubuntu/${VERSION_ID}/packages-microsoft-prod.deb"
           sudo dpkg -i /tmp/packages-microsoft-prod.deb
         fi
         sudo apt-get update
