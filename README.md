@@ -14,7 +14,6 @@ flowchart TD
     GeneratorUI["Generator UI<br/>CardStack and Wizard"]
     SharedComponents["Shared Components<br/>Reusable UI"]
     JifUI["JIF UI<br/>Passist renderer"]
-    Mcp["MCP Server<br/>AI integration"]
     Web["Web App<br/>Blazor host"]
     Hosting["AppHost<br/>Orchestration"]
     Tests["Tests"]
@@ -26,17 +25,13 @@ flowchart TD
     SharedComponents --> Domain
     SharedComponents --> JifUI
     JifUI --> Domain
-    Mcp --> GeneratorCore
-    Mcp --> Domain
     Web --> GeneratorUI
     Web --> SharedComponents
     Hosting --> Web
-    Hosting --> Mcp
     Tests --> Domain
     Tests --> GeneratorCore
     Tests --> GeneratorUI
     Tests --> SharedComponents
-    Tests --> Mcp
     Tests --> Web
     Benchmarks --> GeneratorCore
 ```

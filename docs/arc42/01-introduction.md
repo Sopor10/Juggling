@@ -10,7 +10,6 @@ The Juggling Siteswap System is a comprehensive tool for generating, analyzing, 
 - **Pattern Analysis**: Analyze orbits, states, transitions, and mathematical properties
 - **Multi-Juggler Support**: Generate and analyze passing patterns for 2+ jugglers
 - **Visualization**: Render causal diagrams, state graphs, and transition graphs
-- **AI Integration**: MCP server provides LLM access to siteswap functionality
 - **Web Interface**: Interactive browser-based generator with visual feedback
 
 ## Quality Goals

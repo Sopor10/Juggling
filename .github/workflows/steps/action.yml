@@ -31,7 +31,6 @@ runs:
       run: |
         dotnet test Generator/Siteswaps.Generator.Test/Siteswaps.Generator.Test.csproj
         dotnet test Siteswaps.Test/Siteswaps.Test.csproj
-        dotnet test Siteswaps.Mcp.Server.Test/Siteswaps.Mcp.Server.Test.csproj
         if [[ "${{ inputs.include-ui-tests }}" == "true" ]]; then
           dotnet test Siteswaps.E2ETests/Siteswaps.E2ETests.csproj
           dotnet test Siteswaps.Design.Tests/Siteswaps.Design.Tests.csproj

@@ -16,7 +16,7 @@ Feel free to add new perspectives, either temporarily for a single run or perman
   filter semantics, deterministic output.
 - **Adversarial boundaries**: empty/min/max input, malformed input, overflow,
   cancellation, timeout, impossible combinations.
-- **State and integration**: translation between UI/MCP inputs and core domain,
+- **State and integration**: translation between UI inputs and core domain,
   lifecycle, repeated execution, stale state.
 - **Performance and complexity**: backtracking explosion, allocations, repeated
   enumeration, cancellation responsiveness.
@@ -36,7 +36,7 @@ Feel free to add new perspectives, either temporarily for a single run or perman
 - **Resilience and state transitions**: console/network failures, rapid input,
   double activation, stale state, history, direct URLs, cache/reload.
 
-### MCP, infrastructure, and delivery changes
+### Infrastructure and delivery changes
 
 - **Contract compatibility**: inputs, outputs, validation, errors, backward
   compatibility.
