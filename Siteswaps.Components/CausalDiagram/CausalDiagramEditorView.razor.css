@@ -61,8 +61,8 @@
 .diagram-options summary { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--decision-color-border-subtle); border-radius: 50%; background: var(--decision-color-white); color: var(--decision-color-brand); font-size: 1.5rem; font-weight: 900; line-height: 1; cursor: pointer; list-style: none; box-shadow: var(--decision-shadow-control); }
 .diagram-options summary::-webkit-details-marker { display: none; }
 .diagram-options summary:hover { background: var(--decision-color-border-subtle); }
-.diagram-options-content { display: grid; gap: .8rem; }
-.diagram-options[open] .diagram-options-content { position: absolute; top: calc(100% + .4rem); right: 0; box-sizing: border-box; width: min(560px, calc(100vw - 3rem)); padding: .9rem; border: 1px solid var(--decision-color-border-subtle); border-radius: var(--decision-radius-control); background: var(--decision-color-white); box-shadow: var(--decision-shadow-card); }
+.diagram-options-content { display: none; gap: .8rem; }
+.diagram-options[open] .diagram-options-content { display: grid; position: absolute; top: calc(100% + .4rem); right: 0; box-sizing: border-box; width: min(560px, calc(100vw - 3rem)); padding: .9rem; border: 1px solid var(--decision-color-border-subtle); border-radius: var(--decision-radius-control); background: var(--decision-color-white); box-shadow: var(--decision-shadow-card); }
 .diagram-options-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: .8rem; }
 .diagram-options-grid input[type=range] { width: 100%; accent-color: var(--decision-color-brand-accent); }
 .diagram-options-grid output { color: var(--decision-color-text-muted); font-size: .82rem; font-weight: 700; }
@@ -146,6 +146,7 @@
 :is(button, input, select, textarea, summary, .throw-hit-target, .juggler-add-target):focus-visible { outline: 3px solid var(--decision-color-focus); outline-offset: 2px; }
 
 @media (max-width: 700px) {
+    .diagram-options[open] .diagram-options-content { max-height: calc(100vh - 15rem); max-height: calc(100dvh - 15rem); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
     .causal-editor-animation-heading { align-items: flex-start; flex-direction: column; }
     .editor-field select { max-width: 100%; }
     .diagram-options-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

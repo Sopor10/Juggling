@@ -195,9 +195,25 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         (await page.Locator(".diagram-options").EvaluateAsync<bool>("details => details.open"))
             .Should()
             .BeFalse("the mobile canvas should be touch-accessible after applying a preset");
+        await Assertions.Expect(page.Locator(".diagram-options-content")).ToBeHiddenAsync();
         var optionsToggle = page.Locator(".diagram-options summary");
         await optionsToggle.TapAsync();
-        var timelineWidth = page.Locator(".diagram-options input[type=range]").First;
+        var optionsPanel = page.Locator(".diagram-options-content");
+        await Assertions.Expect(optionsPanel).ToBeVisibleAsync();
+        var addJuggler = optionsPanel.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Jongleur hinzufügen" }
+        );
+        var panelHeight = await optionsPanel.EvaluateAsync<double[]>(
+            "panel => [panel.scrollHeight, panel.clientHeight]"
+        );
+        panelHeight[0].Should().BeGreaterThan(panelHeight[1]);
+        await addJuggler.ScrollIntoViewIfNeededAsync();
+        await Assertions.Expect(addJuggler).ToBeInViewportAsync();
+        (await optionsPanel.EvaluateAsync<double>("panel => panel.scrollTop"))
+            .Should()
+            .BeGreaterThan(0);
+        var timelineWidth = optionsPanel.Locator("input[type=range]").First;
         await timelineWidth.FocusAsync();
         await timelineWidth.PressAsync("Home");
         await timelineWidth.PressAsync("Tab");
