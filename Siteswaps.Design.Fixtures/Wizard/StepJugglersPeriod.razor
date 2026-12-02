@@ -16,11 +16,11 @@
             <div class="wizard-measure">
                 <div class="wizard-field">
                     <h2 class="wizard-section-label">Jugglers</h2>
-                    <JugglerPicker Value="2" />
+                    <JugglerPicker Value="Jugglers" />
                 </div>
                 <div class="wizard-field">
                     <h2 class="wizard-section-label">Period</h2>
-                    <PeriodStepper Value="5" />
+                    <PeriodStepper Value="Period" />
                 </div>
             </div>
         </WizardStepPanel>
@@ -40,5 +40,11 @@
 </SectionContent>
 
 @code {
+    [Parameter]
+    public int Jugglers { get; set; } = 2;
+
+    [Parameter]
+    public int Period { get; set; } = 5;
+
     private static readonly IReadOnlySet<int> _visited = new HashSet<int> { 0 };
 }

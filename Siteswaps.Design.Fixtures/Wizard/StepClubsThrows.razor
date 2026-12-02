@@ -18,15 +18,15 @@
             <div class="wizard-measure">
                 <div class="wizard-field">
                     <h2 class="wizard-section-label">Number of clubs</h2>
-                    <DualRangeSlider Min="5"
-                                     Max="7"
+                    <DualRangeSlider Min="MinClubs"
+                                     Max="MaxClubs"
                                      LowerBound="WizardState.MinClubs"
                                      UpperBound="WizardState.MaxClubs"
                                      MinLabel="Clubs minimum"
                                      MaxLabel="Clubs maximum" />
                 </div>
                 <div class="wizard-field">
-                    <ThrowsChipGrid Selected="_throws" MaxHeight="13" />
+                    <ThrowsChipGrid Selected="SelectedThrows" MaxHeight="13" />
                 </div>
             </div>
         </WizardStepPanel>
@@ -48,7 +48,14 @@
 @code {
     private static readonly IReadOnlySet<int> _visited = new HashSet<int> { 0, 1 };
 
-    private readonly List<Throw> _throws =
+    [Parameter]
+    public int MinClubs { get; set; } = 5;
+
+    [Parameter]
+    public int MaxClubs { get; set; } = 7;
+
+    [Parameter]
+    public List<Throw> SelectedThrows { get; set; } =
     [
         Throw.Zip,
         Throw.Hold,
