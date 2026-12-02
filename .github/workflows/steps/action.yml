@@ -24,12 +24,25 @@ runs:
           sudo dpkg -i /tmp/packages-microsoft-prod.deb
         fi
         sudo apt-get update
-        sudo apt-get install --no-install-recommends -y powershell libatomic1
+        sudo apt-get install --no-install-recommends -y powershell libatomic1 docker.io
       shell: bash
     - name: Install Playwright browsers
       run: |
         dotnet build Siteswaps.E2ETests/Siteswaps.E2ETests.csproj
         pwsh Siteswaps.E2ETests/bin/Debug/net11.0/playwright.ps1 install --with-deps chromium
+      shell: bash
+    - name: Start Docker for container-backed tests
+      run: |
+        sudo dockerd --host=unix:///var/run/docker.sock --host=tcp://127.0.0.1:2375 >/tmp/microsandbox-dockerd.log 2>&1 &
+        for attempt in $(seq 1 30); do
+          if sudo docker -H tcp://127.0.0.1:2375 info >/dev/null 2>&1; then
+            echo "DOCKER_HOST=tcp://127.0.0.1:2375" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          sleep 2
+        done
+        cat /tmp/microsandbox-dockerd.log >&2
+        exit 1
       shell: bash
     - name: Test
       run: dotnet test
