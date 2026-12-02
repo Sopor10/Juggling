@@ -16,15 +16,15 @@ runs:
     - name: Install workload
       run: dotnet workload install wasm-tools
       shell: bash
-    - name: Install PowerShell for Playwright
+    - name: Install PowerShell and Playwright prerequisites
       run: |
         if ! command -v pwsh >/dev/null; then
           . /etc/os-release
           curl -fsSLo /tmp/packages-microsoft-prod.deb "https://packages.microsoft.com/config/ubuntu/${VERSION_ID}/packages-microsoft-prod.deb"
           sudo dpkg -i /tmp/packages-microsoft-prod.deb
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y powershell
         fi
+        sudo apt-get update
+        sudo apt-get install --no-install-recommends -y powershell libatomic1
       shell: bash
     - name: Install Playwright browsers
       run: |
