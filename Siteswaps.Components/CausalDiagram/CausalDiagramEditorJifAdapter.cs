@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using Siteswap.Details.CausalDiagram;
 using Siteswap.Details.Jif;
 
@@ -35,21 +36,31 @@ public static class CausalDiagramEditorJifAdapter
             return true;
         }
 
-        if (state.Throws.Any(node => state.CausalEdges.All(edge => edge.FromThrowId != node.Id)))
+        var throwsWithoutOutgoingEdges = state
+            .Throws.Where(node => state.CausalEdges.All(edge => edge.FromThrowId != node.Id))
+            .Select(node =>
+            {
+                var jugglerName = state
+                    .Jugglers.FirstOrDefault(juggler => juggler.Id == node.JugglerId)
+                    ?.Name
+                    ?? node.JugglerId;
+                var beat = node.StartTime.ToString("0.##", CultureInfo.InvariantCulture);
+                return $"{jugglerName} · Beat {beat} · Hand {node.Hand}";
+            })
+            .ToArray();
+        if (throwsWithoutOutgoingEdges.Length > 0)
         {
-            error =
-                "Jeder Wurf braucht einen kausalen Pfeil, damit seine Höhe berechnet werden kann.";
-            return false;
-        }
+            var affectedThrows = string.Join("; ", throwsWithoutOutgoingEdges.Take(3));
+            var additionalThrows = throwsWithoutOutgoingEdges.Length - 3;
+            if (additionalThrows > 0)
+                affectedThrows += $"; und {additionalThrows} weitere";
 
-        if (
-            state
-                .CausalEdges.GroupBy(edge => (edge.ToThrowId, edge.CycleOffset))
-                .Any(group => group.Count() > 1)
-        )
-        {
+            var prefix =
+                throwsWithoutOutgoingEdges.Length == 1
+                    ? "Kein ausgehender Kausalpfeil für"
+                    : "Ausgehende Kausalpfeile fehlen für";
             error =
-                "Ein Wurfknoten hat mehrere eingehende Pfeile. Passe die Verbindungen an, damit die Passist-Animation wieder eindeutig ist.";
+                $"{prefix}: {affectedThrows}. Jeder Wurf braucht einen kausalen Pfeil, damit seine Höhe berechnet werden kann.";
             return false;
         }
 
@@ -103,7 +114,13 @@ public static class CausalDiagramEditorJifAdapter
         );
         var nodesById = state.Throws.ToDictionary(node => node.Id, StringComparer.Ordinal);
         var rowCounts = state
-            .Jugglers.Select(juggler => state.Throws.Count(node => node.JugglerId == juggler.Id))
+            .Jugglers.Select(juggler =>
+                state
+                    .Throws.Where(node => node.JugglerId == juggler.Id)
+                    .Select(node => node.StartTime)
+                    .Distinct()
+                    .Count()
+            )
             .ToArray();
         var inferredTargets = state.Throws.ToDictionary(
             node => node.Id,
@@ -133,7 +150,11 @@ public static class CausalDiagramEditorJifAdapter
             var targetTime = target.StartTime + edge.CycleOffset * state.CycleLength;
             var targetBeatDuration =
                 state.CycleLength
-                / state.Throws.Count(candidate => candidate.JugglerId == targetJugglerId);
+                / state
+                    .Throws.Where(candidate => candidate.JugglerId == targetJugglerId)
+                    .Select(candidate => candidate.StartTime)
+                    .Distinct()
+                    .Count();
             duration = targetTime - node.StartTime + 2m * targetBeatDuration;
             scaleInputs.Add(targetTime);
             if (duration <= 0 || duration > int.MaxValue)
@@ -244,7 +265,7 @@ public static class CausalDiagramEditorJifAdapter
     {
         domainThrows = new Dictionary<string, DiagramThrow>(StringComparer.Ordinal);
         error = string.Empty;
-        foreach (var node in state.Throws)
+        foreach (var (node, throwIndex) in state.Throws.Select((node, index) => (node, index)))
         {
             int? destination = null;
             var height = 0;
@@ -273,7 +294,8 @@ public static class CausalDiagramEditorJifAdapter
                 new DiagramThrow(
                     hands[handIndex[(node.JugglerId, node.Hand)]],
                     node.StartTime * scale,
-                    destination
+                    destination,
+                    OrbitIndex: throwIndex
                 )
             );
         }
@@ -505,7 +527,12 @@ public static class CausalDiagramEditorJifAdapter
         // Normalize local beat heights to Passist's shared clock using the fastest row beat.
         var fastestBeat = state
             .Jugglers.Select(juggler =>
-                state.CycleLength / state.Throws.Count(node => node.JugglerId == juggler.Id)
+                state.CycleLength
+                / state
+                    .Throws.Where(node => node.JugglerId == juggler.Id)
+                    .Select(node => node.StartTime)
+                    .Distinct()
+                    .Count()
             )
             .Min();
         if (fastestBeat <= 1m)

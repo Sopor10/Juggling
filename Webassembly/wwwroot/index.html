@@ -66,24 +66,18 @@
     </script>
     <script src="_framework/blazor.webassembly.js" autostart="false"></script>
     <script>
-        Blazor.start({
-            loadBootResource: (type, name, defaultUri, integrity) => {
-                if (!defaultUri.startsWith(window.location.origin)) {
-                    return defaultUri;
-                }
+        if (window.blazorIsLocalDevelopment) {
+            Blazor.start({
+                loadBootResource: (type, name, defaultUri, integrity) => {
+                    if (!defaultUri.startsWith(window.location.origin)) {
+                        return defaultUri;
+                    }
 
-                const previewVersion = document.querySelector('meta[name="app-build-version"]')?.content;
-                if (!window.blazorIsLocalDevelopment && !previewVersion) {
-                    return defaultUri;
+                    const separator = defaultUri.includes('?') ? '&' : '?';
+                    return `${defaultUri}${separator}dev=${Date.now()}`;
                 }
-
-                const separator = defaultUri.includes('?') ? '&' : '?';
-                const cacheKey = window.blazorIsLocalDevelopment
-                    ? `dev=${Date.now()}`
-                    : `v=${encodeURIComponent(previewVersion)}`;
-                return `${defaultUri}${separator}${cacheKey}`;
-            }
-        });
+            });
+        }
     </script>
     <script src="js/bootstrap.bundle.min.js"></script>
 </body>
