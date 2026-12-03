@@ -16,9 +16,19 @@ public sealed class PlaywrightFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         PlaywrightInstance = await Playwright.CreateAsync();
-        Browser = await PlaywrightInstance.Chromium.LaunchAsync(
-            new BrowserTypeLaunchOptions { Headless = true }
-        );
+        var wsEndpoint = Environment.GetEnvironmentVariable("PLAYWRIGHT_WS");
+        Browser = string.IsNullOrWhiteSpace(wsEndpoint)
+            ? await PlaywrightInstance.Chromium.LaunchAsync(
+                new BrowserTypeLaunchOptions { Headless = true }
+            )
+            : await PlaywrightInstance.Chromium.ConnectAsync(
+                wsEndpoint.Trim(),
+                new BrowserTypeConnectOptions
+                {
+                    Timeout = 3 * 60 * 1000,
+                    ExposeNetwork = "<loopback>",
+                }
+            );
     }
 
     public async Task DisposeAsync()

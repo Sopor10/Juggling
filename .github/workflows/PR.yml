@@ -14,4 +14,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Keep precompiled main-branch bin/obj outputs from the runner image.
+          # Git still replaces tracked source files for this PR revision.
+          clean: false
       - uses: ./.github/workflows/steps

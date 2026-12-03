@@ -1,0 +1,109 @@
+# Juggling's Microsandbox Actions runner image. Build from the repository root.
+FROM mcr.microsoft.com/dotnet/sdk:11.0.100-noble AS dotnet-sdk
+FROM ghcr.io/actions/actions-runner:2.338.2
+
+ENV DOTNET_ROOT=/usr/share/dotnet \
+    DOTNET_NOLOGO=1 \
+    DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 \
+    NUGET_PACKAGES=/home/runner/.nuget/packages \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+
+USER root
+
+# The upstream runner image is intentionally minimal. Copy the exact SDK
+# selected by global.json from Microsoft's versioned SDK image.
+COPY --from=dotnet-sdk /usr/share/dotnet /usr/share/dotnet
+ENV PATH="/usr/share/dotnet:/usr/share/dotnet/tools:${PATH}"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates \
+      git \
+      libicu74 \
+      rsync \
+      unzip \
+      zip \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p /home/runner/.nuget/packages /ms-playwright \
+    && chown -R runner:runner /home/runner /ms-playwright
+
+WORKDIR /home/runner/_work/Juggling/Juggling
+
+# Restore graph inputs first so normal source-only changes do not invalidate
+# the NuGet package layer.
+COPY global.json nuget.config Directory.Build.props Directory.Packages.props Juggling.slnx ./
+COPY .config/dotnet-tools.json .config/dotnet-tools.json
+RUN mkdir -p \
+      Generator/Siteswaps.Generator \
+      Generator/Siteswaps.Generator.Benchmarks \
+      Generator/Siteswaps.Generator.Core \
+      Generator/Siteswaps.Generator.Mcp \
+      Generator/Siteswaps.Generator.Test \
+      Juggling.AppHost \
+      Siteswap.Details \
+      Siteswaps.Analyzers \
+      Siteswaps.Components \
+      Siteswaps.Design.Fixtures \
+      Siteswaps.Design.TestHost \
+      Siteswaps.Design.Tests \
+      Siteswaps.E2ETests \
+      Siteswaps.E2ETests.Server \
+      Siteswaps.Jif.Components \
+      Siteswaps.Mcp.Server \
+      Siteswaps.Mcp.Server.Test \
+      Siteswaps.Test \
+      Webassembly \
+      docs
+COPY Generator/Siteswaps.Generator/Siteswaps.Generator.csproj Generator/Siteswaps.Generator/
+COPY Generator/Siteswaps.Generator.Benchmarks/Siteswaps.Generator.Benchmarks.csproj Generator/Siteswaps.Generator.Benchmarks/
+COPY Generator/Siteswaps.Generator.Core/Siteswaps.Generator.Core.csproj Generator/Siteswaps.Generator.Core/
+COPY Generator/Siteswaps.Generator.Mcp/Siteswaps.Generator.Mcp.csproj Generator/Siteswaps.Generator.Mcp/
+COPY Generator/Siteswaps.Generator.Test/Siteswaps.Generator.Test.csproj Generator/Siteswaps.Generator.Test/
+COPY Juggling.AppHost/Juggling.AppHost.csproj Juggling.AppHost/
+COPY Siteswap.Details/Siteswap.Details.csproj Siteswap.Details/
+COPY Siteswaps.Analyzers/Siteswaps.Analyzers.csproj Siteswaps.Analyzers/
+COPY Siteswaps.Components/Siteswaps.Components.csproj Siteswaps.Components/
+COPY Siteswaps.Design.Fixtures/Siteswaps.Design.Fixtures.csproj Siteswaps.Design.Fixtures/
+COPY Siteswaps.Design.TestHost/Siteswaps.Design.TestHost.csproj Siteswaps.Design.TestHost/
+COPY Siteswaps.Design.Tests/Siteswaps.Design.Tests.csproj Siteswaps.Design.Tests/
+COPY Siteswaps.E2ETests/Siteswaps.E2ETests.csproj Siteswaps.E2ETests/
+COPY Siteswaps.E2ETests.Server/Siteswaps.E2ETests.Server.csproj Siteswaps.E2ETests.Server/
+COPY Siteswaps.Jif.Components/Siteswaps.Jif.Components.csproj Siteswaps.Jif.Components/
+COPY Siteswaps.Mcp.Server/Siteswaps.Mcp.Server.csproj Siteswaps.Mcp.Server/
+COPY Siteswaps.Mcp.Server.Test/Siteswaps.Mcp.Server.Test.csproj Siteswaps.Mcp.Server.Test/
+COPY Siteswaps.Test/Siteswaps.Test.csproj Siteswaps.Test/
+COPY Webassembly/Webassembly.csproj Webassembly/
+COPY docs/docs.csproj docs/
+
+RUN dotnet tool restore \
+    && dotnet restore Juggling.slnx
+
+# Build a small Playwright CLI host before copying application sources. This
+# lets browser binaries stay cached when only project source changes.
+RUN set -eu; \
+    version="$(sed -n 's/.*PackageVersion Include="Microsoft.Playwright" Version="\([^"]*\)".*/\1/p' Directory.Packages.props | head -n 1)"; \
+    test -n "$version"; \
+    mkdir -p /opt/playwright-cli; \
+    printf '%s\n' \
+      '<Project Sdk="Microsoft.NET.Sdk">' \
+      '  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net11.0</TargetFramework></PropertyGroup>' \
+      "  <ItemGroup><PackageReference Include=\"Microsoft.Playwright\" Version=\"$version\" /></ItemGroup>" \
+      '</Project>' > /opt/playwright-cli/PlaywrightCli.csproj; \
+    printf '%s\n' 'return Microsoft.Playwright.Program.Main(args);' > /opt/playwright-cli/Program.cs; \
+    dotnet restore /opt/playwright-cli/PlaywrightCli.csproj \
+      --configfile /src/nuget.config; \
+    dotnet publish /opt/playwright-cli/PlaywrightCli.csproj \
+      --no-restore --configuration Release \
+      --output /opt/playwright-cli/out; \
+    dotnet /opt/playwright-cli/out/PlaywrightCli.dll install-deps chromium; \
+    dotnet /opt/playwright-cli/out/PlaywrightCli.dll install chromium
+
+# Precompile the default-branch checkout into the exact Actions workspace.
+# PR checkout uses clean:false so unchanged bin/obj outputs remain incremental
+# build inputs; changed projects are rebuilt before their tests run.
+COPY . .
+RUN dotnet build Juggling.slnx --no-restore --configuration Debug -m:8 \
+    && chown -R runner:runner /home/runner/_work /home/runner/.nuget /ms-playwright
+
+USER runner

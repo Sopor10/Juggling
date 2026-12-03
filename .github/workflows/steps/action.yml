@@ -3,52 +3,23 @@ description: Demonstrate how to use reusable steps in a workflow
 runs:
   using: 'composite'
   steps:
-    - name: Setup .NET SDK
-      uses: actions/setup-dotnet@v6
-      with:
-        dotnet-version: 11.0.100
-    - name: Restore tools
-      run: dotnet tool restore
+    - name: Start preinstalled Playwright browser server
+      run: |
+        log_file="$RUNNER_TEMP/playwright-server.log"
+        nohup dotnet /opt/playwright-cli/out/PlaywrightCli.dll run-server \
+          --port 3000 --host 127.0.0.1 >"$log_file" 2>&1 &
+        for attempt in $(seq 1 15); do
+          if grep -q "Listening on" "$log_file"; then
+            echo "PLAYWRIGHT_WS=ws://127.0.0.1:3000/" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          sleep 1
+        done
+        cat "$log_file" >&2
+        exit 1
       shell: bash
     - name: Csharpier
       run: dotnet csharpier check .
-      shell: bash
-    - name: Install workload
-      run: dotnet workload install wasm-tools
-      shell: bash
-    - name: Install PowerShell and Playwright prerequisites
-      run: |
-        if ! command -v pwsh >/dev/null; then
-          . /etc/os-release
-          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --output /tmp/packages-microsoft-prod.deb "https://packages.microsoft.com/config/ubuntu/${VERSION_ID}/packages-microsoft-prod.deb"
-          sudo dpkg -i /tmp/packages-microsoft-prod.deb
-        fi
-        sudo apt-get update
-        sudo apt-get install --no-install-recommends -y powershell libatomic1 docker.io
-      shell: bash
-    - name: Install Playwright browsers
-      run: |
-        dotnet build Siteswaps.E2ETests/Siteswaps.E2ETests.csproj
-        pwsh Siteswaps.E2ETests/bin/Debug/net11.0/playwright.ps1 install --with-deps chromium
-      shell: bash
-    - name: Start Docker for container-backed tests
-      run: |
-        sudo dockerd --storage-driver=vfs --host=unix:///var/run/docker.sock --host=tcp://127.0.0.1:2375 >/tmp/microsandbox-dockerd.log 2>&1 &
-        for attempt in $(seq 1 30); do
-          if sudo docker -H tcp://127.0.0.1:2375 info >/dev/null 2>&1; then
-            echo "DOCKER_HOST=tcp://127.0.0.1:2375" >> "$GITHUB_ENV"
-            exit 0
-          fi
-          sleep 2
-        done
-        cat /tmp/microsandbox-dockerd.log >&2
-        exit 1
-      shell: bash
-    - name: Pull Playwright test image
-      run: |
-        version=$(sed -n 's/.*PackageVersion Include="Microsoft.Playwright" Version="\([^"]*\)".*/\1/p' Directory.Packages.props)
-        test -n "$version"
-        sudo docker -H tcp://127.0.0.1:2375 pull "mcr.microsoft.com/playwright:v${version}-jammy"
       shell: bash
     - name: Test
       run: dotnet test
