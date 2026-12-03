@@ -174,6 +174,74 @@ public class CausalStartPropsTests
         result.SeedingCompletionTime.Should().Be(time);
     }
 
+    [Test]
+    public void Periodic_analysis_keeps_duplicate_successor_detection_for_large_candidate_groups()
+    {
+        var diagram = RepeatedCandidateDiagram();
+
+        var analyze = () => CausalStartPropsCalculator.AnalyzePeriodicCausalDiagram(diagram);
+
+        analyze.Should()
+            .Throw<InvalidOperationException>()
+            .WithMessage("Landing from * has more than one next throw on its target hand.");
+    }
+
+    [Test]
+    public void Periodic_analysis_keeps_decimal_search_for_unsorted_out_of_period_candidates()
+    {
+        var diagram = RepeatedCandidateDiagram(
+            [3.875m, 1.625m, 3.375m, 1.125m, 0.875m, 0.625m, 0.375m, 0.125m, 0m]
+        );
+
+        var result = CausalStartPropsCalculator.AnalyzePeriodicCausalDiagram(diagram);
+
+        result.StartProps.Should().BeEquivalentTo(
+            new Dictionary<string, StartProps> { ["A"] = new(Left: 0, Right: 9) }
+        );
+        result.FullPeriodMultiplier.Should().Be(1);
+    }
+
+    private static DiagramSet RepeatedCandidateDiagram(IEnumerable<decimal> times)
+    {
+        var person = new Person("A");
+        var hand = new Hand("R", person);
+        var throws = times.Select(time => new DiagramThrow(hand, time)).ToImmutableList();
+        var arrows = throws
+            .Select(node => new CausalArrow(node, node, Step: 0, person, OrbitIndex: 0))
+            .ToImmutableList();
+        return new DiagramSet(
+            Hands: ImmutableList.Create(hand),
+            Jugglers: ImmutableList.Create(person),
+            Throws: throws,
+            CausalArrows: arrows,
+            LadderArrows: ImmutableList<CausalArrow>.Empty,
+            TimeStretchFactor: 1,
+            StepCount: 2,
+            LimbPermutation: ImmutableList<int>.Empty,
+            StartProps: ImmutableDictionary<string, StartProps>.Empty
+        );
+    }
+
+    private static DiagramSet RepeatedCandidateDiagram()
+    {
+        var person = new Person("A");
+        var hand = new Hand("R", person);
+        var node = new DiagramThrow(hand, 0m);
+        var repeatedThrows = Enumerable.Repeat(node, 9).ToImmutableList();
+        var arrow = new CausalArrow(node, node, Step: 0, person, OrbitIndex: 0);
+        return new DiagramSet(
+            Hands: ImmutableList.Create(hand),
+            Jugglers: ImmutableList.Create(person),
+            Throws: repeatedThrows,
+            CausalArrows: ImmutableList.Create(arrow),
+            LadderArrows: ImmutableList<CausalArrow>.Empty,
+            TimeStretchFactor: 1,
+            StepCount: 2,
+            LimbPermutation: ImmutableList<int>.Empty,
+            StartProps: ImmutableDictionary<string, StartProps>.Empty
+        );
+    }
+
     private static DiagramSet NegativeShiftBoundaryDiagram(decimal candidateTime, int period)
     {
         var person = new Person("A");
