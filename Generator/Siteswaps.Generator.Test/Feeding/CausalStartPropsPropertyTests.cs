@@ -123,16 +123,13 @@ public sealed class CausalStartPropsPropertyTests
                     var expectedHand = targetLocalBeat % 2 == 0 ? "R" : "L";
                     var actualTargetHand = pattern.Diagram.Hands[node.ToLimb!.Value];
 
-                    actualTargetHand
-                        .Person.Name.Should()
-                        .Be(
-                            ((char)('A' + targetPerson)).ToString(),
+                    var expectedPersonName = ((char)('A' + targetPerson)).ToString();
+                    if (actualTargetHand.Person.Name != expectedPersonName)
+                        NUnit.Framework.Assert.Fail(
                             $"seed {seed}, {person}/{beat} should land on its selected person"
                         );
-                    actualTargetHand
-                        .Name.Should()
-                        .Be(
-                            expectedHand,
+                    if (actualTargetHand.Name != expectedHand)
+                        NUnit.Framework.Assert.Fail(
                             $"seed {seed}, {person}/{beat} should land on the hand active at target local beat {targetLocalBeat}"
                         );
                 }
@@ -541,12 +538,14 @@ public sealed class CausalStartPropsPropertyTests
                 stateAfterSeeding = Snapshot(time, inventory, arrivalsByTime);
             if (time == seedTime + fullPeriod)
             {
-                var repeatedState = Snapshot(time, inventory, arrivalsByTime);
-                if (!SameSnapshot(stateAfterSeeding, repeatedState))
+                if (!SameSnapshot(stateAfterSeeding, inventory, arrivalsByTime, time))
+                {
+                    var repeatedState = Snapshot(time, inventory, arrivalsByTime);
                     repeatedState.Should().BeEquivalentTo(
                         stateAfterSeeding,
                         $"seed {seed}, {pattern}, start={Format(distribution)}, multiplier={analysis.FullPeriodMultiplier}, state should repeat after every prop orbit has been seeded"
                     );
+                }
             }
         }
     }
@@ -632,10 +631,43 @@ public sealed class CausalStartPropsPropertyTests
         left.Count == right.Count
         && left.All(pair => right.TryGetValue(pair.Key, out var value) && value == pair.Value);
 
-    private static bool SameSnapshot(SimulationSnapshot? expected, SimulationSnapshot actual) =>
-        expected is not null
-        && SameEntries(expected.Inventory, actual.Inventory)
-        && SameEntries(expected.InFlight, actual.InFlight);
+    private static bool SameSnapshot(
+        SimulationSnapshot? expected,
+        Dictionary<(string Juggler, string Hand), int> inventory,
+        Dictionary<int, Dictionary<(string Juggler, string Hand), int>> arrivalsByTime,
+        int time
+    )
+    {
+        if (expected is null || !SameEntries(expected.Inventory, inventory))
+            return false;
+
+        var currentInFlightEntryCount = 0;
+        foreach (var (arrivalTime, arrivals) in arrivalsByTime)
+        {
+            if (arrivalTime > time)
+                currentInFlightEntryCount += arrivals.Count;
+        }
+
+        if (currentInFlightEntryCount != expected.InFlight.Count)
+            return false;
+
+        foreach (var (flight, count) in expected.InFlight)
+        {
+            var arrivalTime = (long)time + flight.TimeUntilLanding;
+            if (
+                arrivalTime < int.MinValue
+                || arrivalTime > int.MaxValue
+                || !arrivalsByTime.TryGetValue((int)arrivalTime, out var arrivals)
+                || !arrivals.TryGetValue((flight.Juggler, flight.Hand), out var actualCount)
+                || actualCount != count
+            )
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private static string[] GenerateSiteswaps()
     {
