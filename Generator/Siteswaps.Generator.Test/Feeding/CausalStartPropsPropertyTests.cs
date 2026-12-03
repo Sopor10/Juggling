@@ -189,11 +189,7 @@ public sealed class CausalStartPropsPropertyTests
             var throwHeights = pattern.ThrowHeights;
             return CanRun(
                 pattern.Diagram,
-                analysis.StartProps.ToDictionary(
-                    pair => pair.Key,
-                    pair => pair.Value,
-                    StringComparer.Ordinal
-                ),
+                analysis.StartProps,
                 analysis.FullPeriodMultiplier,
                 throwHeights
             );
@@ -305,11 +301,7 @@ public sealed class CausalStartPropsPropertyTests
             if (
                 !CanRun(
                     pattern.Diagram,
-                    natural.ToDictionary(
-                        pair => pair.Key,
-                        pair => pair.Value,
-                        StringComparer.Ordinal
-                    ),
+                    natural,
                     analysis.FullPeriodMultiplier,
                     throwHeights
                 )
@@ -574,7 +566,7 @@ public sealed class CausalStartPropsPropertyTests
 
     private static bool CanRun(
         DiagramSet diagram,
-        Dictionary<string, StartProps> startProps,
+        IReadOnlyDictionary<string, StartProps> startProps,
         int periodMultiplier,
         IReadOnlyDictionary<DiagramThrow, int> throwHeights
     )
