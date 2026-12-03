@@ -1,70 +1,48 @@
-using ArchUnitNET.Domain;
-using ArchUnitNET.Fluent;
-using ArchUnitNET.Fluent.Slices;
-using ArchUnitNET.Loader;
-using ArchUnitNET.NUnit;
-using static ArchUnitNET.Fluent.ArchRuleDefinition;
+using System.Reflection;
 
 namespace Siteswaps.Generator.Test;
 
+[Category("Architecture")]
 public class ArchitectureTests
 {
     private const string GeneratorNamespace = "Siteswaps.Generator.Core.Generator";
     private const string ComponentsNamespace = "Siteswaps.Generator.Components";
 
-    private static readonly Architecture Architecture = new ArchLoader()
-        .LoadAssemblies(
-            typeof(Siteswaps.Generator.AssemblyInfo).Assembly,
-            typeof(Siteswaps.Generator.Core.Generator.SiteswapGenerator).Assembly
-        )
-        .Build();
+    private static readonly Assembly ComponentsAssembly = typeof(Siteswaps.Generator.AssemblyInfo).Assembly;
+    private static readonly Assembly GeneratorAssembly = typeof(Siteswaps.Generator.Core.Generator.SiteswapGenerator).Assembly;
 
     [Test]
-    public void Generator_Should_Not_Depend_On_Components()
+    public void Generator_Namespace_Must_Be_In_Core_And_Cannot_Reference_Components_Assembly()
     {
-        Types()
-            .That()
-            .ResideInNamespaceMatching($@"^{RegexEscape(GeneratorNamespace)}($|\.)")
-            .Should()
-            .NotDependOnAny(
-                Types()
-                    .That()
-                    .ResideInNamespaceMatching($@"^{RegexEscape(ComponentsNamespace)}($|\.)")
-            )
-            .Check(Architecture);
+        Assert.Multiple(() =>
+        {
+            Assert.That(TypesIn(GeneratorAssembly, GeneratorNamespace), Is.Not.Empty,
+                $"Expected types in {GeneratorNamespace} to be in {GeneratorAssembly.GetName().Name}.");
+            Assert.That(TypesIn(ComponentsAssembly, GeneratorNamespace), Is.Empty,
+                $"Types in {GeneratorNamespace} must remain in {GeneratorAssembly.GetName().Name}.");
+            Assert.That(TypesIn(ComponentsAssembly, ComponentsNamespace), Is.Not.Empty,
+                $"Expected types in {ComponentsNamespace} to be in {ComponentsAssembly.GetName().Name}.");
+            Assert.That(TypesIn(GeneratorAssembly, ComponentsNamespace), Is.Empty,
+                $"Types in {ComponentsNamespace} must remain in {ComponentsAssembly.GetName().Name}.");
+            Assert.That(ReferencesAssembly(GeneratorAssembly.GetReferencedAssemblies(), ComponentsAssembly.GetName().Name!), Is.False,
+                $"{GeneratorAssembly.GetName().Name} must not reference {ComponentsAssembly.GetName().Name}; this keeps the Generator and Components namespaces acyclic.");
+        });
     }
 
     [Test]
-    public void Generator_Namespaces_Should_Not_Form_Cycles()
+    public void Forbidden_Assembly_Reference_Check_Detects_A_Synthetic_Violation()
     {
-        var creator = new SliceRuleCreator();
-        creator.SetSliceAssignment(
-            new SliceAssignment(
-                type =>
-                {
-                    var ns = type.Namespace.FullName;
-                    if (IsInOrUnder(ns, GeneratorNamespace))
-                    {
-                        return SliceIdentifier.Of("Generator");
-                    }
+        var syntheticReferences = new[] { new AssemblyName(ComponentsAssembly.GetName().Name!) };
 
-                    if (IsInOrUnder(ns, ComponentsNamespace))
-                    {
-                        return SliceIdentifier.Of("Components");
-                    }
-
-                    return SliceIdentifier.Ignore();
-                },
-                "Generator vs Components"
-            )
-        );
-
-        new GivenSlices(creator).Should().BeFreeOfCycles().Check(Architecture);
+        Assert.That(ReferencesAssembly(syntheticReferences, ComponentsAssembly.GetName().Name!), Is.True);
     }
 
-    private static bool IsInOrUnder(string ns, string root) =>
-        ns == root || ns.StartsWith(root + ".", StringComparison.Ordinal);
+    private static IEnumerable<Type> TypesIn(Assembly assembly, string rootNamespace) =>
+        assembly.GetTypes().Where(type => IsInOrUnder(type.Namespace, rootNamespace));
 
-    private static string RegexEscape(string value) =>
-        System.Text.RegularExpressions.Regex.Escape(value);
+    private static bool IsInOrUnder(string? ns, string rootNamespace) =>
+        ns == rootNamespace || ns?.StartsWith(rootNamespace + ".", StringComparison.Ordinal) == true;
+
+    private static bool ReferencesAssembly(IEnumerable<AssemblyName> references, string assemblyName) =>
+        references.Any(reference => string.Equals(reference.Name, assemblyName, StringComparison.Ordinal));
 }

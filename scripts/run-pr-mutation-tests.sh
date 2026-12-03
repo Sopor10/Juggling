@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-pr_filter='Category!=Ui&Category!=MainOnly'
+pr_filter='Category!=Ui&Category!=MainOnly&Category!=Architecture'
 export JUGGLING_FEEDING_SAMPLE_COUNT=200
 
 run_mutation_target() {
