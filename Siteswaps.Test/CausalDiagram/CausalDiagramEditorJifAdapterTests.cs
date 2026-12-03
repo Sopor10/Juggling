@@ -336,6 +336,28 @@ public sealed class CausalDiagramEditorJifAdapterTests
     }
 
     [Test]
+    public void BuildOverloadsProduceEquivalentDiagramsForMultipleOrbitShapes()
+    {
+        foreach (
+            var siteswap in new[]
+            {
+                new SiteswapPattern(3),
+                new SiteswapPattern(5, 3, 1),
+                new SiteswapPattern(7, 5, 6),
+            }
+        )
+        {
+            var hands = PassingHandOrder.Create(numberOfJugglers: 1);
+            var steps = SiteswapDiagramBuilder.ComputeSteps(siteswap, hands.Length);
+            var expected = SiteswapDiagramBuilder.Build(siteswap, hands, steps);
+
+            SiteswapDiagramBuilder.Build(siteswap, numberOfJugglers: 1)
+                .Should()
+                .BeEquivalentTo(expected);
+        }
+    }
+
+    [Test]
     public void IncompleteGraph_ReturnsUnavailableReasonWithoutThrowing()
     {
         var state = CausalDiagramEditorState.CreateEmpty();
