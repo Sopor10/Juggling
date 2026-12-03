@@ -1,4 +1,6 @@
 extern alias JifDetails;
+using System.Runtime.ExceptionServices;
+
 using FluentAssertions;
 
 using FsCheck;
@@ -203,9 +205,29 @@ public sealed class CausalStartPropsPropertyTests
     {
         var allSiteswapDifferences = new List<(string Notation, string Difference)>();
         var matchingSiteswaps = new List<string>();
-        foreach (var notation in GeneratedSiteswaps)
+        var siteswapDifferences = new string?[GeneratedSiteswaps.Length];
+        var siteswapFailures = new ExceptionDispatchInfo?[GeneratedSiteswaps.Length];
+        Parallel.For(
+            0,
+            GeneratedSiteswaps.Length,
+            new ParallelOptions { MaxDegreeOfParallelism = 3 },
+            index =>
+            {
+                try
+                {
+                    siteswapDifferences[index] = CompareSiteswap(GeneratedSiteswaps[index]);
+                }
+                catch (Exception exception)
+                {
+                    siteswapFailures[index] = ExceptionDispatchInfo.Capture(exception);
+                }
+            }
+        );
+        for (var index = 0; index < GeneratedSiteswaps.Length; index++)
         {
-            var difference = CompareSiteswap(notation);
+            siteswapFailures[index]?.Throw();
+            var notation = GeneratedSiteswaps[index];
+            var difference = siteswapDifferences[index];
             if (difference is null)
                 matchingSiteswaps.Add(notation);
             else
