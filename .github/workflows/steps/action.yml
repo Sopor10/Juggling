@@ -21,6 +21,9 @@ runs:
         cat "$log_file" >&2
         exit 1
       shell: bash
+    - name: Restore local .NET tool shims
+      run: dotnet tool restore
+      shell: bash
     - name: Csharpier
       run: dotnet csharpier check .
       shell: bash
