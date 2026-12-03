@@ -12,11 +12,10 @@ public class ArchitectureTests
     private const string GeneratorNamespace = "Siteswaps.Generator.Core.Generator";
     private const string ComponentsNamespace = "Siteswaps.Generator.Components";
 
-    private readonly Architecture Architecture = new ArchLoader()
+    private static readonly Architecture Architecture = new ArchLoader()
         .LoadAssemblies(
             typeof(Siteswaps.Generator.AssemblyInfo).Assembly,
-            typeof(Siteswaps.Generator.Core.Generator.SiteswapGenerator).Assembly,
-            typeof(Siteswaps.Jif.Components.PassistAnimation).Assembly
+            typeof(Siteswaps.Generator.Core.Generator.SiteswapGenerator).Assembly
         )
         .Build();
 

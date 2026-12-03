@@ -5,7 +5,12 @@ using FluentAssertions;
 using Siteswaps.Generator.Components.Feeding;
 using Siteswaps.Generator.Components.SiteswapLab;
 using CausalStartPropsCalculator = JifDetails::Siteswap.Details.CausalDiagram.CausalStartPropsCalculator;
+using CausalArrow = JifDetails::Siteswap.Details.CausalDiagram.DiagramArrow;
+using DiagramSet = JifDetails::Siteswap.Details.CausalDiagram.DiagramSet;
+using DiagramThrow = JifDetails::Siteswap.Details.CausalDiagram.DiagramThrow;
+using Hand = JifDetails::Siteswap.Details.CausalDiagram.Hand;
 using PassingDiagramBuilder = JifDetails::Siteswap.Details.CausalDiagram.PassingDiagramBuilder;
+using Person = JifDetails::Siteswap.Details.CausalDiagram.Person;
 using Siteswap = JifDetails::Siteswap.Details.Siteswap;
 using SiteswapDiagramBuilder = JifDetails::Siteswap.Details.CausalDiagram.SiteswapDiagramBuilder;
 using StartProps = JifDetails::Siteswap.Details.CausalDiagram.StartProps;
@@ -114,6 +119,104 @@ public class CausalStartPropsTests
         );
 
         inferred.Should().BeEquivalentTo(diagram.StartProps);
+    }
+
+    [Test]
+    public void Periodic_analysis_preserves_decimal_fallback_for_fractional_and_large_times()
+    {
+        foreach (var time in new[] { 0.25m, (decimal)long.MaxValue })
+        {
+            var diagram = SingleThrowPeriodicDiagram(time);
+            var result = CausalStartPropsCalculator.AnalyzePeriodicCausalDiagram(diagram);
+
+            result.StartProps.Should().BeEquivalentTo(
+                new Dictionary<string, StartProps> { ["A"] = new(Left: 0, Right: 1) }
+            );
+            result.FullPeriodMultiplier.Should().Be(1);
+            result.SeedingCompletionTime.Should().Be(time);
+        }
+    }
+
+    [Test]
+    public void Periodic_analysis_preserves_int_minimum_shift_boundary()
+    {
+        foreach (var (period, atBoundaryTime, belowBoundaryTime) in new[]
+        {
+            (1, 2_147_483_650m, 2_147_483_651m),
+            (3, 6_442_450_946m, 6_442_450_949m),
+        })
+        {
+            var atBoundary = () => CausalStartPropsCalculator.AnalyzePeriodicCausalDiagram(
+                NegativeShiftBoundaryDiagram(atBoundaryTime, period)
+            );
+            atBoundary.Should().Throw<InvalidOperationException>();
+
+            var belowBoundary = () => CausalStartPropsCalculator.AnalyzePeriodicCausalDiagram(
+                NegativeShiftBoundaryDiagram(belowBoundaryTime, period)
+            );
+            belowBoundary.Should().Throw<OverflowException>();
+        }
+    }
+
+    [Test]
+    public void Periodic_analysis_falls_back_when_adjusted_integral_time_exceeds_int64()
+    {
+        var time = (decimal)long.MaxValue - 2m;
+        var period = int.MaxValue;
+        var diagram = SingleThrowPeriodicDiagram(time, period, period - 2);
+
+        var result = CausalStartPropsCalculator.AnalyzePeriodicCausalDiagram(diagram);
+
+        result.StartProps.Should().BeEquivalentTo(
+            new Dictionary<string, StartProps> { ["A"] = new(Left: 0, Right: 1) }
+        );
+        result.FullPeriodMultiplier.Should().Be(1);
+        result.SeedingCompletionTime.Should().Be(time);
+    }
+
+    private static DiagramSet NegativeShiftBoundaryDiagram(decimal candidateTime, int period)
+    {
+        var person = new Person("A");
+        var left = new Hand("L", person);
+        var right = new Hand("R", person);
+        var leftThrow = new DiagramThrow(left, 0m);
+        var rightThrow = new DiagramThrow(right, 0m);
+        var laterRightThrow = new DiagramThrow(right, candidateTime);
+        var arrows = ImmutableList.Create(
+            new CausalArrow(leftThrow, rightThrow, Step: 0, person, OrbitIndex: 0),
+            new CausalArrow(rightThrow, leftThrow, Step: 0, person, OrbitIndex: 0),
+            new CausalArrow(laterRightThrow, leftThrow, Step: 0, person, OrbitIndex: 0)
+        );
+        return new DiagramSet(
+            Hands: ImmutableList.Create(left, right),
+            Jugglers: ImmutableList.Create(person),
+            Throws: ImmutableList.Create(leftThrow, rightThrow, laterRightThrow),
+            CausalArrows: arrows,
+            LadderArrows: ImmutableList<CausalArrow>.Empty,
+            TimeStretchFactor: 1,
+            StepCount: period,
+            LimbPermutation: ImmutableList<int>.Empty,
+            StartProps: ImmutableDictionary<string, StartProps>.Empty
+        );
+    }
+
+    private static DiagramSet SingleThrowPeriodicDiagram(decimal time, int period = 2, int step = 0)
+    {
+        var person = new Person("A");
+        var hand = new Hand("R", person);
+        var node = new DiagramThrow(hand, time);
+        var arrow = new CausalArrow(node, node, Step: step, person, OrbitIndex: 0);
+        return new DiagramSet(
+            Hands: ImmutableList.Create(hand),
+            Jugglers: ImmutableList.Create(person),
+            Throws: ImmutableList.Create(node),
+            CausalArrows: ImmutableList.Create(arrow),
+            LadderArrows: ImmutableList<CausalArrow>.Empty,
+            TimeStretchFactor: 1,
+            StepCount: period,
+            LimbPermutation: ImmutableList<int>.Empty,
+            StartProps: ImmutableDictionary<string, StartProps>.Empty
+        );
     }
 
     private static ImmutableDictionary<string, StartProps> GraphCounts(

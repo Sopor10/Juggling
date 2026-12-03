@@ -1,5 +1,4 @@
 using Siteswap.Details.CausalDiagram;
-using DiagramThrow = Siteswap.Details.CausalDiagram.DiagramThrow;
 
 namespace Siteswap.Details.Jif;
 
@@ -36,7 +35,10 @@ public static class JifMapper
             .Select((juggler, index) => CreateJuggler(juggler.Name, index, numberOfJugglers))
             .ToList();
         var propCount = (int)siteswap.NumberOfObjects();
-        var propOrbitColors = GetPropOrbitColors(diagram, siteswap, diagram.Throws, propCount);
+        var heights = diagram
+            .Throws.Select(node => diagram.HeightOf(node) ?? 0)
+            .ToArray();
+        var propOrbitColors = GetPropOrbitColors(siteswap, heights, propCount);
         var props = Enumerable
             .Range(0, propCount)
             .Select(i => new JifObject
@@ -53,9 +55,9 @@ public static class JifMapper
             })
             .ToList();
         var throws = diagram
-            .Throws.Select(node =>
+            .Throws.Select((node, index) =>
             {
-                var height = diagram.HeightOf(node) ?? 0;
+                var height = heights[index];
                 return new JifThrow
                 {
                     Time = node.Time,
@@ -97,23 +99,22 @@ public static class JifMapper
     }
 
     private static string[] GetPropOrbitColors(
-        DiagramSet diagram,
         global::Siteswap.Details.Siteswap siteswap,
-        IReadOnlyList<DiagramThrow> throws,
+        IReadOnlyList<int> heights,
         int propCount
     )
     {
         var orbitByBeat = GetOrbitByBeat(siteswap);
-        var assignedProps = new bool[throws.Count];
+        var assignedProps = new bool[heights.Count];
         var colors = new List<string>(propCount);
-        for (var beat = 0; beat < throws.Count; beat++)
+        for (var beat = 0; beat < heights.Count; beat++)
         {
-            if (assignedProps[beat] || (diagram.HeightOf(throws[beat]) ?? 0) <= 0)
+            if (assignedProps[beat] || heights[beat] <= 0)
                 continue;
 
             var orbitIndex = orbitByBeat[beat % siteswap.Length];
             colors.Add(OrbitColorPalette.For(orbitIndex));
-            MarkPropOrbit(beat, diagram, throws, assignedProps);
+            MarkPropOrbit(beat, heights, assignedProps);
         }
 
         if (colors.Count != propCount)
@@ -142,19 +143,18 @@ public static class JifMapper
 
     private static void MarkPropOrbit(
         int startBeat,
-        DiagramSet diagram,
-        IReadOnlyList<DiagramThrow> throws,
+        IReadOnlyList<int> heights,
         bool[] assignedProps
     )
     {
         var landingBeat = startBeat;
-        while (landingBeat < throws.Count)
+        while (landingBeat < heights.Count)
         {
-            var landingHeight = diagram.HeightOf(throws[landingBeat % throws.Count]);
-            if (landingHeight is not > 0)
+            var landingHeight = heights[landingBeat % heights.Count];
+            if (landingHeight <= 0)
                 break;
-            assignedProps[landingBeat % throws.Count] = true;
-            landingBeat += landingHeight.Value;
+            assignedProps[landingBeat % heights.Count] = true;
+            landingBeat += landingHeight;
         }
     }
 

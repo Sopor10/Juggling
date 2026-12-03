@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Playwright;
-using Xunit;
+using NUnit.Framework;
 
 namespace PlaywrightTesting.Infrastructure;
 
@@ -9,7 +9,7 @@ namespace PlaywrightTesting.Infrastructure;
 /// browser traffic through Playwright routing. Kept in-repo so it compiles against the
 /// current Microsoft.Playwright API (RouteAsync return type changed in 1.62).
 /// </summary>
-public sealed class BlazorWebassemblyFixture<TProgram> : IAsyncLifetime, IAsyncDisposable
+public sealed class BlazorWebassemblyFixture<TProgram> : IAsyncDisposable
     where TProgram : class
 {
     private readonly PlaywrightFixture _fixture = new();

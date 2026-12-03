@@ -1,23 +1,24 @@
 using FluentAssertions;
 using Microsoft.Playwright;
+using NUnit.Framework;
 using PlaywrightTesting.Infrastructure;
-using Xunit;
 using Program = Siteswaps.E2ETests.Server.Program;
 
 namespace Siteswaps.E2ETests.Ux;
 
 /// <summary>Encodes filter bottom-sheet focus, dismiss, and contrast UX contracts.</summary>
-[Trait("Category", "Ui")]
-public class WizardFilterSheetUxTests(SharedBlazorFixture host) : IClassFixture<SharedBlazorFixture>
+[TestFixture]
+[Category("Ui")]
+public class WizardFilterSheetUxTests : E2ETestBase
 {
     /// <summary>Summary: Filter sheet must trap Tab focus inside the dialog while open.</summary>
-    [Fact]
+    [Test]
     public async Task Filter_Sheet_Traps_Keyboard_Focus()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
-        var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
+        var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(Host.Fixture));
         await wizard.WaitUntilLoadedAsync();
         await wizard.AdvanceToFiltersAsync();
         await wizard.OpenAddFilterSheetAsync();
@@ -40,13 +41,13 @@ public class WizardFilterSheetUxTests(SharedBlazorFixture host) : IClassFixture<
     }
 
     /// <summary>Summary: Escape and backdrop dismiss must close the filter sheet without trapping the user.</summary>
-    [Fact]
+    [Test]
     public async Task Filter_Sheet_Dismisses_With_Escape_And_Backdrop()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
-        var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
+        var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(Host.Fixture));
         await wizard.WaitUntilLoadedAsync();
         await wizard.AdvanceToFiltersAsync();
 

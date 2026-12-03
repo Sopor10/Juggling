@@ -1,5 +1,5 @@
 using Microsoft.Playwright;
-using Xunit;
+using NUnit.Framework;
 
 namespace PlaywrightTesting.Infrastructure;
 
@@ -7,7 +7,7 @@ namespace PlaywrightTesting.Infrastructure;
 /// Local Playwright browser host compiled against the repo's Microsoft.Playwright version.
 /// Replaces <c>Sopor10.Playwright.Testing</c> which was built against an older RouteAsync shape.
 /// </summary>
-public sealed class PlaywrightFixture : IAsyncLifetime
+public sealed class PlaywrightFixture
 {
     public IBrowser Browser { get; private set; } = null!;
 

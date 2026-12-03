@@ -28,12 +28,11 @@ public static class CausalStartPropsCalculator
             _ => new StartProps(Left: 0, Right: 0),
             StringComparer.Ordinal
         );
-        var totalHeight = diagram.Throws.Sum(node => diagram.HeightOf(node) ?? 0);
+        var (totalHeight, positiveThrows) = GetPositiveThrows(diagram);
         if (totalHeight % diagram.StepCount != 0)
             throw new InvalidOperationException(
                 "A periodic causal diagram must have an integral prop count."
             );
-        var positiveThrows = diagram.Throws.Where(node => diagram.HeightOf(node) is > 0).ToArray();
         if (positiveThrows.Length == 0)
             return new CausalStartPropsResult(
                 counts.ToImmutableDictionary(StringComparer.Ordinal),
@@ -42,17 +41,19 @@ public static class CausalStartPropsCalculator
             );
 
         var period = (decimal)diagram.StepCount;
+        var integralPeriod = (long)diagram.StepCount;
         var handCount = 2m * diagram.TimeStretchFactor;
         var outgoingArrows = diagram
             .CausalArrows.GroupBy(arrow => Key(arrow.From))
             .ToDictionary(group => group.Key, group => group.ToArray());
         var throwsByHand = positiveThrows
-            .Select((node, index) => (Node: node, Index: index))
+            .Select((node, index) =>
+            {
+                var hasIntegralTime = TryGetIntegralInt64(node.Time, out var integralTime);
+                return (Node: node, Index: index, HasIntegralTime: hasIntegralTime, IntegralTime: integralTime);
+            })
             .GroupBy(item => HandKey(item.Node.Hand))
-            .ToDictionary(
-                group => group.Key,
-                group => group.OrderBy(item => item.Node.Time).ToArray()
-            );
+            .ToDictionary(group => group.Key, group => group.ToArray());
 
         var successor = new int[positiveThrows.Length];
         var periodShift = new int[positiveThrows.Length];
@@ -67,37 +68,20 @@ public static class CausalStartPropsCalculator
                     $"No positive throw exists on landing hand {landingHand.Person.Name}/{landingHand.Name}."
                 );
 
-            var next = candidates
-                .Select(candidate =>
-                {
-                    var shift = decimal.ToInt32(
-                        decimal.Ceiling((landingTime - candidate.Node.Time) / period)
-                    );
-                    shift = Math.Max(0, shift);
-                    return (
-                        candidate.Index,
-                        Shift: shift,
-                        Time: candidate.Node.Time + shift * period
-                    );
-                })
-                .OrderBy(candidate => candidate.Time)
-                .First();
-            if (
-                candidates.Count(candidate =>
-                    candidate.Node.Time
-                        + Math.Max(
-                            0,
-                            decimal.ToInt32(
-                                decimal.Ceiling((landingTime - candidate.Node.Time) / period)
-                            )
-                        ) * period
-                    == next.Time
-                ) != 1
-            )
-                throw new InvalidOperationException(
-                    $"Landing from {key} has more than one next throw on its target hand."
-                );
-
+            var hasIntegralLandingTime = TryGetIntegralInt64(
+                landingTime,
+                out var integralLandingTime
+            );
+            var next = FindNextSuccessor(
+                key,
+                landingHand,
+                landingTime,
+                hasIntegralLandingTime,
+                integralLandingTime,
+                period,
+                integralPeriod,
+                candidates
+            );
             successor[index] = next.Index;
             periodShift[index] = next.Shift;
         }
@@ -178,6 +162,207 @@ public static class CausalStartPropsCalculator
         return new CausalStartPropsResult(startProps, fullPeriodMultiplier, seedingCompletionTime);
     }
 
+    private static (int TotalHeight, DiagramThrow[] PositiveThrows) GetPositiveThrows(
+        DiagramSet diagram
+    )
+    {
+        var causalArrowsBySource = diagram
+            .CausalArrows.GroupBy(arrow => arrow.From)
+            .ToDictionary(group => group.Key, group => group.ToArray());
+        var positiveThrowList = new List<DiagramThrow>(diagram.Throws.Count);
+        var totalHeight = 0;
+        foreach (var node in diagram.Throws)
+        {
+            var height = diagram.HeightOf(node, causalArrowsBySource);
+            if (height is not int throwHeight)
+                continue;
+
+            totalHeight = checked(totalHeight + throwHeight);
+            if (throwHeight > 0)
+                positiveThrowList.Add(node);
+        }
+
+        return (totalHeight, positiveThrowList.ToArray());
+    }
+
+    private static (int Index, int Shift) FindNextSuccessor(
+        NodeKey key,
+        Hand landingHand,
+        decimal landingTime,
+        bool hasIntegralLandingTime,
+        long integralLandingTime,
+        decimal period,
+        long integralPeriod,
+        (DiagramThrow Node, int Index, bool HasIntegralTime, long IntegralTime)[] candidates
+    )
+    {
+        var nextIndex = -1;
+        var nextShift = 0;
+        var nextTime = decimal.MaxValue;
+        var hasNext = false;
+        var hasDuplicateNext = false;
+        var usedIntegralPath =
+            hasIntegralLandingTime
+            && TryFindIntegralSuccessor(
+                integralLandingTime,
+                integralPeriod,
+                candidates,
+                out nextIndex,
+                out nextShift,
+                out hasNext,
+                out hasDuplicateNext
+            );
+        if (!usedIntegralPath)
+        {
+            nextIndex = -1;
+            nextShift = 0;
+            nextTime = decimal.MaxValue;
+            hasNext = false;
+            hasDuplicateNext = false;
+            foreach (var candidate in candidates)
+            {
+                var shift = decimal.ToInt32(
+                    decimal.Ceiling((landingTime - candidate.Node.Time) / period)
+                );
+                shift = Math.Max(0, shift);
+                var time = candidate.Node.Time + shift * period;
+                if (!hasNext || time < nextTime)
+                {
+                    nextIndex = candidate.Index;
+                    nextShift = shift;
+                    nextTime = time;
+                    hasNext = true;
+                    hasDuplicateNext = false;
+                }
+                else if (time == nextTime)
+                {
+                    hasDuplicateNext = true;
+                }
+            }
+        }
+        if (!hasNext)
+            throw new InvalidOperationException(
+                $"No positive throw exists on landing hand {landingHand.Person.Name}/{landingHand.Name}."
+            );
+        if (hasDuplicateNext)
+            throw new InvalidOperationException(
+                $"Landing from {key} has more than one next throw on its target hand."
+            );
+
+        return (nextIndex, nextShift);
+    }
+
+    private static bool TryFindIntegralSuccessor(
+        long landingTime,
+        long integralPeriod,
+        (DiagramThrow Node, int Index, bool HasIntegralTime, long IntegralTime)[] candidates,
+        out int nextIndex,
+        out int nextShift,
+        out bool hasNext,
+        out bool hasDuplicateNext
+    )
+    {
+        nextIndex = -1;
+        nextShift = 0;
+        hasNext = false;
+        hasDuplicateNext = false;
+        long nextTime = long.MaxValue;
+
+        foreach (var candidate in candidates)
+        {
+            if (
+                !candidate.HasIntegralTime
+                || !TryGetIntegralShift(
+                    landingTime,
+                    candidate.IntegralTime,
+                    integralPeriod,
+                    out var candidateShift
+                )
+            )
+                return false;
+
+            var shift = Math.Max(0, candidateShift);
+            long time;
+            try
+            {
+                time = checked(candidate.IntegralTime + checked((long)shift * integralPeriod));
+            }
+            catch (OverflowException)
+            {
+                return false;
+            }
+
+            if (!hasNext || time < nextTime)
+            {
+                nextIndex = candidate.Index;
+                nextShift = shift;
+                nextTime = time;
+                hasNext = true;
+                hasDuplicateNext = false;
+            }
+            else if (time == nextTime)
+            {
+                hasDuplicateNext = true;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool TryGetIntegralShift(
+        long landing,
+        long candidate,
+        long integralPeriod,
+        out int shift
+    )
+    {
+        shift = 0;
+        if (landing <= candidate)
+        {
+            try
+            {
+                var distance = checked(candidate - landing);
+                if (distance == 0)
+                    return true;
+
+                var negativeShiftMagnitude = distance / integralPeriod;
+                return negativeShiftMagnitude <= 2_147_483_648L;
+            }
+            catch (OverflowException)
+            {
+                return false;
+            }
+        }
+
+        try
+        {
+            var difference = checked(landing - candidate);
+            var integralShift = difference / integralPeriod;
+            if (difference % integralPeriod != 0)
+                integralShift = checked(integralShift + 1);
+            shift = checked((int)integralShift);
+            return true;
+        }
+        catch (OverflowException)
+        {
+            return false;
+        }
+    }
+
+    private static bool TryGetIntegralInt64(decimal value, out long result)
+    {
+        try
+        {
+            result = decimal.ToInt64(value);
+            return (decimal)result == value;
+        }
+        catch (OverflowException)
+        {
+            result = 0;
+            return false;
+        }
+    }
+
     private static int LeastCommonMultiple(int left, int right) =>
         checked(left / GreatestCommonDivisor(left, right) * right);
 
@@ -208,7 +393,7 @@ public static class CausalStartPropsCalculator
             ? arrows[0].To.Time + handCount
             : throw new InvalidOperationException($"Throw at {node.Time} has no causal target.");
 
-    private static string HandKey(Hand hand) => $"{hand.Person.Name}/{hand.Name}";
+    private static (string Person, string Hand) HandKey(Hand hand) => (hand.Person.Name, hand.Name);
 
     /// <summary>
     /// Completes the causal-root estimate with the remaining clubs, assigned in natural

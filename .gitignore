@@ -20,3 +20,8 @@ node_modules
 
 review-artifacts
 artifact-diffs/
+**/StrykerOutput/
+
+# BenchmarkDotNet generated working files
+Generator/Siteswaps.Generator.Benchmarks/.bdn/
+BenchmarkDotNet.Artifacts/*.log

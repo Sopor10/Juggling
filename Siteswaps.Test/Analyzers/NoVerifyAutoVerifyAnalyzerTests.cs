@@ -7,8 +7,12 @@ using Siteswaps.Analyzers;
 
 namespace Siteswaps.Test.Analyzers;
 
+[Category("MainOnly")]
 public sealed class NoVerifyAutoVerifyAnalyzerTests
 {
+    private static readonly ImmutableArray<MetadataReference> PlatformReferences =
+        [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)];
+
     [Test]
     public async Task ReportsVerifyAutoVerifyInvocationWithCliGuidance()
     {
@@ -87,13 +91,10 @@ public sealed class NoVerifyAutoVerifyAnalyzerTests
 
     private static async Task<ImmutableArray<Diagnostic>> Analyze(string source)
     {
-        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-            .Split(Path.PathSeparator)
-            .Select(path => MetadataReference.CreateFromFile(path));
         var compilation = CSharpCompilation.Create(
             "AnalyzerTestAssembly",
             [CSharpSyntaxTree.ParseText(source)],
-            references,
+            PlatformReferences,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
         );
 

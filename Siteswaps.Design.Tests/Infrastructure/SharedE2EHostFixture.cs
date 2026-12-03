@@ -15,5 +15,5 @@ public sealed class SharedE2EHostFixture
     }
 
     [OneTimeTearDown]
-    public Task DisposeAsync() => Host.DisposeAsync();
+    public Task DisposeAsync() => SharedBlazorFixture.DisposeAsync();
 }

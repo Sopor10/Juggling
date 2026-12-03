@@ -236,7 +236,33 @@ public record DiagramSet(
 {
     public int? HeightOf(DiagramThrow source)
     {
+        if (source is null)
+            return null;
+
         var arrows = CausalArrows.Where(arrow => arrow.From == source).ToArray();
+        return HeightOf(arrows);
+    }
+
+    public IReadOnlyDictionary<DiagramThrow, int?> GetThrowHeights()
+    {
+        var arrowsBySource = BuildCausalArrowsBySource();
+        return Throws.ToDictionary(
+            source => source,
+            source => HeightOf(source, arrowsBySource)
+        );
+    }
+
+    private IReadOnlyDictionary<DiagramThrow, DiagramArrow[]> BuildCausalArrowsBySource() =>
+        CausalArrows.GroupBy(arrow => arrow.From)
+            .ToDictionary(group => group.Key, group => group.ToArray());
+
+    internal int? HeightOf(
+        DiagramThrow source,
+        IReadOnlyDictionary<DiagramThrow, DiagramArrow[]> causalArrowsBySource
+    ) => causalArrowsBySource.TryGetValue(source, out var arrows) ? HeightOf(arrows) : null;
+
+    private int? HeightOf(DiagramArrow[] arrows)
+    {
         if (arrows.Length == 0)
             return null;
         if (arrows.Length != 1)

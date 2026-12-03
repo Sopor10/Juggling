@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='utf-8' />
+<title>Siteswaps.Generator.Test.Performance.CausalStartPropsBenchmarks</title>
+
+<style type="text/css">
+	table { border-collapse: collapse; display: block; width: 100%; overflow: auto; }
+	td, th { padding: 6px 13px; border: 1px solid #ddd; text-align: right; }
+	tr { background-color: #fff; border-top: 1px solid #ccc; }
+	tr:nth-child(even) { background: #f8f8f8; }
+</style>
+</head>
+<body>
+<pre><code>
+BenchmarkDotNet v0.16.0-preview.2, Linux Ubuntu 24.04.3 LTS (Noble Numbat) (container)
+AMD EPYC-Rome Processor 3.60GHz, 6 CPU, 6 logical and 6 physical cores
+Memory: 7.75 GB Total, 1.56 GB Available
+.NET SDK 11.0.100
+  [Host]   : .NET 11.0.0 (11.0.0, 11.0.26.53018), X64 RyuJIT x86-64-v3
+  ShortRun : .NET 11.0.0 (11.0.0, 11.0.26.53018), X64 RyuJIT x86-64-v3
+</code></pre>
+<pre><code>Job=ShortRun  IterationCount=3  LaunchCount=1  
+WarmupCount=3  
+</code></pre>
+
+<table>
+<thead><tr><th>Method          </th><th>JugglerCount</th><th>Period</th><th>Mean</th><th>Error</th><th>StdDev</th><th>Gen0</th><th>Gen1</th><th>Allocated</th>
+</tr>
+</thead><tbody><tr><td>AnalyzePrebuiltDiagram</td><td>2</td><td>2</td><td>3.989 μs</td><td>0.1830 μs</td><td>0.0100 μs</td><td>0.7019</td><td>-</td><td>5.74 KB</td>
+</tr><tr><td>AnalyzePrebuiltDiagram</td><td>2</td><td>4</td><td>7.427 μs</td><td>11.8002 μs</td><td>0.6468 μs</td><td>1.1063</td><td>0.0076</td><td>9.09 KB</td>
+</tr><tr><td>AnalyzePrebuiltDiagram</td><td>2</td><td>5</td><td>16.763 μs</td><td>0.1332 μs</td><td>0.0073 μs</td><td>2.1667</td><td>0.0305</td><td>17.88 KB</td>
+</tr><tr><td>AnalyzePrebuiltDiagram</td><td>4</td><td>2</td><td>7.255 μs</td><td>3.7626 μs</td><td>0.2062 μs</td><td>1.2665</td><td>-</td><td>10.45 KB</td>
+</tr><tr><td>AnalyzePrebuiltDiagram</td><td>4</td><td>4</td><td>11.936 μs</td><td>8.8065 μs</td><td>0.4827 μs</td><td>1.6632</td><td>0.0153</td><td>13.64 KB</td>
+</tr><tr><td>AnalyzePrebuiltDiagram</td><td>4</td><td>5</td><td>29.363 μs</td><td>4.9529 μs</td><td>0.2715 μs</td><td>4.3945</td><td>0.1221</td><td>36.04 KB</td>
+</tr><tr><td>AnalyzePrebuiltDiagram</td><td>5</td><td>2</td><td>8.813 μs</td><td>7.3885 μs</td><td>0.4050 μs</td><td>1.4038</td><td>0.0153</td><td>11.55 KB</td>
+</tr><tr><td>AnalyzePrebuiltDiagram</td><td>5</td><td>4</td><td>16.742 μs</td><td>4.2031 μs</td><td>0.2304 μs</td><td>2.3193</td><td>0.0305</td><td>19.19 KB</td>
+</tr><tr><td>AnalyzePrebuiltDiagram</td><td>5</td><td>5</td><td>37.778 μs</td><td>38.4666 μs</td><td>2.1085 μs</td><td>4.8828</td><td>0.1831</td><td>40.29 KB</td>
+</tr></tbody></table>
+</body>
+</html>

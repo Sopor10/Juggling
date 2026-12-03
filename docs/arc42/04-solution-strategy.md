@@ -37,7 +37,7 @@ Filters implement a common interface and can be combined with AND/OR logic.
 | **Language** | C# 13 | Strong typing, modern features, performance |
 | **Web UI** | Blazor WebAssembly | Share code with backend, .NET ecosystem |
 | **Visualization** | Mermaid/SVG | Standard formats, lightweight |
-| **Testing** | xUnit + Playwright | Unit and E2E coverage |
+| **Testing** | NUnit + Microsoft Testing Platform + Playwright | Unit, component, E2E, and design screenshot coverage |
 
 ## Quality Approach
 

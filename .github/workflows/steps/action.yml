@@ -25,8 +25,10 @@ runs:
     - name: Test
       run: |
         if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-          dotnet test --filter "Category!=Ui"
+          export JUGGLING_FEEDING_SAMPLE_COUNT=200
+          dotnet test --filter "Category!=Ui&Category!=MainOnly"
         else
+          export JUGGLING_FEEDING_SAMPLE_COUNT=2000
           dotnet test
         fi
       shell: bash

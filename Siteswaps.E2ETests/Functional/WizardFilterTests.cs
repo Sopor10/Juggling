@@ -1,21 +1,22 @@
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
+using NUnit.Framework;
 using PlaywrightTesting.Infrastructure;
-using Xunit;
 using Program = Siteswaps.E2ETests.Server.Program;
 
 namespace Siteswaps.E2ETests.Functional;
 
 /// <summary>Filter sheet and list contracts for wizard step 3 (clamp feedback lives in Ux).</summary>
-[Trait("Category", "Ui")]
-public class WizardFilterTests(SharedBlazorFixture host) : IClassFixture<SharedBlazorFixture>
+[TestFixture]
+[Category("Ui")]
+public class WizardFilterTests : E2ETestBase
 {
     /// <summary>Summary: Saving a number filter must show it in the list and removing it must clear the list.</summary>
-    [Fact]
+    [Test]
     public async Task Number_Filter_Can_Be_Added_And_Removed()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
-        var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(Host.Fixture));
         await wizard.WaitUntilLoadedAsync();
         await wizard.AdvanceToFiltersAsync();
 
@@ -31,11 +32,11 @@ public class WizardFilterTests(SharedBlazorFixture host) : IClassFixture<SharedB
     }
 
     /// <summary>Summary: State filter beat buttons cycle from don't-care through occupied and free back to don't-care.</summary>
-    [Fact]
+    [Test]
     public async Task State_Filter_Cycles_To_DontCare()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
-        var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(Host.Fixture));
         var page = session.Page;
         await wizard.WaitUntilLoadedAsync();
         await wizard.AdvanceToFiltersAsync();

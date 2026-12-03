@@ -1,21 +1,22 @@
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
+using NUnit.Framework;
 using PlaywrightTesting.Infrastructure;
-using Xunit;
 using Program = Siteswaps.E2ETests.Server.Program;
 
 namespace Siteswaps.E2ETests.Functional;
 
 /// <summary>Generation contracts for the wizard flow with stock and constrained inputs.</summary>
-[Trait("Category", "Ui")]
-public class WizardGenerationTests(SharedBlazorFixture host) : IClassFixture<SharedBlazorFixture>
+[TestFixture]
+[Category("Ui")]
+public class WizardGenerationTests : E2ETestBase
 {
     /// <summary>Summary: Stock jugglers/period/clubs/throws must produce at least one siteswap.</summary>
-    [Fact]
+    [Test]
     public async Task Default_Params_Generate_Produces_Results()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
-        var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(Host.Fixture));
         await wizard.WaitUntilLoadedAsync();
 
         await wizard.AdvanceToGenerateAsync();
@@ -26,11 +27,11 @@ public class WizardGenerationTests(SharedBlazorFixture host) : IClassFixture<Sha
     }
 
     /// <summary>Summary: An impossible number filter must yield zero results for otherwise valid defaults.</summary>
-    [Fact]
+    [Test]
     public async Task Impossible_Number_Filter_Yields_Zero_Results()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
-        var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(Host.Fixture));
         await wizard.WaitUntilLoadedAsync();
         await wizard.AdvanceToFiltersAsync();
 
@@ -43,11 +44,11 @@ public class WizardGenerationTests(SharedBlazorFixture host) : IClassFixture<Sha
     }
 
     /// <summary>Summary: Result cards must report club counts inside the selected clubs range.</summary>
-    [Fact]
+    [Test]
     public async Task Clubs_Range_Is_Reflected_In_Result_Cards()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
-        var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(Host.Fixture));
         await wizard.WaitUntilLoadedAsync();
 
         await wizard.ClickNextAsync();

@@ -83,6 +83,29 @@ public class SiteswapCoreTests
     }
 
     [Test]
+    public void Siteswap_IsValid_Preserves_Landing_Set_Semantics_For_Edge_Cases()
+    {
+        int[][] cases =
+        [
+            [],
+            [-1, 0],
+            [0, -1, 0],
+            [1, 3, 0],
+            Enumerable.Repeat(1, Siteswap.MaxPeriodLength).ToArray(),
+            Enumerable.Repeat(1, Siteswap.MaxPeriodLength + 1).ToArray(),
+        ];
+
+        foreach (var items in cases)
+        {
+            var expected =
+                items.Select((height, index) => (height + index) % items.Length)
+                    .ToHashSet()
+                    .Count == items.Length;
+            Siteswap.CreateFromCorrect(items).IsValid().Should().Be(expected);
+        }
+    }
+
+    [Test]
     public void LocalSiteswap_Exposes_Global_Notation()
     {
         var local = Siteswap.CreateFromCorrect(5, 3, 1).GetLocalSiteswap(0, 2);

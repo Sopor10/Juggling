@@ -1,33 +1,33 @@
 using Microsoft.Playwright;
+using NUnit.Framework;
 using PlaywrightTesting.Infrastructure;
-using Xunit;
 
 namespace Siteswaps.E2ETests.Functional;
 
-[Trait("Category", "Ui")]
-public sealed class CausalDiagramArrowDragTests(SharedBlazorFixture host)
-    : IClassFixture<SharedBlazorFixture>
+[TestFixture]
+[Category("Ui")]
+public sealed class CausalDiagramArrowDragTests : E2ETestBase
 {
-    [Fact]
+    [Test]
     public async Task DraggingArrowOntoOccupiedThrowMovesItAndKeepsTemporaryGraphState()
     {
-        var page = await host.Fixture.Context!.NewPageAsync();
+        var page = await Host.Fixture.Context!.NewPageAsync();
         page.SetDefaultTimeout(15_000);
         await page.GotoAsync(
-            new Uri(E2EBaseUrl.FromFixture(host.Fixture), "causal-diagram-editor").AbsoluteUri
+            new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "causal-diagram-editor").AbsoluteUri
         );
         await page.GetByRole(AriaRole.Button, new() { Name = "Weiter zum Diagramm" }).ClickAsync();
         await page.Locator(".arrow-target-handle").First.WaitForAsync();
-        Assert.Equal("5", await page.Locator(".pd-node-label").First.TextContentAsync());
-        Assert.Equal(0, await page.Locator(".animation-unavailable").CountAsync());
+        Assert.That(await page.Locator(".pd-node-label").First.TextContentAsync(), Is.EqualTo("5"));
+        Assert.That(await page.Locator(".animation-unavailable").CountAsync(), Is.EqualTo(0));
 
         await page.Locator(".diagram-options summary").ClickAsync();
         var timelineWidth = page.Locator(".diagram-options input[type=range]").Nth(0);
         await timelineWidth.FocusAsync();
         await timelineWidth.PressAsync("ArrowRight");
         await timelineWidth.PressAsync("Tab");
-        Assert.Equal("600", await timelineWidth.InputValueAsync());
-        Assert.Contains("state=j4.", page.Url);
+        Assert.That(await timelineWidth.InputValueAsync(), Is.EqualTo("600"));
+        Assert.That(page.Url, Does.Contain("state=j4."));
         await page.Locator(".diagram-options summary").ClickAsync();
 
         var arrowHandle = page.Locator(".arrow-target-handle").First;
@@ -36,8 +36,8 @@ public sealed class CausalDiagramArrowDragTests(SharedBlazorFixture host)
         var originalUrl = page.Url;
         var destination = await page.Locator(".throw-hit-target").Nth(1).BoundingBoxAsync();
         var handle = await arrowHandle.BoundingBoxAsync();
-        Assert.NotNull(destination);
-        Assert.NotNull(handle);
+        Assert.That(destination, Is.Not.Null);
+        Assert.That(handle, Is.Not.Null);
 
         await page.Mouse.MoveAsync(handle!.X + handle.Width / 2, handle.Y + handle.Height / 2);
         await page.Mouse.DownAsync();
@@ -57,14 +57,14 @@ public sealed class CausalDiagramArrowDragTests(SharedBlazorFixture host)
             "({ edgeId, originalX }) => { const item = [...document.querySelectorAll('.arrow-target-handle')].find(node => node.dataset.edgeId === edgeId); return item && item.getAttribute('cx') !== originalX; }",
             new { edgeId, originalX }
         );
-        Assert.NotEqual(originalUrl, page.Url);
-        Assert.Contains("state=j4.", page.Url);
+        Assert.That(page.Url, Is.Not.EqualTo(originalUrl));
+        Assert.That(page.Url, Does.Contain("state=j4."));
     }
 
-    [Fact]
+    [Test]
     public async Task TouchDraggingArrowHandleDoesNotScrollTimelineOrCancelPointer()
     {
-        var browser = host.Fixture.Context?.Browser
+        var browser = Host.Fixture.Context?.Browser
             ?? throw new InvalidOperationException("Playwright browser is not available.");
         await using var context = await browser.NewContextAsync(
             new BrowserNewContextOptions
@@ -74,12 +74,12 @@ public sealed class CausalDiagramArrowDragTests(SharedBlazorFixture host)
                 ViewportSize = new ViewportSize { Width = 390, Height = 844 },
             }
         );
-        await BlazorTestServerProxy.InstallAsync(context, host.Fixture);
+        await BlazorTestServerProxy.InstallAsync(context, Host.Fixture);
         await E2ECulture.InstallAsync(context);
         var page = await context.NewPageAsync();
         page.SetDefaultTimeout(15_000);
         await page.GotoAsync(
-            new Uri(E2EBaseUrl.FromFixture(host.Fixture), "causal-diagram-editor").AbsoluteUri
+            new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "causal-diagram-editor").AbsoluteUri
         );
         await page.GetByRole(AriaRole.Button, new() { Name = "Weiter zum Diagramm" }).ClickAsync();
         await page.Locator(".arrow-target-handle").First.WaitForAsync();
@@ -118,10 +118,10 @@ public sealed class CausalDiagramArrowDragTests(SharedBlazorFixture host)
             }
             """
         );
-        Assert.NotNull(point);
-        Assert.Equal("none", point!.TouchAction);
-        Assert.True(point.HandleWidth >= 44);
-        Assert.True(point.HandleHeight >= 44);
+        Assert.That(point, Is.Not.Null);
+        Assert.That(point!.TouchAction, Is.EqualTo("none"));
+        Assert.That(point.HandleWidth >= 44, Is.True);
+        Assert.That(point.HandleHeight >= 44, Is.True);
 
         await page.Locator(".diagram-canvas")
             .EvaluateAsync(
@@ -164,68 +164,75 @@ public sealed class CausalDiagramArrowDragTests(SharedBlazorFixture host)
         await DispatchTouchEnd(cdp);
         await page.WaitForTimeoutAsync(200);
 
-        Assert.True(await page.EvaluateAsync<bool>("() => window.__arrowDownPrevented"));
-        Assert.True(await page.EvaluateAsync<bool>("() => window.__arrowCaptured"));
+        Assert.That(await page.EvaluateAsync<bool>("() => window.__arrowDownPrevented"), Is.True);
+        Assert.That(await page.EvaluateAsync<bool>("() => window.__arrowCaptured"), Is.True);
         var pointerEvents = await page.EvaluateAsync<string>(
             "() => JSON.stringify(window.__arrowEvents)"
         );
-        Assert.True(
+        Assert.That(
             await page.EvaluateAsync<int>("() => window.__arrowCancels") == 0,
+            Is.True,
             pointerEvents
         );
-        Assert.True(await page.EvaluateAsync<int>("() => window.__arrowMoves") > 0);
-        Assert.Equal(
-            scrollLeftBefore,
-            await scroller.EvaluateAsync<double>("element => element.scrollLeft")
+        Assert.That(await page.EvaluateAsync<int>("() => window.__arrowMoves") > 0, Is.True);
+        Assert.That(
+            await scroller.EvaluateAsync<double>("element => element.scrollLeft"),
+            Is.EqualTo(scrollLeftBefore)
         );
-        Assert.Equal(scrollTopBefore, await page.EvaluateAsync<double>("() => window.scrollY"));
+        Assert.That(
+            await page.EvaluateAsync<double>("() => window.scrollY"),
+            Is.EqualTo(scrollTopBefore)
+        );
         var finalX = await page.Locator($".arrow-target-handle[data-edge-id='{point.EdgeId}']")
             .First.GetAttributeAsync("cx");
-        Assert.NotEqual(point.OriginalX, finalX);
+        Assert.That(finalX, Is.Not.EqualTo(point.OriginalX));
     }
 
-    [Fact]
+    [Test]
     public async Task ClickingThrowSelectsItWithoutOpeningEditingActions()
     {
-        var page = await host.Fixture.Context!.NewPageAsync();
+        var page = await Host.Fixture.Context!.NewPageAsync();
         page.SetDefaultTimeout(15_000);
         page.PageError += (_, error) => Console.WriteLine($"PAGE ERROR: {error}");
         page.Console += (_, message) =>
             Console.WriteLine($"BROWSER CONSOLE: {message.Type} {message.Text}");
         await page.GotoAsync(
-            new Uri(E2EBaseUrl.FromFixture(host.Fixture), "causal-diagram-editor").AbsoluteUri
+            new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "causal-diagram-editor").AbsoluteUri
         );
         await page.GetByRole(AriaRole.Button, new() { Name = "Weiter zum Diagramm" }).ClickAsync();
         await page.Locator(".arrow-target-handle").First.WaitForAsync();
         var throwTarget = page.Locator(".throw-hit-target").First;
         await throwTarget.ClickAsync();
 
-        Assert.True(await page.Locator(".pd-node.selected").CountAsync() > 0);
-        Assert.Equal(0, await page.Locator(".throw-delete-action[role=button]").CountAsync());
-        Assert.Equal(0, await page.Locator(".node-inspector").CountAsync());
+        Assert.That(await page.Locator(".pd-node.selected").CountAsync() > 0, Is.True);
+        Assert.That(
+            await page.Locator(".throw-delete-action[role=button]").CountAsync(),
+            Is.EqualTo(0)
+        );
+        Assert.That(await page.Locator(".node-inspector").CountAsync(), Is.EqualTo(0));
     }
 
-    [Fact]
+    [Test]
     public async Task AddingJugglerCreatesOneThrowPerRepetition()
     {
-        var page = await host.Fixture.Context!.NewPageAsync();
+        var page = await Host.Fixture.Context!.NewPageAsync();
         page.SetDefaultTimeout(15_000);
         await page.GotoAsync(
-            new Uri(E2EBaseUrl.FromFixture(host.Fixture), "causal-diagram-editor").AbsoluteUri
+            new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "causal-diagram-editor").AbsoluteUri
         );
         await page.GetByRole(AriaRole.Button, new() { Name = "Weiter zum Diagramm" }).ClickAsync();
         await page.Locator(".diagram-options summary").ClickAsync();
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Jongleur hinzufügen" }).ClickAsync();
 
-        Assert.Equal(3, await page.Locator(".pd-juggler-label").CountAsync());
-        Assert.Equal(
-            "6",
-            await page.Locator(".pd-node-label[data-throw-id='J3-1']").First.TextContentAsync()
+        Assert.That(await page.Locator(".pd-juggler-label").CountAsync(), Is.EqualTo(3));
+        Assert.That(
+            await page.Locator(".pd-node-label[data-throw-id='J3-1']").First.TextContentAsync(),
+            Is.EqualTo("6")
         );
-        Assert.Equal(0, await page.Locator(".animation-unavailable").CountAsync());
-        Assert.False(await page.Locator("#blazor-error-ui").IsVisibleAsync());
-        Assert.Contains("state=j4.", page.Url);
+        Assert.That(await page.Locator(".animation-unavailable").CountAsync(), Is.EqualTo(0));
+        Assert.That(await page.Locator("#blazor-error-ui").IsVisibleAsync(), Is.False);
+        Assert.That(page.Url, Does.Contain("state=j4."));
     }
 
     private sealed class ArrowTouchPoints

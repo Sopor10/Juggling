@@ -1,12 +1,12 @@
 using Microsoft.Playwright;
-using Xunit;
+using NUnit.Framework;
 
 namespace Siteswaps.E2ETests;
 
 /// <summary>
 /// Playwright fixture that targets an already-running Blazor host (e.g. Aspire at http://localhost:7021).
 /// </summary>
-public sealed class ExternalBlazorAppFixture : IAsyncLifetime
+public sealed class ExternalBlazorAppFixture
 {
     public IPlaywright Playwright { get; private set; } = null!;
 

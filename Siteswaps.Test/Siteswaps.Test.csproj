@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <EnableNUnitRunner>true</EnableNUnitRunner>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Bogus" />
     <PackageReference Include="bunit" />
@@ -17,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Siteswap.Details\Siteswap.Details.csproj" />
     <ProjectReference Include="..\Siteswaps.Components\Siteswaps.Components.csproj" />
+    <ProjectReference Include="..\Siteswaps.Jif.Components\Siteswaps.Jif.Components.csproj" />
     <ProjectReference Include="..\Siteswaps.Design.Fixtures\Siteswaps.Design.Fixtures.csproj" />
     <ProjectReference Include="..\Siteswaps.Analyzers\Siteswaps.Analyzers.csproj" />
   </ItemGroup>

@@ -224,6 +224,254 @@ public class CausalDiagramEditorStateTests
     }
 
     [Test]
+    public void TryCreateFeeding_TieOnPeriodicDistancePrefersLowerCycleOffset()
+    {
+        const string pattern = "A: 1>B, 4>B\nB: 1>A";
+        CausalDiagramEditorState
+            .TryCreateFeeding(pattern, out var state, out var error)
+            .Should()
+            .BeTrue(error);
+
+        var edge = state!.CausalEdges.Single(item => item.FromThrowId == "P1-2");
+        edge.ToThrowId.Should().Be("P2-1");
+        edge.CycleOffset.Should().Be(0);
+    }
+
+    [Test]
+    public void TryCreateFeeding_SkipsOccupiedPeriodicTargetOffsets()
+    {
+        const string pattern = "A: 5>B, 5>B, 5>B, 5>B, 5>B\nB: 1>A, 1>A";
+        CausalDiagramEditorState
+            .TryCreateFeeding(pattern, out var state, out var error)
+            .Should()
+            .BeTrue(error);
+
+        state!.CausalEdges.Should().Contain(edge =>
+            edge.FromThrowId == "P1-3" && edge.ToThrowId == "P2-1" && edge.CycleOffset == 1
+        );
+        state.CausalEdges.Should().Contain(edge =>
+            edge.FromThrowId == "P1-5" && edge.ToThrowId == "P2-1" && edge.CycleOffset == 2
+        );
+    }
+
+    [Test]
+    public void TryCreateFeeding_MatchesLegacy501OffsetSearchForGeneratedPatterns()
+    {
+        var sawAdjacentFreeLowerOffset = false;
+        var sawAdjacentFreeUpperOffset = false;
+        var sawContiguousLowerRun = false;
+        var sawContiguousUpperRun = false;
+        var sawPositiveMidpoint = false;
+        var sawNegativeMidpoint = false;
+        var sawPositiveDeltaPositiveCycle = false;
+        var sawPositiveDeltaNegativeCycle = false;
+        var sawNegativeDeltaPositiveCycle = false;
+        var sawNegativeDeltaNegativeCycle = false;
+
+        for (var firstCount = 1; firstCount <= 5; firstCount++)
+        for (var secondCount = 1; secondCount <= 5; secondCount++)
+        for (var seed = 0; seed < 4; seed++)
+        {
+            var pattern = GeneratedFeedingPattern(
+                firstCount,
+                secondCount,
+                seed,
+                out var firstHeights,
+                out var secondHeights
+            );
+            CausalDiagramEditorState
+                .TryCreateFeeding(pattern, out var state, out var error)
+                .Should()
+                .BeTrue(error);
+
+            var cycleLength = firstCount / GreatestCommonDivisor(firstCount, secondCount) * secondCount;
+            var occupied = new HashSet<(string Id, int CycleOffset)>();
+            var expected = new List<(string FromThrowId, string ToThrowId, int CycleOffset)>();
+            var rowCounts = new[] { firstCount, secondCount };
+            var rowHeights = new[] { firstHeights, secondHeights };
+
+            for (var rowIndex = 0; rowIndex < 2; rowIndex++)
+            {
+                var targetJugglerId = rowIndex == 0 ? "P2" : "P1";
+                var targetRowCount = rowCounts[1 - rowIndex];
+                var sourceBeatDuration = cycleLength / rowCounts[rowIndex];
+                var targetBeatDuration = cycleLength / targetRowCount;
+                for (var beat = 0; beat < rowCounts[rowIndex]; beat++)
+                {
+                    var sourceId = $"P{rowIndex + 1}-{beat + 1}";
+                    var source = state!.Throws.Single(node => node.Id == sourceId);
+                    var causalTime =
+                        source.StartTime
+                        + rowHeights[rowIndex][beat] * sourceBeatDuration
+                        - 2m * targetBeatDuration;
+                    var bestTarget = (EditorThrow?)null;
+                    var bestOffset = 0;
+                    var bestDistance = decimal.MaxValue;
+
+                    foreach (var target in state.Throws.Where(node => node.JugglerId == targetJugglerId))
+                    {
+                        var cyclePosition = (causalTime - target.StartTime) / cycleLength;
+                        if (Math.Abs(cyclePosition) % 1m == 0.5m)
+                        {
+                            if (cyclePosition < 0m)
+                                sawNegativeMidpoint = true;
+                            else
+                                sawPositiveMidpoint = true;
+                        }
+                        var cycleBase = decimal.Floor(causalTime / cycleLength);
+                        var phase = causalTime - cycleBase * cycleLength;
+                        var phaseDelta = phase - target.StartTime;
+                        if (Math.Abs(phaseDelta) == cycleLength / 2m)
+                        {
+                            if (phaseDelta > 0m && cycleBase >= 0m)
+                                sawPositiveDeltaPositiveCycle = true;
+                            else if (phaseDelta > 0m)
+                                sawPositiveDeltaNegativeCycle = true;
+                            else if (cycleBase >= 0m)
+                                sawNegativeDeltaPositiveCycle = true;
+                            else
+                                sawNegativeDeltaNegativeCycle = true;
+                        }
+                        var nearestOffset = (int)Math.Round(cyclePosition, MidpointRounding.AwayFromZero);
+                        var firstOffset = nearestOffset - 250;
+                        _ = Enumerable.Range(firstOffset, 501);
+                        var floorOffset = (int)decimal.Floor(cyclePosition);
+                        var lowerRun = 0;
+                        for (var offset = floorOffset; offset >= firstOffset && occupied.Contains((target.Id, offset)); offset--)
+                            lowerRun++;
+                        var upperRun = 0;
+                        for (var offset = floorOffset + 1; offset <= firstOffset + 500 && occupied.Contains((target.Id, offset)); offset++)
+                            upperRun++;
+                        sawAdjacentFreeLowerOffset |= lowerRun == 1;
+                        sawAdjacentFreeUpperOffset |= upperRun == 1;
+                        sawContiguousLowerRun |= lowerRun >= 2;
+                        sawContiguousUpperRun |= upperRun >= 2;
+
+                        foreach (var offset in Enumerable.Range(firstOffset, 501))
+                        {
+                            if (occupied.Contains((target.Id, offset)))
+                                continue;
+
+                            var distance = Math.Abs(target.StartTime + offset * cycleLength - causalTime);
+                            if (
+                                bestTarget is null
+                                || distance < bestDistance
+                                || (distance == bestDistance && offset < bestOffset)
+                            )
+                            {
+                                bestTarget = target;
+                                bestOffset = offset;
+                                bestDistance = distance;
+                            }
+                        }
+                    }
+
+                    if (bestTarget is not null)
+                    {
+                        expected.Add((sourceId, bestTarget.Id, bestOffset));
+                        occupied.Add((bestTarget.Id, bestOffset));
+                    }
+                }
+            }
+
+            var actual = state!
+                .CausalEdges.Select(edge => (edge.FromThrowId, edge.ToThrowId, edge.CycleOffset))
+                .ToArray();
+            state.CausalEdges = expected
+                .Select(edge =>
+                    new EditorCausalEdge(
+                        $"feed-{edge.FromThrowId}",
+                        edge.FromThrowId,
+                        edge.ToThrowId,
+                        edge.CycleOffset
+                    )
+                )
+                .ToList();
+            state.NormalizeCausalEdgeOffsets();
+            state
+                .CausalEdges.Select(edge => (edge.FromThrowId, edge.ToThrowId, edge.CycleOffset))
+                .Should()
+                .Equal(actual);
+
+            if (firstCount == 5 && secondCount == 2 && seed == 0)
+            {
+                actual.Should().Contain(("P1-5", "P2-1", 2));
+            }
+        }
+
+        sawAdjacentFreeLowerOffset.Should().BeTrue();
+        sawAdjacentFreeUpperOffset.Should().BeTrue();
+        sawContiguousLowerRun.Should().BeTrue();
+        sawContiguousUpperRun.Should().BeTrue();
+        sawPositiveMidpoint.Should().BeTrue();
+        sawNegativeMidpoint.Should().BeTrue();
+        sawPositiveDeltaPositiveCycle.Should().BeTrue();
+        sawPositiveDeltaNegativeCycle.Should().BeTrue();
+        sawNegativeDeltaPositiveCycle.Should().BeTrue();
+        sawNegativeDeltaNegativeCycle.Should().BeTrue();
+    }
+
+    private static string GeneratedFeedingPattern(
+        int firstCount,
+        int secondCount,
+        int seed,
+        out int[] firstHeights,
+        out int[] secondHeights
+    )
+    {
+        firstHeights = Enumerable
+            .Range(0, firstCount)
+            .Select(index => 1 + (seed + index * 3) % 9)
+            .ToArray();
+        secondHeights = Enumerable
+            .Range(0, secondCount)
+            .Select(index => 1 + (seed * 2 + index * 5) % 9)
+            .ToArray();
+        var firstOffset = seed % 2 == 0 ? 0m : 0.5m;
+        var secondOffset = seed % 2 == 0 ? 0.5m : 0m;
+        if (firstCount == 5 && secondCount == 2 && seed == 0)
+        {
+            Array.Fill(firstHeights, 5);
+            Array.Fill(secondHeights, 1);
+            firstOffset = 0m;
+            secondOffset = 0m;
+        }
+        if (firstCount == 2 && secondCount == 1 && seed == 0)
+        {
+            Array.Fill(firstHeights, 5);
+            Array.Fill(secondHeights, 1);
+            firstOffset = 0m;
+            secondOffset = 0.5m;
+        }
+        if (firstCount == 2 && secondCount == 1 && seed == 1)
+        {
+            Array.Fill(firstHeights, 1);
+            Array.Fill(secondHeights, 1);
+            firstOffset = 0m;
+            secondOffset = 0.5m;
+        }
+        if (firstCount == 1 && secondCount == 1)
+        {
+            firstHeights[0] = seed % 2 == 0 ? 1 : 3;
+            secondHeights[0] = 1;
+            firstOffset = seed < 2 ? 0.5m : 0m;
+            secondOffset = seed < 2 ? 0m : 0.5m;
+        }
+        var firstRowPrefix = firstOffset == 0m ? string.Empty : "(R 0.5) ";
+        var secondRowPrefix = secondOffset == 0m ? string.Empty : "(R 0.5) ";
+        return
+            $"A: {firstRowPrefix}{string.Join(", ", firstHeights.Select(height => $"{height}>B"))}\n"
+            + $"B: {secondRowPrefix}{string.Join(", ", secondHeights.Select(height => $"{height}>A"))}";
+    }
+
+    private static int GreatestCommonDivisor(int left, int right)
+    {
+        while (right != 0)
+            (left, right) = (right, left % right);
+        return left;
+    }
+
+    [Test]
     public void TryCreateFeeding_AppliesHandSequenceAndHalfLocalBeatOffsetPerRow()
     {
         const string pattern = "A: (LLRR) 2>A, 2>A, 2>A, 2>A\nB: (RL 0.5) 2>B, 2>B";

@@ -1,17 +1,21 @@
 ﻿using System.Collections;
+using System.Runtime.CompilerServices;
 using Siteswaps.Generator.Core.Generator;
 using Siteswaps.Generator.Core.Generator.Filter;
+using VerifyTests;
 
 namespace Siteswaps.Generator.Api.Test;
 
 public class SiteswapGeneratorTestSuite
 {
-    static SiteswapGeneratorTestSuite()
+    [ModuleInitializer]
+    internal static void InitializeVerifySettings()
     {
         VerifierSettings.DisableRequireUniquePrefix();
     }
 
     [TestCaseSource(typeof(GenerateInputs))]
+    [Category("MainOnly")]
     public async Task Verify_SiteswapGenerator_Against_Older_Version(SiteswapGeneratorInput input)
     {
         var siteswaps = await new SiteswapGenerator(new NoFilter(), input)
@@ -25,6 +29,7 @@ public class SiteswapGeneratorTestSuite
     }
 
     [Test]
+    [Category("MainOnly")]
     public async Task PatternFilterTest()
     {
         SiteswapGeneratorInput input = new SiteswapGeneratorInput(10, 6, 2, 10)
@@ -37,38 +42,6 @@ public class SiteswapGeneratorTestSuite
         );
         var siteswaps = await sut.GenerateAsync(new CancellationTokenSource().Token).ToListAsync();
         await Verify(siteswaps.Select(x => x.ToString()).ToList());
-    }
-
-    [Test]
-    public async Task WrongThings()
-    {
-        SiteswapGeneratorInput input = new SiteswapGeneratorInput(14, 7, 2, 9)
-        {
-            StopCriteria = new StopCriteria(TimeSpan.FromSeconds(60), 1000),
-        };
-        var sut = new SiteswapGenerator(
-            new FilterBuilder(input)
-                .FlexiblePattern(
-                    [
-                        [9],
-                        [6],
-                        [9],
-                        [6],
-                        [9],
-                        [8],
-                        [2],
-                    ],
-                    2,
-                    false
-                )
-                .ExactOccurence(3, 0)
-                .ExactOccurence(1, 0)
-                .ExactOccurence(0, 0)
-                .Build(),
-            input
-        );
-        var siteswaps = await sut.GenerateAsync(new CancellationTokenSource().Token).ToListAsync();
-        // await Verify(siteswaps.Select(x => x.ToString()).ToList());
     }
 }
 

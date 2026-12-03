@@ -12,6 +12,6 @@
 | Area | Convention |
 |------|------------|
 | **Code Style** | C# standard conventions, nullable reference types enabled |
-| **Testing** | Unit tests with xUnit, E2E tests with Playwright |
+| **Testing** | NUnit on Microsoft Testing Platform, with Playwright for browser tests |
 | **Documentation** | arc42 for architecture, inline for code details |
 

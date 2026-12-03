@@ -1,22 +1,23 @@
 using Microsoft.Playwright;
+using NUnit.Framework;
 using PlaywrightTesting.Infrastructure;
-using Xunit;
 using Program = Siteswaps.E2ETests.Server.Program;
 
 namespace Siteswaps.E2ETests.Ux;
 
 /// <summary>Encodes touch-target UX contracts for the mobile-first wizard.</summary>
-[Trait("Category", "Ui")]
-public class WizardTouchTargetUxTests(SharedBlazorFixture host) : IClassFixture<SharedBlazorFixture>
+[TestFixture]
+[Category("Ui")]
+public class WizardTouchTargetUxTests : E2ETestBase
 {
     /// <summary>Summary: Period +/- stepper controls must offer at least 40x40px touch targets.</summary>
-    [Fact]
+    [Test]
     public async Task Period_Stepper_Buttons_Meet_Minimum_Touch_Target()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
-        var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
+        var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(Host.Fixture));
         await wizard.WaitUntilLoadedAsync();
 
         await Assertions.Expect(wizard.PeriodStepperButtons.Nth(0)).ToBeVisibleAsync();
@@ -31,13 +32,13 @@ public class WizardTouchTargetUxTests(SharedBlazorFixture host) : IClassFixture<
     }
 
     /// <summary>Summary: Juggler stepper +/- controls must remain comfortably tappable on mobile.</summary>
-    [Fact]
+    [Test]
     public async Task Juggler_Stepper_Buttons_Meet_Minimum_Touch_Target()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
-        var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
+        var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(Host.Fixture));
         await wizard.WaitUntilLoadedAsync();
 
         await Assertions.Expect(wizard.JugglerStepperButtons.First).ToBeVisibleAsync();
@@ -51,13 +52,13 @@ public class WizardTouchTargetUxTests(SharedBlazorFixture host) : IClassFixture<
         }
     }
 
-    [Fact]
+    [Test]
     public async Task Progress_Dot_Buttons_Meet_Minimum_Touch_Target()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
-        var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
+        var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(Host.Fixture));
         await wizard.WaitUntilLoadedAsync();
 
         var count = await wizard.ProgressDotButtons.CountAsync();
@@ -71,13 +72,13 @@ public class WizardTouchTargetUxTests(SharedBlazorFixture host) : IClassFixture<
     }
 
     /// <summary>Summary: Dual-range clubs thumbs must be at least 40x40px, not track-thin hit areas.</summary>
-    [Fact]
+    [Test]
     public async Task Clubs_DualRange_Thumbs_Meet_Minimum_Touch_Target()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
-        var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
+        var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(Host.Fixture));
         await wizard.WaitUntilLoadedAsync();
         await wizard.ClickNextAsync();
         await wizard.ExpectStepAsync(1);
@@ -90,13 +91,13 @@ public class WizardTouchTargetUxTests(SharedBlazorFixture host) : IClassFixture<
     }
 
     /// <summary>Summary: Default 5–7 clubs must keep both range values bound to the visible controls.</summary>
-    [Fact]
+    [Test]
     public async Task Clubs_DualRange_Default_Is_Inclusive_Five_To_Seven()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
-        var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
+        var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(Host.Fixture));
         await wizard.WaitUntilLoadedAsync();
         await wizard.ClickNextAsync();
         await wizard.ExpectStepAsync(1);

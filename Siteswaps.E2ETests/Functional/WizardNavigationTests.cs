@@ -1,21 +1,22 @@
 using FluentAssertions;
 using Microsoft.Playwright;
+using NUnit.Framework;
 using PlaywrightTesting.Infrastructure;
-using Xunit;
 using Program = Siteswaps.E2ETests.Server.Program;
 
 namespace Siteswaps.E2ETests.Functional;
 
 /// <summary>Step state preservation and reload contracts for /wizard (history/double-next live in Ux).</summary>
-[Trait("Category", "Ui")]
-public class WizardNavigationTests(SharedBlazorFixture host) : IClassFixture<SharedBlazorFixture>
+[TestFixture]
+[Category("Ui")]
+public class WizardNavigationTests : E2ETestBase
 {
     /// <summary>Summary: Jugglers and period chosen on step 1 must survive forward and back navigation.</summary>
-    [Fact]
+    [Test]
     public async Task Jugglers_And_Period_Survive_Step_Navigation()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
-        var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(Host.Fixture));
         var page = session.Page;
         await wizard.WaitUntilLoadedAsync();
 
@@ -33,11 +34,11 @@ public class WizardNavigationTests(SharedBlazorFixture host) : IClassFixture<Sha
     }
 
     /// <summary>Summary: Full reload restores the current wizard step and inputs from its deeplink.</summary>
-    [Fact]
+    [Test]
     public async Task Reload_Restores_Editing_Deep_Link()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
-        var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(Host.Fixture));
         var page = session.Page;
         await wizard.WaitUntilLoadedAsync();
 
