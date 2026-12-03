@@ -98,9 +98,8 @@ public class SiteswapCoreTests
         foreach (var items in cases)
         {
             var expected =
-                items.Select((height, index) => (height + index) % items.Length)
-                    .ToHashSet()
-                    .Count == items.Length;
+                items.Select((height, index) => (height + index) % items.Length).ToHashSet().Count
+                == items.Length;
             Siteswap.CreateFromCorrect(items).IsValid().Should().Be(expected);
         }
     }

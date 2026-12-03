@@ -46,13 +46,7 @@ public sealed class GlobalBeatDurationReferenceTests
                 ("B", 0m),
                 ("B", 2m)
             ),
-            CreateState(
-                0.125m,
-                ["A"],
-                ("A", -0.03125m),
-                ("A", 0.03125m),
-                ("A", 0.09375m)
-            ),
+            CreateState(0.125m, ["A"], ("A", -0.03125m), ("A", 0.03125m), ("A", 0.09375m)),
             CreateState(
                 1.2345678901234567890123456789m,
                 ["A", "B"],

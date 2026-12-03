@@ -24,6 +24,7 @@ public sealed class CausalStartPropsPropertyTests
     private static readonly int FeedingSampleCount = GetFeedingSampleCount();
     private static int CappedSiteswapInputCount;
     private static readonly string[] GeneratedSiteswaps = GenerateSiteswaps();
+
     // Both the validity check and comparison property consume this same generated corpus.
     private static readonly Dictionary<string, DetailSiteswap?> ParsedGeneratedSiteswaps =
         ParseGeneratedSiteswaps();
@@ -301,14 +302,7 @@ public sealed class CausalStartPropsPropertyTests
                 pattern.Diagram.Jugglers,
                 expectedProps
             );
-            if (
-                !CanRun(
-                    pattern.Diagram,
-                    natural,
-                    analysis.FullPeriodMultiplier,
-                    throwHeights
-                )
-            )
+            if (!CanRun(pattern.Diagram, natural, analysis.FullPeriodMultiplier, throwHeights))
             {
                 naturalDistributionFailureCount++;
                 if (naturalDistributionFailures.Count < 20)
@@ -333,12 +327,7 @@ public sealed class CausalStartPropsPropertyTests
             var hasCorrectPropCount = actualProps == expectedProps;
             var canRun =
                 hasCorrectPropCount
-                && CanRun(
-                    pattern.Diagram,
-                    legacy,
-                    analysis.FullPeriodMultiplier,
-                    throwHeights
-                );
+                && CanRun(pattern.Diagram, legacy, analysis.FullPeriodMultiplier, throwHeights);
             if (!hasCorrectPropCount)
                 legacyCountErrors++;
             else if (!canRun)
@@ -544,10 +533,12 @@ public sealed class CausalStartPropsPropertyTests
                     var source = (throwNode.Hand.Person.Name, throwNode.Hand.Name);
                     var propsBeforeThrow = inventory.GetValueOrDefault(source);
                     if (propsBeforeThrow <= 0)
-                        propsBeforeThrow.Should().BeGreaterThan(
-                            0,
-                            $"seed {seed}, at time {time}, before throw {throwNode.Hand.Person.Name}/{throwNode.Hand.Name}"
-                        );
+                        propsBeforeThrow
+                            .Should()
+                            .BeGreaterThan(
+                                0,
+                                $"seed {seed}, at time {time}, before throw {throwNode.Hand.Person.Name}/{throwNode.Hand.Name}"
+                            );
                     inventory[source] = propsBeforeThrow - 1;
 
                     var targetHand = pattern.Diagram.Hands[throwNode.ToLimb!.Value];
@@ -570,10 +561,12 @@ public sealed class CausalStartPropsPropertyTests
                 if (!SameSnapshot(stateAfterSeeding, inventory, arrivalsByTime, time))
                 {
                     var repeatedState = Snapshot(time, inventory, arrivalsByTime);
-                    repeatedState.Should().BeEquivalentTo(
-                        stateAfterSeeding,
-                        $"seed {seed}, {pattern}, start={Format(distribution)}, multiplier={analysis.FullPeriodMultiplier}, state should repeat after every prop orbit has been seeded"
-                    );
+                    repeatedState
+                        .Should()
+                        .BeEquivalentTo(
+                            stateAfterSeeding,
+                            $"seed {seed}, {pattern}, start={Format(distribution)}, multiplier={analysis.FullPeriodMultiplier}, state should repeat after every prop orbit has been seeded"
+                        );
                 }
             }
         }

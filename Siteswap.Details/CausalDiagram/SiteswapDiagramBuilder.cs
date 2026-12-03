@@ -246,14 +246,12 @@ public record DiagramSet(
     public IReadOnlyDictionary<DiagramThrow, int?> GetThrowHeights()
     {
         var arrowsBySource = BuildCausalArrowsBySource();
-        return Throws.ToDictionary(
-            source => source,
-            source => HeightOf(source, arrowsBySource)
-        );
+        return Throws.ToDictionary(source => source, source => HeightOf(source, arrowsBySource));
     }
 
     private IReadOnlyDictionary<DiagramThrow, DiagramArrow[]> BuildCausalArrowsBySource() =>
-        CausalArrows.GroupBy(arrow => arrow.From)
+        CausalArrows
+            .GroupBy(arrow => arrow.From)
             .ToDictionary(group => group.Key, group => group.ToArray());
 
     internal int? HeightOf(

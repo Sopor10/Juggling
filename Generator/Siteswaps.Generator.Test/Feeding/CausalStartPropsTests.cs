@@ -4,8 +4,8 @@ using System.Collections.Immutable;
 using FluentAssertions;
 using Siteswaps.Generator.Components.Feeding;
 using Siteswaps.Generator.Components.SiteswapLab;
-using CausalStartPropsCalculator = JifDetails::Siteswap.Details.CausalDiagram.CausalStartPropsCalculator;
 using CausalArrow = JifDetails::Siteswap.Details.CausalDiagram.DiagramArrow;
+using CausalStartPropsCalculator = JifDetails::Siteswap.Details.CausalDiagram.CausalStartPropsCalculator;
 using DiagramSet = JifDetails::Siteswap.Details.CausalDiagram.DiagramSet;
 using DiagramThrow = JifDetails::Siteswap.Details.CausalDiagram.DiagramThrow;
 using Hand = JifDetails::Siteswap.Details.CausalDiagram.Hand;
@@ -129,9 +129,11 @@ public class CausalStartPropsTests
             var diagram = SingleThrowPeriodicDiagram(time);
             var result = CausalStartPropsCalculator.AnalyzePeriodicCausalDiagram(diagram);
 
-            result.StartProps.Should().BeEquivalentTo(
-                new Dictionary<string, StartProps> { ["A"] = new(Left: 0, Right: 1) }
-            );
+            result
+                .StartProps.Should()
+                .BeEquivalentTo(
+                    new Dictionary<string, StartProps> { ["A"] = new(Left: 0, Right: 1) }
+                );
             result.FullPeriodMultiplier.Should().Be(1);
             result.SeedingCompletionTime.Should().Be(time);
         }
@@ -140,20 +142,24 @@ public class CausalStartPropsTests
     [Test]
     public void Periodic_analysis_preserves_int_minimum_shift_boundary()
     {
-        foreach (var (period, atBoundaryTime, belowBoundaryTime) in new[]
+        foreach (
+            var (period, atBoundaryTime, belowBoundaryTime) in new[]
+            {
+                (1, 2_147_483_650m, 2_147_483_651m),
+                (3, 6_442_450_946m, 6_442_450_949m),
+            }
+        )
         {
-            (1, 2_147_483_650m, 2_147_483_651m),
-            (3, 6_442_450_946m, 6_442_450_949m),
-        })
-        {
-            var atBoundary = () => CausalStartPropsCalculator.AnalyzePeriodicCausalDiagram(
-                NegativeShiftBoundaryDiagram(atBoundaryTime, period)
-            );
+            var atBoundary = () =>
+                CausalStartPropsCalculator.AnalyzePeriodicCausalDiagram(
+                    NegativeShiftBoundaryDiagram(atBoundaryTime, period)
+                );
             atBoundary.Should().Throw<InvalidOperationException>();
 
-            var belowBoundary = () => CausalStartPropsCalculator.AnalyzePeriodicCausalDiagram(
-                NegativeShiftBoundaryDiagram(belowBoundaryTime, period)
-            );
+            var belowBoundary = () =>
+                CausalStartPropsCalculator.AnalyzePeriodicCausalDiagram(
+                    NegativeShiftBoundaryDiagram(belowBoundaryTime, period)
+                );
             belowBoundary.Should().Throw<OverflowException>();
         }
     }
@@ -167,9 +173,9 @@ public class CausalStartPropsTests
 
         var result = CausalStartPropsCalculator.AnalyzePeriodicCausalDiagram(diagram);
 
-        result.StartProps.Should().BeEquivalentTo(
-            new Dictionary<string, StartProps> { ["A"] = new(Left: 0, Right: 1) }
-        );
+        result
+            .StartProps.Should()
+            .BeEquivalentTo(new Dictionary<string, StartProps> { ["A"] = new(Left: 0, Right: 1) });
         result.FullPeriodMultiplier.Should().Be(1);
         result.SeedingCompletionTime.Should().Be(time);
     }
@@ -181,7 +187,8 @@ public class CausalStartPropsTests
 
         var analyze = () => CausalStartPropsCalculator.AnalyzePeriodicCausalDiagram(diagram);
 
-        analyze.Should()
+        analyze
+            .Should()
             .Throw<InvalidOperationException>()
             .WithMessage("Landing from * has more than one next throw on its target hand.");
     }
@@ -189,15 +196,23 @@ public class CausalStartPropsTests
     [Test]
     public void Periodic_analysis_keeps_decimal_search_for_unsorted_out_of_period_candidates()
     {
-        var diagram = RepeatedCandidateDiagram(
-            [3.875m, 1.625m, 3.375m, 1.125m, 0.875m, 0.625m, 0.375m, 0.125m, 0m]
-        );
+        var diagram = RepeatedCandidateDiagram([
+            3.875m,
+            1.625m,
+            3.375m,
+            1.125m,
+            0.875m,
+            0.625m,
+            0.375m,
+            0.125m,
+            0m,
+        ]);
 
         var result = CausalStartPropsCalculator.AnalyzePeriodicCausalDiagram(diagram);
 
-        result.StartProps.Should().BeEquivalentTo(
-            new Dictionary<string, StartProps> { ["A"] = new(Left: 0, Right: 9) }
-        );
+        result
+            .StartProps.Should()
+            .BeEquivalentTo(new Dictionary<string, StartProps> { ["A"] = new(Left: 0, Right: 9) });
         result.FullPeriodMultiplier.Should().Be(1);
     }
 

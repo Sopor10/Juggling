@@ -35,9 +35,7 @@ public static class JifMapper
             .Select((juggler, index) => CreateJuggler(juggler.Name, index, numberOfJugglers))
             .ToList();
         var propCount = (int)siteswap.NumberOfObjects();
-        var heights = diagram
-            .Throws.Select(node => diagram.HeightOf(node) ?? 0)
-            .ToArray();
+        var heights = diagram.Throws.Select(node => diagram.HeightOf(node) ?? 0).ToArray();
         var propOrbitColors = GetPropOrbitColors(siteswap, heights, propCount);
         var props = Enumerable
             .Range(0, propCount)
@@ -55,18 +53,20 @@ public static class JifMapper
             })
             .ToList();
         var throws = diagram
-            .Throws.Select((node, index) =>
-            {
-                var height = heights[index];
-                return new JifThrow
+            .Throws.Select(
+                (node, index) =>
                 {
-                    Time = node.Time,
-                    Duration = height,
-                    From = HandIndex(node.Hand),
-                    To = (HandIndex(node.Hand) + height) % hands.Count,
-                    Label = global::Siteswap.Details.Siteswap.Transform(height),
-                };
-            })
+                    var height = heights[index];
+                    return new JifThrow
+                    {
+                        Time = node.Time,
+                        Duration = height,
+                        From = HandIndex(node.Hand),
+                        To = (HandIndex(node.Hand) + height) % hands.Count,
+                        Label = global::Siteswap.Details.Siteswap.Transform(height),
+                    };
+                }
+            )
             .ToList();
 
         return new JifPattern

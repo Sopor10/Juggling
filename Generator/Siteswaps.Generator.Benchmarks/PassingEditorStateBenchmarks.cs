@@ -62,7 +62,9 @@ public class PassingEditorStateBenchmarks
             {
                 state.SetHeight(person, beat, heights[person][beat]);
                 if (!state.SetTarget(person, beat, targets[person][beat]))
-                    throw new InvalidOperationException("Benchmark pattern must have valid targets.");
+                    throw new InvalidOperationException(
+                        "Benchmark pattern must have valid targets."
+                    );
             }
         }
 

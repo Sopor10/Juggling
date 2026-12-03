@@ -47,11 +47,18 @@ public static class CausalStartPropsCalculator
             .CausalArrows.GroupBy(arrow => Key(arrow.From))
             .ToDictionary(group => group.Key, group => group.ToArray());
         var throwsByHand = positiveThrows
-            .Select((node, index) =>
-            {
-                var hasIntegralTime = TryGetIntegralInt64(node.Time, out var integralTime);
-                return (Node: node, Index: index, HasIntegralTime: hasIntegralTime, IntegralTime: integralTime);
-            })
+            .Select(
+                (node, index) =>
+                {
+                    var hasIntegralTime = TryGetIntegralInt64(node.Time, out var integralTime);
+                    return (
+                        Node: node,
+                        Index: index,
+                        HasIntegralTime: hasIntegralTime,
+                        IntegralTime: integralTime
+                    );
+                }
+            )
             .GroupBy(item => HandKey(item.Node.Hand))
             .ToDictionary(group => group.Key, group => group.ToArray());
 

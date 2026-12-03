@@ -11,7 +11,9 @@ namespace Siteswaps.Test.Analyzers;
 public sealed class NoVerifyAutoVerifyAnalyzerTests
 {
     private static readonly ImmutableArray<MetadataReference> PlatformReferences =
-        [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)];
+    [
+        MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
+    ];
 
     [Test]
     public async Task ReportsVerifyAutoVerifyInvocationWithCliGuidance()

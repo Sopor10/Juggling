@@ -351,7 +351,8 @@ public sealed class CausalDiagramEditorJifAdapterTests
             var steps = SiteswapDiagramBuilder.ComputeSteps(siteswap, hands.Length);
             var expected = SiteswapDiagramBuilder.Build(siteswap, hands, steps);
 
-            SiteswapDiagramBuilder.Build(siteswap, numberOfJugglers: 1)
+            SiteswapDiagramBuilder
+                .Build(siteswap, numberOfJugglers: 1)
                 .Should()
                 .BeEquivalentTo(expected);
         }

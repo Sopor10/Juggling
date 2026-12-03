@@ -515,15 +515,11 @@ public sealed class CausalDiagramEditorState
             pair => pair.Value.OrderBy(item => item.Node.StartTime).ToArray(),
             StringComparer.Ordinal
         );
-        var sortedTargetNodesByName = new Dictionary<
-            string,
-            (EditorThrow Node, int Order)[]
-        >(StringComparer.OrdinalIgnoreCase);
+        var sortedTargetNodesByName = new Dictionary<string, (EditorThrow Node, int Order)[]>(
+            StringComparer.OrdinalIgnoreCase
+        );
         foreach (var row in rows)
-            sortedTargetNodesByName.Add(
-                row.Name,
-                sortedTargetNodesByJuggler[byName[row.Name].Id]
-            );
+            sortedTargetNodesByName.Add(row.Name, sortedTargetNodesByJuggler[byName[row.Name].Id]);
 
         var sourceNodeOffset = 0;
         for (var personIndex = 0; personIndex < rows.Count; personIndex++)
@@ -579,11 +575,7 @@ public sealed class CausalDiagramEditorState
             return (null, 0);
 
         var firstCandidateNearest = NearestOffset(time, candidates[0].Node.StartTime, cycleLength);
-        var lastCandidateNearest = NearestOffset(
-            time,
-            candidates[^1].Node.StartTime,
-            cycleLength
-        );
+        var lastCandidateNearest = NearestOffset(time, candidates[^1].Node.StartTime, cycleLength);
         var minimumNearest = Math.Min(firstCandidateNearest, lastCandidateNearest);
         var maximumNearest = Math.Max(firstCandidateNearest, lastCandidateNearest);
         var minimumFirstOffset = minimumNearest - 250;
@@ -687,7 +679,8 @@ public sealed class CausalDiagramEditorState
             var rightDistance = hasRight
                 ? Math.Abs(rightNode.StartTime + rightCycleOffset * cycleLength - time)
                 : 0m;
-            var takeLeft = hasLeft
+            var takeLeft =
+                hasLeft
                 && (
                     !hasRight
                     || leftDistance < rightDistance
@@ -1251,10 +1244,7 @@ public sealed class CausalDiagramEditorState
     private bool TryGetIntegralGlobalBeatDuration(out decimal globalBeatDuration)
     {
         globalBeatDuration = 0;
-        if (
-            !TryGetInt64(CycleLength, out var cycleLength)
-            || cycleLength <= 0
-        )
+        if (!TryGetInt64(CycleLength, out var cycleLength) || cycleLength <= 0)
             return false;
 
         var greatestCommonDivisor = (ulong)cycleLength;
@@ -1265,7 +1255,10 @@ public sealed class CausalDiagramEditorState
                 .OrderBy(node => node.StartTime)
                 .ToArray();
             var beatDuration = CycleLength / Math.Max(1, nodes.Length);
-            if (!TryGetInt64(beatDuration, out var integralBeatDuration) || integralBeatDuration <= 0)
+            if (
+                !TryGetInt64(beatDuration, out var integralBeatDuration)
+                || integralBeatDuration <= 0
+            )
                 return false;
             greatestCommonDivisor = GreatestCommonDivisor(
                 greatestCommonDivisor,
@@ -1308,7 +1301,11 @@ public sealed class CausalDiagramEditorState
     private static bool TryGetInt64(decimal value, out long result)
     {
         Span<int> bits = stackalloc int[4];
-        decimal.GetBits(value, bits);
+        if (decimal.GetBits(value, bits) != bits.Length)
+        {
+            result = 0;
+            return false;
+        }
         if ((bits[3] & 0x00FF0000) == 0 && bits[2] == 0 && bits[1] == 0)
         {
             var magnitude = (uint)bits[0];
@@ -1320,10 +1317,7 @@ public sealed class CausalDiagramEditorState
             }
         }
 
-        if (
-            value < long.MinValue
-            || value > long.MaxValue
-        )
+        if (value < long.MinValue || value > long.MaxValue)
         {
             result = 0;
             return false;

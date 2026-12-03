@@ -28,23 +28,21 @@ internal sealed record FeedingPattern(
         IReadOnlyDictionary<DiagramThrow, int>
     > ThrowHeightIndexes = new();
 
-    public CausalStartPropsResult CausalAnalysis => CausalAnalyses.GetValue(
-        this,
-        pattern => new Lazy<CausalStartPropsResult>(() =>
-            CausalStartPropsCalculator.AnalyzePeriodicCausalDiagram(pattern.Diagram)
-        )
-    ).Value;
+    public CausalStartPropsResult CausalAnalysis =>
+        CausalAnalyses
+            .GetValue(this, pattern => new Lazy<CausalStartPropsResult>(() =>
+                CausalStartPropsCalculator.AnalyzePeriodicCausalDiagram(pattern.Diagram)
+            ))
+            .Value;
 
-    public IReadOnlyDictionary<DiagramThrow, int> ThrowHeights => ThrowHeightIndexes.GetValue(
-        Diagram,
-        diagram =>
+    public IReadOnlyDictionary<DiagramThrow, int> ThrowHeights =>
+        ThrowHeightIndexes.GetValue(Diagram, diagram =>
         {
             var heights = new Dictionary<DiagramThrow, int>(ReferenceEqualityComparer.Instance);
             foreach (var (throwNode, height) in diagram.GetThrowHeights())
                 heights.Add(throwNode, height ?? 0);
             return heights;
-        }
-    );
+        });
 
     public override string ToString() =>
         $"people={PersonCount}, period={Period}, zones=[{string.Join(',', State.People.Select(person => person.TimeZone))}], "

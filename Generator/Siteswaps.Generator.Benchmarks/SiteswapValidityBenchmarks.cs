@@ -12,11 +12,13 @@ public class SiteswapValidityBenchmarks
     public int Period { get; set; }
 
     [GlobalSetup]
-    public void Setup() => _siteswap = Siteswap.CreateFromCorrect(Enumerable.Repeat(1, Period).ToArray());
+    public void Setup() =>
+        _siteswap = Siteswap.CreateFromCorrect(Enumerable.Repeat(1, Period).ToArray());
 
     [Benchmark(Baseline = true)]
     public bool HashSetBaseline() =>
-        _siteswap.Items.Select((height, index) => (height + index) % _siteswap.Items.Length)
+        _siteswap
+            .Items.Select((height, index) => (height + index) % _siteswap.Items.Length)
             .ToHashSet()
             .Count == _siteswap.Items.Length;
 

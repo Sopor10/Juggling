@@ -5,6 +5,20 @@ namespace Siteswaps.Test.CausalDiagram;
 
 public class CausalDiagramEditorStateTests
 {
+    private sealed class FeedingOffsetCoverage
+    {
+        public bool SawAdjacentFreeLowerOffset { get; set; }
+        public bool SawAdjacentFreeUpperOffset { get; set; }
+        public bool SawContiguousLowerRun { get; set; }
+        public bool SawContiguousUpperRun { get; set; }
+        public bool SawPositiveMidpoint { get; set; }
+        public bool SawNegativeMidpoint { get; set; }
+        public bool SawPositiveDeltaPositiveCycle { get; set; }
+        public bool SawPositiveDeltaNegativeCycle { get; set; }
+        public bool SawNegativeDeltaPositiveCycle { get; set; }
+        public bool SawNegativeDeltaNegativeCycle { get; set; }
+    }
+
     [Test]
     public void Encode_RoundTripsNodesHandsAndExplicitCausalEdgesWithoutCachedHeights()
     {
@@ -246,27 +260,22 @@ public class CausalDiagramEditorStateTests
             .Should()
             .BeTrue(error);
 
-        state!.CausalEdges.Should().Contain(edge =>
-            edge.FromThrowId == "P1-3" && edge.ToThrowId == "P2-1" && edge.CycleOffset == 1
-        );
-        state.CausalEdges.Should().Contain(edge =>
-            edge.FromThrowId == "P1-5" && edge.ToThrowId == "P2-1" && edge.CycleOffset == 2
-        );
+        state!
+            .CausalEdges.Should()
+            .Contain(edge =>
+                edge.FromThrowId == "P1-3" && edge.ToThrowId == "P2-1" && edge.CycleOffset == 1
+            );
+        state
+            .CausalEdges.Should()
+            .Contain(edge =>
+                edge.FromThrowId == "P1-5" && edge.ToThrowId == "P2-1" && edge.CycleOffset == 2
+            );
     }
 
     [Test]
     public void TryCreateFeeding_MatchesLegacy501OffsetSearchForGeneratedPatterns()
     {
-        var sawAdjacentFreeLowerOffset = false;
-        var sawAdjacentFreeUpperOffset = false;
-        var sawContiguousLowerRun = false;
-        var sawContiguousUpperRun = false;
-        var sawPositiveMidpoint = false;
-        var sawNegativeMidpoint = false;
-        var sawPositiveDeltaPositiveCycle = false;
-        var sawPositiveDeltaNegativeCycle = false;
-        var sawNegativeDeltaPositiveCycle = false;
-        var sawNegativeDeltaNegativeCycle = false;
+        var coverage = new FeedingOffsetCoverage();
 
         for (var firstCount = 1; firstCount <= 5; firstCount++)
         for (var secondCount = 1; secondCount <= 5; secondCount++)
@@ -284,7 +293,8 @@ public class CausalDiagramEditorStateTests
                 .Should()
                 .BeTrue(error);
 
-            var cycleLength = firstCount / GreatestCommonDivisor(firstCount, secondCount) * secondCount;
+            var cycleLength =
+                firstCount / GreatestCommonDivisor(firstCount, secondCount) * secondCount;
             var occupied = new HashSet<(string Id, int CycleOffset)>();
             var expected = new List<(string FromThrowId, string ToThrowId, int CycleOffset)>();
             var rowCounts = new[] { firstCount, secondCount };
@@ -308,15 +318,17 @@ public class CausalDiagramEditorStateTests
                     var bestOffset = 0;
                     var bestDistance = decimal.MaxValue;
 
-                    foreach (var target in state.Throws.Where(node => node.JugglerId == targetJugglerId))
+                    foreach (
+                        var target in state.Throws.Where(node => node.JugglerId == targetJugglerId)
+                    )
                     {
                         var cyclePosition = (causalTime - target.StartTime) / cycleLength;
                         if (Math.Abs(cyclePosition) % 1m == 0.5m)
                         {
                             if (cyclePosition < 0m)
-                                sawNegativeMidpoint = true;
+                                coverage.SawNegativeMidpoint = true;
                             else
-                                sawPositiveMidpoint = true;
+                                coverage.SawPositiveMidpoint = true;
                         }
                         var cycleBase = decimal.Floor(causalTime / cycleLength);
                         var phase = causalTime - cycleBase * cycleLength;
@@ -324,35 +336,46 @@ public class CausalDiagramEditorStateTests
                         if (Math.Abs(phaseDelta) == cycleLength / 2m)
                         {
                             if (phaseDelta > 0m && cycleBase >= 0m)
-                                sawPositiveDeltaPositiveCycle = true;
+                                coverage.SawPositiveDeltaPositiveCycle = true;
                             else if (phaseDelta > 0m)
-                                sawPositiveDeltaNegativeCycle = true;
+                                coverage.SawPositiveDeltaNegativeCycle = true;
                             else if (cycleBase >= 0m)
-                                sawNegativeDeltaPositiveCycle = true;
+                                coverage.SawNegativeDeltaPositiveCycle = true;
                             else
-                                sawNegativeDeltaNegativeCycle = true;
+                                coverage.SawNegativeDeltaNegativeCycle = true;
                         }
-                        var nearestOffset = (int)Math.Round(cyclePosition, MidpointRounding.AwayFromZero);
+                        var nearestOffset = (int)
+                            Math.Round(cyclePosition, MidpointRounding.AwayFromZero);
                         var firstOffset = nearestOffset - 250;
                         _ = Enumerable.Range(firstOffset, 501);
                         var floorOffset = (int)decimal.Floor(cyclePosition);
                         var lowerRun = 0;
-                        for (var offset = floorOffset; offset >= firstOffset && occupied.Contains((target.Id, offset)); offset--)
+                        for (
+                            var offset = floorOffset;
+                            offset >= firstOffset && occupied.Contains((target.Id, offset));
+                            offset--
+                        )
                             lowerRun++;
                         var upperRun = 0;
-                        for (var offset = floorOffset + 1; offset <= firstOffset + 500 && occupied.Contains((target.Id, offset)); offset++)
+                        for (
+                            var offset = floorOffset + 1;
+                            offset <= firstOffset + 500 && occupied.Contains((target.Id, offset));
+                            offset++
+                        )
                             upperRun++;
-                        sawAdjacentFreeLowerOffset |= lowerRun == 1;
-                        sawAdjacentFreeUpperOffset |= upperRun == 1;
-                        sawContiguousLowerRun |= lowerRun >= 2;
-                        sawContiguousUpperRun |= upperRun >= 2;
+                        coverage.SawAdjacentFreeLowerOffset |= lowerRun == 1;
+                        coverage.SawAdjacentFreeUpperOffset |= upperRun == 1;
+                        coverage.SawContiguousLowerRun |= lowerRun >= 2;
+                        coverage.SawContiguousUpperRun |= upperRun >= 2;
 
                         foreach (var offset in Enumerable.Range(firstOffset, 501))
                         {
                             if (occupied.Contains((target.Id, offset)))
                                 continue;
 
-                            var distance = Math.Abs(target.StartTime + offset * cycleLength - causalTime);
+                            var distance = Math.Abs(
+                                target.StartTime + offset * cycleLength - causalTime
+                            );
                             if (
                                 bestTarget is null
                                 || distance < bestDistance
@@ -378,14 +401,12 @@ public class CausalDiagramEditorStateTests
                 .CausalEdges.Select(edge => (edge.FromThrowId, edge.ToThrowId, edge.CycleOffset))
                 .ToArray();
             state.CausalEdges = expected
-                .Select(edge =>
-                    new EditorCausalEdge(
-                        $"feed-{edge.FromThrowId}",
-                        edge.FromThrowId,
-                        edge.ToThrowId,
-                        edge.CycleOffset
-                    )
-                )
+                .Select(edge => new EditorCausalEdge(
+                    $"feed-{edge.FromThrowId}",
+                    edge.FromThrowId,
+                    edge.ToThrowId,
+                    edge.CycleOffset
+                ))
                 .ToList();
             state.NormalizeCausalEdgeOffsets();
             state
@@ -399,16 +420,21 @@ public class CausalDiagramEditorStateTests
             }
         }
 
-        sawAdjacentFreeLowerOffset.Should().BeTrue();
-        sawAdjacentFreeUpperOffset.Should().BeTrue();
-        sawContiguousLowerRun.Should().BeTrue();
-        sawContiguousUpperRun.Should().BeTrue();
-        sawPositiveMidpoint.Should().BeTrue();
-        sawNegativeMidpoint.Should().BeTrue();
-        sawPositiveDeltaPositiveCycle.Should().BeTrue();
-        sawPositiveDeltaNegativeCycle.Should().BeTrue();
-        sawNegativeDeltaPositiveCycle.Should().BeTrue();
-        sawNegativeDeltaNegativeCycle.Should().BeTrue();
+        AssertCoverageScenarios(coverage);
+    }
+
+    private static void AssertCoverageScenarios(FeedingOffsetCoverage coverage)
+    {
+        coverage.SawAdjacentFreeLowerOffset.Should().BeTrue();
+        coverage.SawAdjacentFreeUpperOffset.Should().BeTrue();
+        coverage.SawContiguousLowerRun.Should().BeTrue();
+        coverage.SawContiguousUpperRun.Should().BeTrue();
+        coverage.SawPositiveMidpoint.Should().BeTrue();
+        coverage.SawNegativeMidpoint.Should().BeTrue();
+        coverage.SawPositiveDeltaPositiveCycle.Should().BeTrue();
+        coverage.SawPositiveDeltaNegativeCycle.Should().BeTrue();
+        coverage.SawNegativeDeltaPositiveCycle.Should().BeTrue();
+        coverage.SawNegativeDeltaNegativeCycle.Should().BeTrue();
     }
 
     private static string GeneratedFeedingPattern(
@@ -459,8 +485,7 @@ public class CausalDiagramEditorStateTests
         }
         var firstRowPrefix = firstOffset == 0m ? string.Empty : "(R 0.5) ";
         var secondRowPrefix = secondOffset == 0m ? string.Empty : "(R 0.5) ";
-        return
-            $"A: {firstRowPrefix}{string.Join(", ", firstHeights.Select(height => $"{height}>B"))}\n"
+        return $"A: {firstRowPrefix}{string.Join(", ", firstHeights.Select(height => $"{height}>B"))}\n"
             + $"B: {secondRowPrefix}{string.Join(", ", secondHeights.Select(height => $"{height}>A"))}";
     }
 
