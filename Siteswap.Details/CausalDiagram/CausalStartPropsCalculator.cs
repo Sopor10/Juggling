@@ -10,7 +10,7 @@ namespace Siteswap.Details.CausalDiagram;
 public static class CausalStartPropsCalculator
 {
     private sealed record SuccessorSearch(
-        NodeKey Key,
+        NodeKey SourceKey,
         Hand LandingHand,
         decimal LandingTime,
         bool HasIntegralLandingTime,
@@ -256,7 +256,7 @@ public static class CausalStartPropsCalculator
             );
         if (hasDuplicateNext)
             throw new InvalidOperationException(
-                $"Landing from {search.Key} has more than one next throw on its target hand."
+                $"Landing from {search.SourceKey} has more than one next throw on its target hand."
             );
 
         return (nextIndex, nextShift);

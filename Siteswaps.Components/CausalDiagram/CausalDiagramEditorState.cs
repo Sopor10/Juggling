@@ -1162,11 +1162,8 @@ public sealed class CausalDiagramEditorState
 
         var throwsById = new Dictionary<string, EditorThrow>(StringComparer.Ordinal);
         var throwCountsByJuggler = CountThrowsByJuggler(Throws);
-        foreach (var item in Throws)
-        {
-            if (item.Id is not null)
-                throwsById.TryAdd(item.Id, item);
-        }
+        foreach (var item in Throws.Where(item => item.Id is not null))
+            throwsById.TryAdd(item.Id ?? string.Empty, item);
 
         var globalBeatDuration = knownGlobalBeatDuration;
         for (var edgeIndex = 0; edgeIndex < CausalEdges.Count; edgeIndex++)
