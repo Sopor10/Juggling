@@ -1,5 +1,4 @@
 # Juggling's Microsandbox Actions runner image. Build from the repository root.
-FROM mcr.microsoft.com/dotnet/sdk:11.0.100-noble AS dotnet-sdk
 FROM ghcr.io/actions/actions-runner:2.338.2
 
 ENV DOTNET_ROOT=/usr/share/dotnet \
@@ -13,17 +12,21 @@ USER root
 
 # The upstream runner image is intentionally minimal. Copy the exact SDK
 # selected by global.json from Microsoft's versioned SDK image.
-COPY --from=dotnet-sdk /usr/share/dotnet /usr/share/dotnet
 ENV PATH="/usr/share/dotnet:/usr/share/dotnet/tools:${PATH}"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates \
+      curl \
       git \
-      libicu74 \
       rsync \
       unzip \
       zip \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && curl --fail --silent --show-error --location \
+      --proto '=https' --proto-redir '=https' \
+      --output /tmp/dotnet-install.sh https://dot.net/v1/dotnet-install.sh \
+    && bash /tmp/dotnet-install.sh --version 11.0.100 --architecture x64 --install-dir /usr/share/dotnet \
+    && rm /tmp/dotnet-install.sh
 
 RUN mkdir -p /home/runner/.nuget/packages /ms-playwright \
     && chown -R runner:runner /home/runner /ms-playwright
