@@ -95,7 +95,7 @@ RUN set -eu; \
       '</Project>' > /opt/playwright-cli/PlaywrightCli.csproj; \
     printf '%s\n' 'return Microsoft.Playwright.Program.Main(args);' > /opt/playwright-cli/Program.cs; \
     dotnet restore /opt/playwright-cli/PlaywrightCli.csproj \
-      --configfile /src/nuget.config; \
+      --configfile /home/runner/_work/Juggling/Juggling/nuget.config; \
     dotnet publish /opt/playwright-cli/PlaywrightCli.csproj \
       --no-restore --configuration Release \
       --output /opt/playwright-cli/out; \
