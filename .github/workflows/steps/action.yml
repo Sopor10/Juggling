@@ -3,6 +3,9 @@ description: Demonstrate how to use reusable steps in a workflow
 runs:
   using: 'composite'
   steps:
+    - name: Restore precompiled build outputs
+      run: tar -xf /opt/juggling-build-cache.tar -C "$GITHUB_WORKSPACE"
+      shell: bash
     - name: Start preinstalled Playwright browser server
       run: |
         log_file="$RUNNER_TEMP/playwright-server.log"

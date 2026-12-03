@@ -101,13 +101,17 @@ RUN set -eu; \
       --no-restore --configuration Release \
       --output /opt/playwright-cli/out; \
     dotnet /opt/playwright-cli/out/PlaywrightCli.dll install-deps chromium; \
-    dotnet /opt/playwright-cli/out/PlaywrightCli.dll install chromium
+    dotnet /opt/playwright-cli/out/PlaywrightCli.dll install chromium; \
+    chmod +x /opt/playwright-cli/out/.playwright/node/linux-x64/node
 
 # Precompile the default-branch checkout into the exact Actions workspace.
 # PR checkout uses clean:false so unchanged bin/obj outputs remain incremental
 # build inputs; changed projects are rebuilt before their tests run.
 COPY . .
 RUN dotnet build Juggling.slnx --no-restore --configuration Debug -m:8 \
+    && (find . -type d \( -name bin -o -name obj \) -prune -print0 \
+      | tar --null -T - -cf /opt/juggling-build-cache.tar) \
+    && chmod 0644 /opt/juggling-build-cache.tar \
     && chown -R runner:runner /home/runner/_work /home/runner/.nuget /ms-playwright
 
 USER runner
