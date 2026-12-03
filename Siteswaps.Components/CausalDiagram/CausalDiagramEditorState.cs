@@ -7,6 +7,8 @@ namespace Siteswaps.Components.CausalDiagram;
 
 public sealed class CausalDiagramEditorState
 {
+    private readonly record struct CyclicTargetCursor(int Index, long Offset);
+
     private const string CompactTokenPrefix = "j4.";
     private const int MaximumTokenLength = 300_000;
     private const int MaximumDecodedPayloadBytes = 220_000;
@@ -515,11 +517,11 @@ public sealed class CausalDiagramEditorState
             pair => pair.Value.OrderBy(item => item.Node.StartTime).ToArray(),
             StringComparer.Ordinal
         );
-        var sortedTargetNodesByName = new Dictionary<string, (EditorThrow Node, int Order)[]>(
+        var sortedTargetNodesByName = rows.ToDictionary(
+            row => row.Name,
+            row => sortedTargetNodesByJuggler[byName[row.Name].Id],
             StringComparer.OrdinalIgnoreCase
         );
-        foreach (var row in rows)
-            sortedTargetNodesByName.Add(row.Name, sortedTargetNodesByJuggler[byName[row.Name].Id]);
 
         var sourceNodeOffset = 0;
         for (var personIndex = 0; personIndex < rows.Count; personIndex++)
@@ -586,117 +588,36 @@ public sealed class CausalDiagramEditorState
         var minimumOffset = (long)minimumFirstOffset;
         var maximumOffset = (long)maximumFirstOffset + 500;
 
-        long cycleBase;
-        decimal phase;
-        if (cycleLength > 0 && TryGetInt64(time, out var integralTime))
-        {
-            cycleBase = integralTime / cycleLength;
-            var remainder = integralTime % cycleLength;
-            if (remainder < 0)
-            {
-                cycleBase--;
-                remainder += cycleLength;
-            }
-            phase = remainder;
-        }
-        else
-        {
-            cycleBase = decimal.ToInt64(decimal.Floor(time / cycleLength));
-            phase = time - (decimal)cycleBase * cycleLength;
-        }
+        var (cycleBase, phase) = CyclePosition(time, cycleLength);
         var insertionIndex = LowerBoundByStartTime(candidates, phase);
-        var leftIndex = insertionIndex - 1;
-        var leftOffset = cycleBase;
-        if (leftIndex < 0)
+        var left = NewLeftCursor(insertionIndex, cycleBase, candidates.Length);
+        var right = NewRightCursor(insertionIndex, cycleBase, candidates.Length);
+
+        while (true)
         {
-            leftIndex = candidates.Length - 1;
-            leftOffset--;
-        }
-
-        var rightIndex = insertionIndex;
-        var rightOffset = cycleBase;
-        if (rightIndex == candidates.Length)
-        {
-            rightIndex = 0;
-            rightOffset++;
-        }
-
-        var hasLeft = true;
-        var hasRight = true;
-        while (hasLeft || hasRight)
-        {
-            while (hasLeft && leftOffset >= minimumOffset)
-            {
-                var (node, _) = candidates[leftIndex];
-                var firstOffset = NearestOffset(time, node.StartTime, cycleLength) - 250;
-                ValidateOffsetRange(firstOffset);
-                if (leftOffset >= firstOffset)
-                    break;
-
-                if (leftIndex == 0)
-                {
-                    leftIndex = candidates.Length - 1;
-                    leftOffset--;
-                }
-                else
-                {
-                    leftIndex--;
-                }
-            }
-            hasLeft &= leftOffset >= minimumOffset;
-
-            while (hasRight && rightOffset <= maximumOffset)
-            {
-                var (node, _) = candidates[rightIndex];
-                var firstOffset = NearestOffset(time, node.StartTime, cycleLength) - 250;
-                ValidateOffsetRange(firstOffset);
-                var lastOffset = (long)firstOffset + 500;
-                if (rightOffset <= lastOffset)
-                    break;
-
-                if (rightIndex == candidates.Length - 1)
-                {
-                    rightIndex = 0;
-                    rightOffset++;
-                }
-                else
-                {
-                    rightIndex++;
-                }
-            }
-            hasRight &= rightOffset <= maximumOffset;
-
+            var hasLeft = AdvanceLeftCursor(candidates, time, cycleLength, minimumOffset, ref left);
+            var hasRight = AdvanceRightCursor(
+                candidates,
+                time,
+                cycleLength,
+                maximumOffset,
+                ref right
+            );
             if (!hasLeft && !hasRight)
                 break;
 
-            var leftNode = candidates[leftIndex].Node;
-            var rightNode = candidates[rightIndex].Node;
-            var leftCycleOffset = hasLeft ? (int)leftOffset : 0;
-            var rightCycleOffset = hasRight ? (int)rightOffset : 0;
-            var leftDistance = hasLeft
-                ? Math.Abs(leftNode.StartTime + leftCycleOffset * cycleLength - time)
-                : 0m;
-            var rightDistance = hasRight
-                ? Math.Abs(rightNode.StartTime + rightCycleOffset * cycleLength - time)
-                : 0m;
-            var takeLeft =
-                hasLeft
-                && (
-                    !hasRight
-                    || leftDistance < rightDistance
-                    || (
-                        leftDistance == rightDistance
-                        && (
-                            leftCycleOffset < rightCycleOffset
-                            || (
-                                leftCycleOffset == rightCycleOffset
-                                && candidates[leftIndex].Order < candidates[rightIndex].Order
-                            )
-                        )
-                    )
-                );
-            var nodeToCheck = takeLeft ? leftNode : rightNode;
-            var offsetToCheck = takeLeft ? leftCycleOffset : rightCycleOffset;
+            var takeLeft = ChooseLeftCandidate(
+                candidates,
+                left,
+                right,
+                time,
+                cycleLength,
+                hasLeft,
+                hasRight
+            );
+            var cursor = takeLeft ? left : right;
+            var nodeToCheck = candidates[cursor.Index].Node;
+            var offsetToCheck = checked((int)cursor.Offset);
             if (
                 !occupiedOffsetsByNode.TryGetValue(nodeToCheck.Id, out var occupiedOffsets)
                 || occupiedOffsets.BinarySearch(offsetToCheck) < 0
@@ -704,30 +625,136 @@ public sealed class CausalDiagramEditorState
                 return (nodeToCheck, offsetToCheck);
 
             if (takeLeft)
-            {
-                if (leftIndex == 0)
-                {
-                    leftIndex = candidates.Length - 1;
-                    leftOffset--;
-                }
-                else
-                {
-                    leftIndex--;
-                }
-            }
-            else if (rightIndex == candidates.Length - 1)
-            {
-                rightIndex = 0;
-                rightOffset++;
-            }
+                left = PreviousCursor(left, candidates.Length);
             else
-            {
-                rightIndex++;
-            }
+                right = NextCursor(right, candidates.Length);
         }
 
         return (null, 0);
     }
+
+    private static (long CycleBase, decimal Phase) CyclePosition(decimal time, int cycleLength)
+    {
+        if (cycleLength > 0 && TryGetInt64(time, out var integralTime))
+        {
+            var cycleBase = integralTime / cycleLength;
+            var remainder = integralTime % cycleLength;
+            if (remainder < 0)
+            {
+                cycleBase--;
+                remainder += cycleLength;
+            }
+            return (cycleBase, remainder);
+        }
+
+        var decimalCycleBase = decimal.ToInt64(decimal.Floor(time / cycleLength));
+        return (decimalCycleBase, time - (decimal)decimalCycleBase * cycleLength);
+    }
+
+    private static CyclicTargetCursor NewLeftCursor(
+        int insertionIndex,
+        long cycleBase,
+        int count
+    ) =>
+        insertionIndex == 0
+            ? new CyclicTargetCursor(count - 1, cycleBase - 1)
+            : new CyclicTargetCursor(insertionIndex - 1, cycleBase);
+
+    private static CyclicTargetCursor NewRightCursor(
+        int insertionIndex,
+        long cycleBase,
+        int count
+    ) =>
+        insertionIndex == count
+            ? new CyclicTargetCursor(0, cycleBase + 1)
+            : new CyclicTargetCursor(insertionIndex, cycleBase);
+
+    private static bool AdvanceLeftCursor(
+        (EditorThrow Node, int Order)[] candidates,
+        decimal time,
+        int cycleLength,
+        long minimumOffset,
+        ref CyclicTargetCursor cursor
+    )
+    {
+        while (cursor.Offset >= minimumOffset)
+        {
+            var firstOffset =
+                NearestOffset(time, candidates[cursor.Index].Node.StartTime, cycleLength) - 250;
+            ValidateOffsetRange(firstOffset);
+            if (cursor.Offset >= firstOffset)
+                return true;
+            cursor = PreviousCursor(cursor, candidates.Length);
+        }
+        return false;
+    }
+
+    private static bool AdvanceRightCursor(
+        (EditorThrow Node, int Order)[] candidates,
+        decimal time,
+        int cycleLength,
+        long maximumOffset,
+        ref CyclicTargetCursor cursor
+    )
+    {
+        while (cursor.Offset <= maximumOffset)
+        {
+            var firstOffset =
+                NearestOffset(time, candidates[cursor.Index].Node.StartTime, cycleLength) - 250;
+            ValidateOffsetRange(firstOffset);
+            if (cursor.Offset <= (long)firstOffset + 500)
+                return true;
+            cursor = NextCursor(cursor, candidates.Length);
+        }
+        return false;
+    }
+
+    private static bool ChooseLeftCandidate(
+        (EditorThrow Node, int Order)[] candidates,
+        CyclicTargetCursor left,
+        CyclicTargetCursor right,
+        decimal time,
+        int cycleLength,
+        bool hasLeft,
+        bool hasRight
+    )
+    {
+        if (!hasLeft)
+            return false;
+        if (!hasRight)
+            return true;
+
+        var leftNode = candidates[left.Index];
+        var rightNode = candidates[right.Index];
+        var leftOffset = (int)left.Offset;
+        var rightOffset = (int)right.Offset;
+        var leftDistance = Math.Abs(leftNode.Node.StartTime + leftOffset * cycleLength - time);
+        var rightDistance = Math.Abs(rightNode.Node.StartTime + rightOffset * cycleLength - time);
+        return leftDistance < rightDistance
+            || (
+                leftDistance == rightDistance
+                && (
+                    leftOffset < rightOffset
+                    || (leftOffset == rightOffset && leftNode.Order < rightNode.Order)
+                )
+            );
+    }
+
+    private static CyclicTargetCursor PreviousCursor(CyclicTargetCursor cursor, int count) =>
+        cursor.Index == 0
+            ? new CyclicTargetCursor(count - 1, cursor.Offset - 1)
+            : cursor with
+            {
+                Index = cursor.Index - 1,
+            };
+
+    private static CyclicTargetCursor NextCursor(CyclicTargetCursor cursor, int count) =>
+        cursor.Index == count - 1
+            ? new CyclicTargetCursor(0, cursor.Offset + 1)
+            : cursor with
+            {
+                Index = cursor.Index + 1,
+            };
 
     private static int NearestOffset(decimal time, decimal startTime, int cycleLength)
     {
@@ -1145,38 +1172,11 @@ public sealed class CausalDiagramEditorState
         for (var edgeIndex = 0; edgeIndex < CausalEdges.Count; edgeIndex++)
         {
             var edge = CausalEdges[edgeIndex];
-            EditorThrow source;
-            if (edge.FromThrowId is null)
-            {
-                var sourceIndex = Throws.FindIndex(node => node.Id == edge.FromThrowId);
-                if (sourceIndex < 0)
-                    continue;
-                source = Throws[sourceIndex];
-            }
-            else if (throwsById.TryGetValue(edge.FromThrowId, out var sourceThrow))
-            {
-                source = sourceThrow;
-            }
-            else
-            {
-                continue;
-            }
-
-            EditorThrow? target;
-            if (edge.ToThrowId is null)
-            {
-                target = Throws.FirstOrDefault(node => node.Id == edge.ToThrowId);
-            }
-            else if (throwsById.TryGetValue(edge.ToThrowId, out var targetThrow))
-            {
-                target = targetThrow;
-            }
-            else
-            {
-                continue;
-            }
-
-            if (target is null)
+            if (
+                !TryResolveEdgeThrows(edge, throwsById, out var source, out var target)
+                || source is null
+                || target is null
+            )
                 continue;
             globalBeatDuration ??= GetGlobalBeatDuration();
             var height = DerivedHeight(
@@ -1201,6 +1201,27 @@ public sealed class CausalDiagramEditorState
             }
             CausalEdges[edgeIndex] = edge;
         }
+    }
+
+    private static bool TryResolveEdgeThrows(
+        EditorCausalEdge edge,
+        Dictionary<string, EditorThrow> throwsById,
+        out EditorThrow? source,
+        out EditorThrow? target
+    )
+    {
+        source = null;
+        target = null;
+        if (
+            edge.FromThrowId is null
+            || edge.ToThrowId is null
+            || !throwsById.TryGetValue(edge.FromThrowId, out var resolvedSource)
+            || !throwsById.TryGetValue(edge.ToThrowId, out var resolvedTarget)
+        )
+            return false;
+        source = resolvedSource;
+        target = resolvedTarget;
+        return true;
     }
 
     public decimal GetGlobalBeatDuration()
@@ -1237,7 +1258,7 @@ public sealed class CausalDiagramEditorState
             }
         }
 
-        var globalBeat = durations.Aggregate(BeatFraction.GreatestCommonDivisor);
+        var globalBeat = durations.Aggregate(BeatFraction.GreatestCommonDivisorOfFractions);
         return globalBeat.ToDecimal();
     }
 
@@ -1254,47 +1275,54 @@ public sealed class CausalDiagramEditorState
                 .Where(node => node.JugglerId == juggler.Id)
                 .OrderBy(node => node.StartTime)
                 .ToArray();
-            var beatDuration = CycleLength / Math.Max(1, nodes.Length);
-            if (
-                !TryGetInt64(beatDuration, out var integralBeatDuration)
-                || integralBeatDuration <= 0
-            )
+            if (!TryAccumulateJugglerBeatDivisions(nodes, ref greatestCommonDivisor))
                 return false;
-            greatestCommonDivisor = GreatestCommonDivisor(
-                greatestCommonDivisor,
-                (ulong)integralBeatDuration
-            );
-            if (nodes.Length == 0)
-                continue;
-
-            var phase = nodes[0].StartTime % beatDuration;
-            if (!TryGetInt64(phase, out var integralPhase))
-                return false;
-            greatestCommonDivisor = GreatestCommonDivisor(
-                greatestCommonDivisor,
-                UnsignedMagnitude(integralPhase)
-            );
-            for (var index = 0; index < nodes.Length; index++)
-            {
-                var expected = (phase + index * beatDuration) % CycleLength;
-                var deviation = (nodes[index].StartTime - expected) % beatDuration;
-                if (deviation < 0)
-                    deviation += beatDuration;
-                if (
-                    deviation <= 0.000000000000000000000001m
-                    || beatDuration - deviation <= 0.000000000000000000000001m
-                )
-                    deviation = 0;
-                if (!TryGetInt64(deviation, out var integralDeviation))
-                    return false;
-                greatestCommonDivisor = GreatestCommonDivisor(
-                    greatestCommonDivisor,
-                    UnsignedMagnitude(integralDeviation)
-                );
-            }
         }
 
         globalBeatDuration = greatestCommonDivisor;
+        return true;
+    }
+
+    private bool TryAccumulateJugglerBeatDivisions(
+        EditorThrow[] nodes,
+        ref ulong greatestCommonDivisor
+    )
+    {
+        var beatDuration = CycleLength / Math.Max(1, nodes.Length);
+        if (!TryGetInt64(beatDuration, out var integralBeatDuration) || integralBeatDuration <= 0)
+            return false;
+        greatestCommonDivisor = GreatestCommonDivisor(
+            greatestCommonDivisor,
+            (ulong)integralBeatDuration
+        );
+        if (nodes.Length == 0)
+            return true;
+
+        var phase = nodes[0].StartTime % beatDuration;
+        if (!TryGetInt64(phase, out var integralPhase))
+            return false;
+        greatestCommonDivisor = GreatestCommonDivisor(
+            greatestCommonDivisor,
+            UnsignedMagnitude(integralPhase)
+        );
+        for (var index = 0; index < nodes.Length; index++)
+        {
+            var expected = (phase + index * beatDuration) % CycleLength;
+            var deviation = (nodes[index].StartTime - expected) % beatDuration;
+            if (deviation < 0)
+                deviation += beatDuration;
+            if (
+                deviation <= 0.000000000000000000000001m
+                || beatDuration - deviation <= 0.000000000000000000000001m
+            )
+                deviation = 0;
+            if (!TryGetInt64(deviation, out var integralDeviation))
+                return false;
+            greatestCommonDivisor = GreatestCommonDivisor(
+                greatestCommonDivisor,
+                UnsignedMagnitude(integralDeviation)
+            );
+        }
         return true;
     }
 
@@ -1372,7 +1400,10 @@ public sealed class CausalDiagramEditorState
             return Create(integer, BigInteger.Pow(10, scale));
         }
 
-        public static BeatFraction GreatestCommonDivisor(BeatFraction left, BeatFraction right)
+        public static BeatFraction GreatestCommonDivisorOfFractions(
+            BeatFraction left,
+            BeatFraction right
+        )
         {
             if (left.Denominator.IsOne && right.Denominator.IsOne)
             {

@@ -35,10 +35,11 @@ foreach (var count in new[] { 200, 2_000 })
     );
 
     var corpus = Enumerable.Range(0, count).Select(FeedingPattern.Create).ToArray();
-    GC.Collect();
+    // NOSONAR — this probe deliberately forces a full collection to measure retained corpus memory.
+    GC.Collect(); // NOSONAR — this probe deliberately forces full collections for retained-memory measurement.
     GC.WaitForPendingFinalizers();
-    GC.Collect();
-    var retained = GC.GetTotalMemory(forceFullCollection: true);
+    GC.Collect(); // NOSONAR — paired with the preceding collection to measure retained corpus memory.
+    var retained = GC.GetTotalMemory(forceFullCollection: true); // NOSONAR — see intentional measurement above.
     Console.WriteLine(
         $"count={count} retainedAfterFullGcMB={retained / 1024d / 1024:F2} corpusPatterns={corpus.Length} throwCount={corpus.Sum(pattern => pattern.Diagram.Throws.Count)}"
     );

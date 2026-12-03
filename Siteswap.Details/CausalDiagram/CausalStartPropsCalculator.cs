@@ -9,6 +9,17 @@ namespace Siteswap.Details.CausalDiagram;
 /// </summary>
 public static class CausalStartPropsCalculator
 {
+    private sealed record SuccessorSearch(
+        NodeKey Key,
+        Hand LandingHand,
+        decimal LandingTime,
+        bool HasIntegralLandingTime,
+        long IntegralLandingTime,
+        decimal Period,
+        long IntegralPeriod,
+        (DiagramThrow Node, int Index, bool HasIntegralTime, long IntegralTime)[] Candidates
+    );
+
     /// <summary>Counts periodic prop paths in the causal diagram and assigns each path to its first hand.</summary>
     public static ImmutableDictionary<string, StartProps> CalculateFromPeriodicCausalDiagram(
         DiagramSet diagram
@@ -80,14 +91,16 @@ public static class CausalStartPropsCalculator
                 out var integralLandingTime
             );
             var next = FindNextSuccessor(
-                key,
-                landingHand,
-                landingTime,
-                hasIntegralLandingTime,
-                integralLandingTime,
-                period,
-                integralPeriod,
-                candidates
+                new SuccessorSearch(
+                    key,
+                    landingHand,
+                    landingTime,
+                    hasIntegralLandingTime,
+                    integralLandingTime,
+                    period,
+                    integralPeriod,
+                    candidates
+                )
             );
             successor[index] = next.Index;
             periodShift[index] = next.Shift;
@@ -192,28 +205,18 @@ public static class CausalStartPropsCalculator
         return (totalHeight, positiveThrowList.ToArray());
     }
 
-    private static (int Index, int Shift) FindNextSuccessor(
-        NodeKey key,
-        Hand landingHand,
-        decimal landingTime,
-        bool hasIntegralLandingTime,
-        long integralLandingTime,
-        decimal period,
-        long integralPeriod,
-        (DiagramThrow Node, int Index, bool HasIntegralTime, long IntegralTime)[] candidates
-    )
+    private static (int Index, int Shift) FindNextSuccessor(SuccessorSearch search)
     {
         var nextIndex = -1;
         var nextShift = 0;
-        var nextTime = decimal.MaxValue;
         var hasNext = false;
         var hasDuplicateNext = false;
         var usedIntegralPath =
-            hasIntegralLandingTime
+            search.HasIntegralLandingTime
             && TryFindIntegralSuccessor(
-                integralLandingTime,
-                integralPeriod,
-                candidates,
+                search.IntegralLandingTime,
+                search.IntegralPeriod,
+                search.Candidates,
                 out nextIndex,
                 out nextShift,
                 out hasNext,
@@ -223,16 +226,16 @@ public static class CausalStartPropsCalculator
         {
             nextIndex = -1;
             nextShift = 0;
-            nextTime = decimal.MaxValue;
+            var nextTime = decimal.MaxValue;
             hasNext = false;
             hasDuplicateNext = false;
-            foreach (var candidate in candidates)
+            foreach (var candidate in search.Candidates)
             {
                 var shift = decimal.ToInt32(
-                    decimal.Ceiling((landingTime - candidate.Node.Time) / period)
+                    decimal.Ceiling((search.LandingTime - candidate.Node.Time) / search.Period)
                 );
                 shift = Math.Max(0, shift);
-                var time = candidate.Node.Time + shift * period;
+                var time = candidate.Node.Time + shift * search.Period;
                 if (!hasNext || time < nextTime)
                 {
                     nextIndex = candidate.Index;
@@ -249,11 +252,11 @@ public static class CausalStartPropsCalculator
         }
         if (!hasNext)
             throw new InvalidOperationException(
-                $"No positive throw exists on landing hand {landingHand.Person.Name}/{landingHand.Name}."
+                $"No positive throw exists on landing hand {search.LandingHand.Person.Name}/{search.LandingHand.Name}."
             );
         if (hasDuplicateNext)
             throw new InvalidOperationException(
-                $"Landing from {key} has more than one next throw on its target hand."
+                $"Landing from {search.Key} has more than one next throw on its target hand."
             );
 
         return (nextIndex, nextShift);
