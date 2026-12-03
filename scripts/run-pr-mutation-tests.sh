@@ -25,7 +25,7 @@ run_mutation_target() {
       "${test_projects[@]}" \
       --configuration Release \
       --test-case-filter "$pr_filter" \
-      --mutation-level Basic \
+      --mutation-level Complete \
       --concurrency 3 \
       --test-runner mtp \
       --reporter cleartext \
