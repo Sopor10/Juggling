@@ -98,12 +98,17 @@
 .throw-hit-target.pressing { fill: var(--decision-color-interaction-pressed); stroke: var(--decision-color-brand-soft); stroke-width: 2; }
 .throw-hit-target.editing { cursor: grab; }
 .throw-context-menu-foreign { overflow: visible; }
+.empty-node-hit-target { fill: transparent; stroke: transparent; stroke-width: 1px; cursor: pointer; }
+.pd-node.empty { fill: var(--decision-color-surface-subtle); stroke: var(--decision-color-border-subtle); stroke-dasharray: 4 3; }
+.pd-node-empty-label { fill: var(--decision-color-text-muted); font: 700 16px var(--decision-font-body); }
+.causal-editor-node-actions { display: flex; gap: 8px; margin: 4px 0; }
 .throw-context-menu { display: grid; gap: 4px; padding: 5px; border: 1px solid var(--decision-color-border-subtle); border-radius: 12px; background: var(--decision-color-white); box-shadow: 0 3px 14px rgb(39 22 75 / 20%); }
 .throw-context-menu button { min-width: 44px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--decision-color-brand-strong); font: 700 14px var(--decision-font-body); text-align: left; cursor: pointer; touch-action: manipulation; }
 .throw-context-menu-throw-select { display: grid; gap: 2px; padding: 0 4px; color: var(--decision-color-text-muted); font: 700 11px var(--decision-font-body); }
 .throw-context-menu-throw-select select { box-sizing: border-box; width: 100%; min-height: 44px; padding: 6px 8px; border: 1px solid var(--decision-color-border-subtle); border-radius: 8px; background: var(--decision-color-white); color: var(--decision-color-brand-strong); font: 700 12px var(--decision-font-body); }
 .throw-context-menu button:hover, .throw-context-menu button:focus-visible { background: var(--decision-color-surface-subtle); outline: 2px solid var(--decision-color-focus); }
 .throw-context-menu button:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 700px) { .causal-editor-node-actions { position: sticky; left: 0; } }
 ::deep .pd-node-label { fill: var(--decision-color-text-primary); font: 800 15px var(--decision-font-display); }
 ::deep .pd-node-label.multiplex { font-size: 10px; }
 ::deep .pd-node-hand { fill: var(--decision-color-brand-strong); font: 800 12px var(--decision-font-body); }

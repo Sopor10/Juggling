@@ -243,7 +243,7 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         ).First;
         (await originalTarget.GetAttributeAsync("data-multiplex-count")).Should().Be("1");
         await originalTarget.TapAsync();
-        var addThrow = page.Locator(".throw-context-menu button").Nth(2);
+        var addThrow = page.GetByRole(AriaRole.Button, new() { Name = "Wurf hinzufügen" });
         await Assertions.Expect(addThrow).ToBeVisibleAsync();
         (await page.GetByTestId("add-multiplex-throw").CountAsync()).Should().Be(0);
         (await page.Locator(".causal-editor-throw-actions").CountAsync()).Should().Be(0);
@@ -252,6 +252,11 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         addBox!.Width.Should().BeGreaterThanOrEqualTo(44);
         addBox.Height.Should().BeGreaterThanOrEqualTo(44);
         await addThrow.TapAsync();
+        await Assertions.Expect(page.Locator(".throw-context-menu")).ToHaveCountAsync(0);
+        await originalTarget.TapAsync();
+        var originalThrowId = await originalTarget.GetAttributeAsync("data-throw-id");
+        var multiplexIds = (await originalTarget.GetAttributeAsync("data-throw-ids"))!.Split(',');
+        var addedThrowId = multiplexIds.Single(id => id != originalThrowId);
 
         (await throwTargets.CountAsync()).Should().Be(originalCount);
         (await originalTarget.GetAttributeAsync("data-multiplex-count")).Should().Be("2");
@@ -260,6 +265,7 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         selectBox.Should().NotBeNull();
         selectBox!.Width.Should().BeGreaterThanOrEqualTo(44);
         selectBox.Height.Should().BeGreaterThanOrEqualTo(44);
+        await throwSelect.SelectOptionAsync(addedThrowId);
         ((double)selectBox.X + selectBox.Width)
             .Should()
             .BeLessThanOrEqualTo(await page.EvaluateAsync<double>("window.innerWidth"));
@@ -275,7 +281,10 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
             .BeGreaterThan(originalArrowCount);
         await AssertMinimumSpacingMatchesDisplayAsync(page, optionsToggle);
         await AssertMultiplexTableAndScrollAsync(page);
+        await originalTarget.TapAsync();
+        await page.GetByLabel("Wurf in diesem Knoten").SelectOptionAsync(addedThrowId);
         await page.Locator(".throw-context-menu button").Nth(0).TapAsync();
+        await Assertions.Expect(page.Locator(".throw-context-menu")).ToHaveCountAsync(0);
         (await throwTargets.CountAsync()).Should().Be(originalCount);
         (await originalTarget.GetAttributeAsync("data-multiplex-count")).Should().Be("1");
         (await animationWidget.GetAttributeAsync("data-throws"))
@@ -303,10 +312,12 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         var sourceId = await source.GetAttributeAsync("data-throw-id");
         await source.ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
 
-        var addThrow = page.Locator(".throw-context-menu button").Nth(2);
+        var addThrow = page.GetByRole(AriaRole.Button, new() { Name = "Wurf hinzufügen" });
         await Assertions.Expect(addThrow).ToBeVisibleAsync();
         (await page.GetByTestId("add-multiplex-throw").CountAsync()).Should().Be(0);
         await addThrow.ClickAsync();
+        await Assertions.Expect(page.Locator(".throw-context-menu")).ToHaveCountAsync(0);
+        await source.ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
 
         (await throwTargets.CountAsync()).Should().Be(originalCount);
         (await source.GetAttributeAsync("data-multiplex-count")).Should().Be("2");
@@ -314,8 +325,10 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         (await throwSelect.Locator("option").CountAsync()).Should().Be(2);
         await throwSelect.SelectOptionAsync(sourceId!);
         await page.Locator(".throw-context-menu button").Nth(1).ClickAsync();
+        await Assertions.Expect(page.Locator(".throw-context-menu")).ToHaveCountAsync(0);
         var groupIds = (await source.GetAttributeAsync("data-throw-ids"))!.Split(',');
         var addedId = groupIds.Single(id => id != sourceId);
+        await source.ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
         await page.GetByLabel("Wurf in diesem Knoten").SelectOptionAsync(addedId);
         (await source.GetAttributeAsync("aria-label")).Should().Contain("L und R");
         var deleteButton = page.Locator(".throw-context-menu button").Nth(0);
@@ -338,6 +351,69 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         (await animationWidget.GetAttributeAsync("data-throws"))
             .Should()
             .Be(originalAnimatedThrows.ToString(CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public async Task ThrowAndNodeActionsStaySeparateAndDismissTheMenu()
+    {
+        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        var page = session.Page;
+        await OpenEditor(page, E2EBaseUrl.FromFixture(host.Fixture));
+        await SelectPresetAsync(page, "siteswap-3");
+
+        var throwTarget = page.Locator(".throw-hit-target[data-cycle='0']").First;
+        var throwId = await throwTarget.GetAttributeAsync("data-throw-id");
+        var jugglerId = await throwTarget.GetAttributeAsync("data-juggler-id");
+        var startTime = await throwTarget.GetAttributeAsync("data-start-time");
+        await throwTarget.ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
+        await Assertions.Expect(page.Locator(".throw-context-menu")).ToBeVisibleAsync();
+        await page.Locator(".throw-context-menu button").Nth(1).ClickAsync();
+        await Assertions.Expect(page.Locator(".throw-context-menu")).ToHaveCountAsync(0);
+
+        await throwTarget.ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
+        await page.GetByRole(AriaRole.Button, new() { Name = "Wurf löschen" }).ClickAsync();
+        await Assertions.Expect(page.Locator(".throw-context-menu")).ToHaveCountAsync(0);
+        var emptyNode = page.Locator(
+            $".empty-node-hit-target[data-juggler-id='{jugglerId}'][data-start-time='{startTime}']"
+        ).First;
+        await Assertions.Expect(emptyNode).ToBeVisibleAsync();
+        (await page.Locator($".throw-hit-target[data-throw-id='{throwId}']").CountAsync())
+            .Should()
+            .Be(0);
+
+        await emptyNode.ClickAsync();
+        await Assertions.Expect(page.Locator(".throw-context-menu")).ToBeVisibleAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Wurf hinzufügen" }).ClickAsync();
+        await Assertions.Expect(page.Locator(".throw-context-menu")).ToHaveCountAsync(0);
+        (
+            await page.Locator(
+                    $".empty-node-hit-target[data-juggler-id='{jugglerId}'][data-start-time='{startTime}']"
+                )
+                .CountAsync()
+        )
+            .Should()
+            .Be(0);
+
+        await page.Locator(".throw-hit-target[data-juggler-id='A'][data-cycle='0']")
+            .First.ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
+        await page.GetByRole(AriaRole.Button, new() { Name = "Knoten löschen" }).ClickAsync();
+        await Assertions.Expect(page.Locator(".throw-context-menu")).ToHaveCountAsync(0);
+        (
+            await page.Locator(".causal-editor-node-actions")
+                .GetByRole(AriaRole.Button, new() { Name = "Knoten hinzufügen" })
+                .CountAsync()
+        )
+            .Should()
+            .Be(1);
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Knoten hinzufügen" }).ClickAsync();
+        (await page.Locator(".pd-node.empty").CountAsync()).Should().BeGreaterThan(0);
+        await Assertions.Expect(page.Locator(".throw-context-menu")).ToHaveCountAsync(0);
+
+        await page.Locator(".throw-hit-target[data-cycle='0']")
+            .First.ClickAsync(new LocatorClickOptions { Button = MouseButton.Right });
+        await page.GetByRole(AriaRole.Button, new() { Name = "Tabelle einblenden" }).ClickAsync();
+        await Assertions.Expect(page.Locator(".throw-context-menu")).ToHaveCountAsync(0);
     }
 
     [Fact]

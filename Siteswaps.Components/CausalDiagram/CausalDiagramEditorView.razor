@@ -174,22 +174,39 @@
             @for (var cycle = 0; cycle < _state.Repetitions; cycle++)
             {
                 var currentCycle = cycle;
-                @foreach (var nodeGroup in _state.Throws.GroupBy(node => (node.JugglerId, node.StartTime)))
+                @foreach (var nodeGroup in DiagramNodes())
                 {
-                    var groupedThrows = nodeGroup.ToArray();
-                    var item = groupedThrows[0];
-                    var nodeX = X(item.StartTime + currentCycle * _state.CycleLength);
-                    var nodeY = RowY(JugglerIndex(item.JugglerId));
+                    var groupedThrows = nodeGroup.Throws;
+                    var item = groupedThrows.FirstOrDefault();
+                    var nodeKey = NodeKey(nodeGroup.JugglerId, nodeGroup.StartTime);
+                    var nodeX = X(nodeGroup.StartTime + currentCycle * _state.CycleLength);
+                    var nodeY = RowY(JugglerIndex(nodeGroup.JugglerId));
                     var nodeLabelClass = groupedThrows.Length > 1 ? "pd-node-label multiplex" : "pd-node-label";
-                    var editing = groupedThrows.Any(node => IsEditingThrow(node.Id, currentCycle));
+                    var editing = IsEditingNode(nodeGroup, currentCycle);
                     @if (AllowNodeMove || AllowThrowActions)
                     {
-                        <circle class="throw-hit-target @(editing ? "editing" : "")" data-throw-id="@item.Id" data-throw-ids="@string.Join(',', groupedThrows.Select(node => node.Id))" data-multiplex-count="@groupedThrows.Length" data-juggler-id="@item.JugglerId" data-start-time="@item.StartTime.ToString(CultureInfo.InvariantCulture)" data-cycle="@currentCycle" cx="@SvgNumber(nodeX)" cy="@nodeY" r="28" tabindex="0" role="button" aria-label="@ThrowAccessibleLabel(groupedThrows, currentCycle)" aria-pressed="@Aria(groupedThrows.Any(node => node.Id == _selectedId))" aria-expanded="@Aria(editing)" @onclick="() => HandleThrowClick(item.Id, currentCycle)" @oncontextmenu="() => OpenThrowMenu(item.Id, currentCycle)" @oncontextmenu:preventDefault @onkeydown="e => HandleThrowKey(item.Id, currentCycle, e)" @onpointerdown="e => BeginThrowInteraction(item.Id, currentCycle, e)" />
+                        @if (item is not null)
+                        {
+                            <circle class="throw-hit-target @(editing ? "editing" : "")" data-throw-id="@item.Id" data-throw-ids="@string.Join(',', groupedThrows.Select(node => node.Id))" data-node-key="@nodeKey" data-multiplex-count="@groupedThrows.Length" data-juggler-id="@item.JugglerId" data-start-time="@item.StartTime.ToString(CultureInfo.InvariantCulture)" data-cycle="@currentCycle" cx="@SvgNumber(nodeX)" cy="@nodeY" r="28" tabindex="0" role="button" aria-label="@ThrowAccessibleLabel(groupedThrows, currentCycle)" aria-pressed="@Aria(groupedThrows.Any(node => node.Id == _selectedId))" aria-expanded="@Aria(editing)" @onclick="() => HandleThrowClick(item.Id, currentCycle)" @oncontextmenu="() => OpenThrowMenu(item.Id, currentCycle)" @oncontextmenu:preventDefault @onkeydown="e => HandleThrowKey(item.Id, currentCycle, e)" @onpointerdown="e => BeginThrowInteraction(item.Id, currentCycle, e)" />
+                        }
+                        else
+                        {
+                            <circle class="empty-node-hit-target" data-node-key="@nodeKey" data-juggler-id="@nodeGroup.JugglerId" data-start-time="@nodeGroup.StartTime.ToString(CultureInfo.InvariantCulture)" data-cycle="@currentCycle" cx="@SvgNumber(nodeX)" cy="@nodeY" r="28" tabindex="0" role="button" aria-label="Leerer Knoten bei @JugglerName(nodeGroup.JugglerId), Beat @nodeGroup.StartTime.ToString("0.##", CultureInfo.InvariantCulture). Enter öffnet die Knotenaktionen." aria-expanded="@Aria(editing)" @onclick="() => OpenEmptyNodeMenu(nodeGroup, currentCycle)" @oncontextmenu="() => OpenEmptyNodeMenu(nodeGroup, currentCycle)" @oncontextmenu:preventDefault @onkeydown="e => HandleEmptyNodeKey(nodeGroup, currentCycle, e)" />
+                        }
                     }
                     <g class="throw-node-visual @(editing ? "wiggling" : "")">
-                        <circle class="pd-node @(groupedThrows.All(node => node.Hand == "L") ? "left" : "right") @(groupedThrows.Any(node => node.Id == _selectedId) ? "selected" : "") @(groupedThrows.Any(node => connectionIssueIds.Contains(node.Id)) ? "connection-error" : "")" data-juggler-id="@item.JugglerId" data-throw-id="@item.Id" data-multiplex-count="@groupedThrows.Length" cx="@SvgNumber(nodeX)" cy="@nodeY" r="20" pointer-events="none" />
-                        <SvgText CssClass="@nodeLabelClass" data-throw-ids="@string.Join(',', groupedThrows.Select(node => node.Id))" X="@nodeX.ToString(CultureInfo.InvariantCulture)" Y="@((nodeY + 5).ToString(CultureInfo.InvariantCulture))" TextAnchor="middle" pointer-events="none">@string.Join("·", groupedThrows.Select(DerivedHeightLabel))</SvgText>
-                        <SvgText CssClass="pd-node-hand" X="@nodeX.ToString(CultureInfo.InvariantCulture)" Y="@((nodeY + 34).ToString(CultureInfo.InvariantCulture))" TextAnchor="middle" pointer-events="none">@(groupedThrows.Length == 1 ? item.Hand : string.Join("+", groupedThrows.Select(node => node.Hand)))</SvgText>
+                        @if (item is not null)
+                        {
+                            <circle class="pd-node @(groupedThrows.All(node => node.Hand == "L") ? "left" : "right") @(groupedThrows.Any(node => node.Id == _selectedId) ? "selected" : "") @(groupedThrows.Any(node => connectionIssueIds.Contains(node.Id)) ? "connection-error" : "")" data-juggler-id="@item.JugglerId" data-throw-id="@item.Id" data-multiplex-count="@groupedThrows.Length" cx="@SvgNumber(nodeX)" cy="@nodeY" r="20" pointer-events="none" />
+                            <SvgText CssClass="@nodeLabelClass" data-throw-ids="@string.Join(',', groupedThrows.Select(node => node.Id))" X="@nodeX.ToString(CultureInfo.InvariantCulture)" Y="@((nodeY + 5).ToString(CultureInfo.InvariantCulture))" TextAnchor="middle" pointer-events="none">@string.Join("·", groupedThrows.Select(DerivedHeightLabel))</SvgText>
+                            <SvgText CssClass="pd-node-hand" X="@nodeX.ToString(CultureInfo.InvariantCulture)" Y="@((nodeY + 34).ToString(CultureInfo.InvariantCulture))" TextAnchor="middle" pointer-events="none">@(groupedThrows.Length == 1 ? item.Hand : string.Join("+", groupedThrows.Select(node => node.Hand)))</SvgText>
+                        }
+                        else
+                        {
+                            <circle class="pd-node empty" data-node-key="@nodeKey" cx="@SvgNumber(nodeX)" cy="@nodeY" r="20" pointer-events="none" />
+                            <SvgText CssClass="pd-node-empty-label" X="@nodeX.ToString(CultureInfo.InvariantCulture)" Y="@((nodeY + 6).ToString(CultureInfo.InvariantCulture))" TextAnchor="middle" pointer-events="none">+</SvgText>
+                            <SvgText CssClass="pd-node-hand" X="@nodeX.ToString(CultureInfo.InvariantCulture)" Y="@((nodeY + 34).ToString(CultureInfo.InvariantCulture))" TextAnchor="middle" pointer-events="none">@JugglerName(nodeGroup.JugglerId)</SvgText>
+                        }
                     </g>
                 }
             }
@@ -222,43 +239,49 @@
             @for (var cycle = 0; cycle < _state.Repetitions; cycle++)
             {
                 var currentCycle = cycle;
-                @foreach (var nodeGroup in _state.Throws.GroupBy(node => (node.JugglerId, node.StartTime)).Where(group => group.Any(item => IsEditingThrow(item.Id, currentCycle))))
+                @foreach (var nodeGroup in DiagramNodes().Where(group => IsEditingNode(group, currentCycle)))
                 {
-                    var groupedThrows = nodeGroup.ToArray();
-                    var item = groupedThrows.FirstOrDefault(node => node.Id == _selectedId) ?? groupedThrows[0];
-                    var nodeX = X(item.StartTime + currentCycle * _state.CycleLength);
-                    var nodeY = RowY(JugglerIndex(item.JugglerId));
-                    var hasOutgoingCausalEdge = _state.CausalEdges.Any(edge => edge.FromThrowId == item.Id);
-                    var contextMenuHeight = (groupedThrows.Length > 1 ? 204 : 156)
-                        + (hasOutgoingCausalEdge ? 0 : 48);
-                    @if (IsEditingThrow(item.Id, currentCycle))
-                    {
-                        var menuX = nodeX > SvgWidth - 220 ? nodeX - 208 : nodeX + 32;
-                        <foreignObject class="throw-context-menu-foreign" x="@SvgNumber(menuX)" y="@(nodeY - 36)" width="204" height="@contextMenuHeight">
-                            <div xmlns="http://www.w3.org/1999/xhtml" class="throw-context-menu" role="group" aria-label="Knotenaktionen" @onkeydown="e => HandleThrowMenuKey(groupedThrows[0].Id, currentCycle, e)">
-                                @if (groupedThrows.Length > 1)
-                                {
-                                    <label class="throw-context-menu-throw-select">
-                                        Einzelwurf
-                                        <select aria-label="Wurf in diesem Knoten" value="@item.Id" @onchange="e => SelectThrowInNode(e.Value?.ToString() ?? item.Id, currentCycle)">
-                                            @for (var index = 0; index < groupedThrows.Length; index++)
-                                            {
-                                                var groupedThrow = groupedThrows[index];
-                                                <option value="@groupedThrow.Id">@(index + 1). Wurf · @DerivedHeightLabel(groupedThrow) · @groupedThrow.Hand</option>
-                                            }
-                                        </select>
-                                    </label>
-                                }
-                                <button type="button" @onclick="() => DeleteThrow(_selectedId ?? item.Id)">Wurf löschen</button>
-                                <button type="button" @onclick="() => ToggleThrowHand(_selectedId ?? item.Id)">Hand wechseln</button>
+                    var groupedThrows = nodeGroup.Throws;
+                    var item = groupedThrows.FirstOrDefault(node => node.Id == _selectedId) ?? groupedThrows.FirstOrDefault();
+                    var nodeX = X(nodeGroup.StartTime + currentCycle * _state.CycleLength);
+                    var nodeY = RowY(JugglerIndex(nodeGroup.JugglerId));
+                    var hasOutgoingCausalEdge = item is not null && _state.CausalEdges.Any(edge => edge.FromThrowId == item.Id);
+                    var contextMenuHeight = ContextMenuHeight(nodeGroup);
+                    var nodeKey = NodeKey(nodeGroup.JugglerId, nodeGroup.StartTime);
+                    var menuSelectionId = item?.Id;
+                    var menuX = nodeX > SvgWidth - 220 ? nodeX - 208 : nodeX + 32;
+                    <foreignObject class="throw-context-menu-foreign" x="@SvgNumber(menuX)" y="@(nodeY - 36)" width="204" height="@contextMenuHeight">
+                        <div xmlns="http://www.w3.org/1999/xhtml" class="throw-context-menu" role="group" aria-label="Knotenaktionen" @onpointerdown:stopPropagation="true" @onkeydown="e => HandleThrowMenuKey(nodeKey, currentCycle, e)">
+                            @if (groupedThrows.Length > 1)
+                            {
+                                <label class="throw-context-menu-throw-select">
+                                    Einzelwurf
+                                    <select aria-label="Wurf in diesem Knoten" value="@item?.Id" @onchange="e => SelectThrowInNode(e.Value?.ToString() ?? item!.Id, currentCycle)">
+                                        @for (var index = 0; index < groupedThrows.Length; index++)
+                                        {
+                                            var groupedThrow = groupedThrows[index];
+                                            <option value="@groupedThrow.Id">@(index + 1). Wurf · @DerivedHeightLabel(groupedThrow) · @groupedThrow.Hand</option>
+                                        }
+                                    </select>
+                                </label>
+                            }
+                            @if (item is not null)
+                            {
+                                <button type="button" @onclick="() => DeleteThrow(menuSelectionId!)">Wurf löschen</button>
+                                <button type="button" @onclick="() => ToggleThrowHand(menuSelectionId!)">Hand wechseln</button>
                                 @if (!hasOutgoingCausalEdge && _state.CausalEdges.Count < 2_000)
                                 {
-                                    <button type="button" data-testid="add-causal-edge" @onclick="() => AddCausalEdge(item.Id, currentCycle)">Pfeil ergänzen</button>
+                                    <button type="button" data-testid="add-causal-edge" @onclick="() => AddCausalEdge(menuSelectionId!, currentCycle)">Pfeil ergänzen</button>
                                 }
-                                <button type="button" disabled="@(!CanAddMultiplexThrow(_selectedId ?? item.Id))" @onclick="() => AddMultiplexThrow(_selectedId ?? item.Id)">Wurf hinzufügen</button>
-                            </div>
-                        </foreignObject>
-                    }
+                                <button type="button" disabled="@(!CanAddMultiplexThrow(menuSelectionId!))" @onclick="() => AddMultiplexThrow(menuSelectionId!)">Wurf hinzufügen</button>
+                            }
+                            else
+                            {
+                                <button type="button" @onclick="() => AddThrowToNode(nodeGroup.JugglerId, nodeGroup.StartTime)">Wurf hinzufügen</button>
+                            }
+                            <button type="button" @onclick="() => DeleteNode(nodeGroup.JugglerId, nodeGroup.StartTime)">Knoten löschen</button>
+                        </div>
+                    </foreignObject>
                 }
             }
             }
@@ -267,6 +290,12 @@
       <span class="diagram-scroll-cue" aria-hidden="true">↔</span>
       </div>
       </div>
+      @if (AllowThrowActions)
+      {
+        <div class="causal-editor-node-actions">
+          <button type="button" class="editor-action" aria-label="Knoten hinzufügen" @onclick="AddNode" disabled="@(_state.Throws.Count + _state.EmptyNodes.Count >= 500)">+ Knoten hinzufügen</button>
+        </div>
+      }
       <section class="causal-editor-table-section" aria-label="Tabellarische Wurfübersicht">
         <button type="button" class="editor-action causal-editor-table-toggle" aria-expanded="@Aria(_showTable)"
                 @onclick="() => _showTable = !_showTable">
@@ -409,6 +438,11 @@
     );
     private sealed record SetupDraft(string PresetId, SetupJugglerSettings[] Jugglers);
     private sealed record SavedEditorPreset(string Id, string Name, string StateToken);
+    private sealed record DiagramNodeGroup(
+        string JugglerId,
+        decimal StartTime,
+        EditorThrow[] Throws
+    );
     private static string EditorBuildVersion =>
         typeof(CausalDiagramEditorView)
             .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
@@ -420,7 +454,32 @@
             return Math.Max(1m, _state.CycleLength * _state.Repetitions);
         }
     }
-    private int SvgHeight => Math.Max(180, RowY(_state.Jugglers.Count - 1) + 75);
+    private int SvgHeight
+    {
+        get
+        {
+            var height = Math.Max(180, RowY(_state.Jugglers.Count - 1) + 75);
+            if (_editingThrow is not { } editing)
+                return height;
+            var node = DiagramNodes().FirstOrDefault(item => IsEditingNode(item, editing.Cycle));
+            if (node is null)
+                return height;
+            return Math.Max(
+                height,
+                RowY(JugglerIndex(node.JugglerId)) - 36 + ContextMenuHeight(node) + 24
+            );
+        }
+    }
+
+    private int ContextMenuHeight(DiagramNodeGroup node)
+    {
+        var item = node.Throws.FirstOrDefault(throwNode => throwNode.Id == _selectedId)
+            ?? node.Throws.FirstOrDefault();
+        var hasOutgoingCausalEdge = item is not null
+            && _state.CausalEdges.Any(edge => edge.FromThrowId == item.Id);
+        var actionCount = item is null ? 2 : 4 + (hasOutgoingCausalEdge ? 0 : 1);
+        return actionCount * 48 + (node.Throws.Length > 1 ? 68 : 0) + 10;
+    }
     private CausalDiagramEditorTableAdapter.Table EditorTable => CausalDiagramEditorTableAdapter.Map(_state);
     private string SelectedThrowDescription
     {
@@ -551,6 +610,7 @@
         );
         _dotNetRef = DotNetObjectReference.Create(this);
         await _module.InvokeVoidAsync("bindTouchDragTargets", _svg);
+        await _module.InvokeVoidAsync("bindThrowMenuOutside", _svg, _dotNetRef);
         if (ShowHorizontalScrollCue)
             await _module.InvokeVoidAsync("bindDiagramScrollCue", _svg);
         if (ShowAnimation)
@@ -575,15 +635,15 @@
     {
         _throwGroupPositions.Clear();
         var rows = new Dictionary<string, List<(decimal Time, decimal HalfWidth)>>(StringComparer.Ordinal);
-        foreach (var group in _state.Throws.GroupBy(node => (node.JugglerId, node.StartTime)))
+        foreach (var group in DiagramNodes())
         {
-            var nodes = group.OrderBy(node => node.Id, StringComparer.Ordinal).ToArray();
+            var nodes = group.Throws.OrderBy(node => node.Id, StringComparer.Ordinal).ToArray();
             for (var index = 0; index < nodes.Length; index++)
                 _throwGroupPositions[nodes[index].Id] = (index, nodes.Length);
 
-            if (!rows.TryGetValue(group.Key.JugglerId, out var row))
-                rows[group.Key.JugglerId] = row = [];
-            row.Add((group.Key.StartTime, 0m));
+            if (!rows.TryGetValue(group.JugglerId, out var row))
+                rows[group.JugglerId] = row = [];
+            row.Add((group.StartTime, 0m));
         }
 
         _parallelEdgeOffsets.Clear();
@@ -685,7 +745,36 @@
     }
     private static string JugglerActionLabel(string name) => $"{name}: kurz drücken zum Auswählen, lange drücken zum Hinzufügen eines Wurfs";
     private static string Aria(bool value) => value ? "true" : "false";
-    private bool IsEditingThrow(string throwId, int cycle) => _editingThrow == (throwId, cycle);
+    private IEnumerable<DiagramNodeGroup> DiagramNodes()
+    {
+        var groups = _state.Throws
+            .GroupBy(node => (node.JugglerId, node.StartTime))
+            .ToDictionary(
+                group => group.Key,
+                group => group.ToArray()
+            );
+        foreach (var (key, throws) in groups)
+            yield return new DiagramNodeGroup(key.JugglerId, key.StartTime, throws);
+        foreach (var emptyNode in _state.EmptyNodes)
+        {
+            if (!groups.ContainsKey((emptyNode.JugglerId, emptyNode.StartTime)))
+                yield return new DiagramNodeGroup(emptyNode.JugglerId, emptyNode.StartTime, []);
+        }
+    }
+
+    private static string NodeKey(string jugglerId, decimal startTime) =>
+        $"$node$:{jugglerId}:{startTime.ToString(CultureInfo.InvariantCulture)}";
+
+    private bool IsEditingNode(DiagramNodeGroup node, int cycle) =>
+        _editingThrow == (NodeKey(node.JugglerId, node.StartTime), cycle)
+        || node.Throws.Any(item => _editingThrow == (item.Id, cycle));
+
+    private bool IsEditingThrow(string throwId, int cycle)
+    {
+        var item = _state.Throws.FirstOrDefault(node => node.Id == throwId);
+        return _editingThrow == (throwId, cycle)
+            || (item is not null && _editingThrow == (NodeKey(item.JugglerId, item.StartTime), cycle));
+    }
     private List<ConnectionIssue> ConnectionIssues()
     {
         var issues = new List<ConnectionIssue>();
@@ -830,7 +919,22 @@
         var selected = _state.Throws.FirstOrDefault(item => item.Id == _selectedId);
         if (selected is null || selected.JugglerId != node.JugglerId || selected.StartTime != node.StartTime)
             _selectedId = id;
-        _editingThrow = (_selectedId ?? id, cycle);
+        _editingThrow = (NodeKey(node.JugglerId, node.StartTime), cycle);
+    }
+
+    private void OpenEmptyNodeMenu(DiagramNodeGroup node, int cycle)
+    {
+        if (node.Throws.Length != 0) return;
+        _selectedId = null;
+        _editingThrow = (NodeKey(node.JugglerId, node.StartTime), cycle);
+    }
+
+    private void HandleEmptyNodeKey(DiagramNodeGroup node, int cycle, KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or " ")
+            OpenEmptyNodeMenu(node, cycle);
+        else if (e.Key == "Escape")
+            _editingThrow = null;
     }
 
     private void SelectThrowInNode(string id, int cycle)
@@ -847,6 +951,14 @@
         _editingThrow = null;
         if (_module is not null)
             await _module.InvokeVoidAsync("focusThrowTarget", _svg, id, cycle);
+    }
+
+    [JSInvokable]
+    public Task CloseThrowMenu()
+    {
+        if (_editingThrow is null) return Task.CompletedTask;
+        _editingThrow = null;
+        return InvokeAsync(StateHasChanged);
     }
 
     private async Task BeginEdgeDrag(string edgeId, int sourceCycle, PointerEventArgs e)
@@ -1042,6 +1154,63 @@
         var item = _state.Throws.FirstOrDefault(throwNode => throwNode.Id == id);
         if (item is null) return;
         _state.Throws[_state.Throws.IndexOf(item)] = item with { Hand = item.Hand == "R" ? "L" : "R" };
+        _editingThrow = null;
+        PatternChanged();
+    }
+
+    private void AddNode()
+    {
+        if (_state.Throws.Count + _state.EmptyNodes.Count >= 500) return;
+        var jugglerId = _state.Jugglers.FirstOrDefault(item => item.Id == _state.ActiveJugglerId)?.Id
+            ?? _state.Jugglers[0].Id;
+        var occupiedTimes = DiagramNodes()
+            .Where(node => node.JugglerId == jugglerId)
+            .Select(node => node.StartTime)
+            .ToHashSet();
+        var preferredStep = _state.SnapEnabled ? _state.SnapStep : 1m;
+        var step = Math.Min(preferredStep, _state.CycleLength / (occupiedTimes.Count + 1));
+        for (var index = 0; index <= occupiedTimes.Count; index++)
+        {
+            var startTime = step * index;
+            if (startTime >= _state.CycleLength) break;
+            if (occupiedTimes.Contains(startTime)) continue;
+            _state.EmptyNodes.Add(
+                new EditorEmptyNode(Guid.NewGuid().ToString("N"), jugglerId, startTime)
+            );
+            _selectedId = null;
+            _editingThrow = null;
+            PatternChanged();
+            return;
+        }
+    }
+
+    private void AddThrowToNode(string jugglerId, decimal startTime)
+    {
+        if (_state.Throws.Count >= 500) return;
+        _state.EmptyNodes.RemoveAll(node => node.JugglerId == jugglerId && node.StartTime == startTime);
+        var previousThrow = _state.Throws
+            .Where(node => node.JugglerId == jugglerId)
+            .OrderBy(node => Math.Abs(node.StartTime - startTime))
+            .FirstOrDefault();
+        var hand = previousThrow?.Hand == "R" ? "L" : "R";
+        var item = new EditorThrow(Guid.NewGuid().ToString("N"), jugglerId, hand, startTime);
+        _state.Throws.Add(item);
+        _selectedId = item.Id;
+        _editingThrow = null;
+        PatternChanged();
+    }
+
+    private void DeleteNode(string jugglerId, decimal startTime)
+    {
+        var throwIds = _state.Throws
+            .Where(node => node.JugglerId == jugglerId && node.StartTime == startTime)
+            .Select(node => node.Id)
+            .ToHashSet(StringComparer.Ordinal);
+        _state.Throws.RemoveAll(node => throwIds.Contains(node.Id));
+        _state.CausalEdges.RemoveAll(edge => throwIds.Contains(edge.FromThrowId) || throwIds.Contains(edge.ToThrowId));
+        _state.EmptyNodes.RemoveAll(node => node.JugglerId == jugglerId && node.StartTime == startTime);
+        _selectedId = null;
+        _editingThrow = null;
         PatternChanged();
     }
 
@@ -1077,7 +1246,7 @@
             new EditorCausalEdge($"e-{cloneId}", cloneId, sourceEdge.ToThrowId, sourceEdge.CycleOffset)
         );
         _selectedId = cloneId;
-        _editingThrow = (_selectedId, _editingThrow?.Cycle ?? 0);
+        _editingThrow = null;
         PatternChanged();
     }
 
@@ -1092,7 +1261,7 @@
         _state.CausalEdges.Add(new EditorCausalEdge($"e-{Guid.NewGuid():N}", id, id, -1));
         _state.NormalizeCausalEdgeOffsets();
         _selectedId = id;
-        _editingThrow = (id, cycle);
+        _editingThrow = null;
         PatternChanged();
     }
 
@@ -1115,8 +1284,15 @@
     {
         var item = _state.Throws.FirstOrDefault(throwNode => throwNode.Id == id);
         if (item is null) return;
+        var hadOtherThrowsAtNode = _state.Throws.Any(node =>
+            node.Id != item.Id && node.JugglerId == item.JugglerId && node.StartTime == item.StartTime
+        );
         _state.Throws.RemoveAll(throwNode => throwNode.Id == item.Id);
         _state.CausalEdges.RemoveAll(edge => edge.FromThrowId == item.Id || edge.ToThrowId == item.Id);
+        if (!hadOtherThrowsAtNode)
+            _state.EmptyNodes.Add(
+                new EditorEmptyNode(Guid.NewGuid().ToString("N"), item.JugglerId, item.StartTime)
+            );
         _selectedId = null;
         _editingThrow = null;
         PatternChanged();
@@ -1644,6 +1820,7 @@
     {
         if (_module is not null)
         {
+            await _module.InvokeVoidAsync("unbindThrowMenuOutside", _svg);
             await _module.InvokeVoidAsync("unbindTouchDragTargets", _svg);
             if (ShowHorizontalScrollCue)
                 await _module.InvokeVoidAsync("unbindDiagramScrollCue", _svg);

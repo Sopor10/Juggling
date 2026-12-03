@@ -25,6 +25,18 @@ public class CausalDiagramEditorStateTests
     }
 
     [Test]
+    public void Encode_RoundTripsEmptyNodesIndependentlyFromThrows()
+    {
+        var state = CausalDiagramEditorState.CreateSiteswap531();
+        state.EmptyNodes.Add(new EditorEmptyNode("empty-1", "A", 2.5m));
+
+        CausalDiagramEditorState.TryDecode(state.Encode(), out var decoded).Should().BeTrue();
+
+        decoded!.EmptyNodes.Should().ContainSingle().Which.Should().Be(state.EmptyNodes[0]);
+        decoded.Throws.Should().BeEquivalentTo(state.Throws);
+    }
+
+    [Test]
     public void PresetCatalog_ContainsLoadableAsynchronousAndSynchronousStarters()
     {
         CausalDiagramEditorPresets

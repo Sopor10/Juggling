@@ -4,6 +4,7 @@ const outsideCloseHandlers = new WeakMap();
 const touchDragHandlers = new WeakMap();
 const diagramScrollCueHandlers = new WeakMap();
 const orbitRadioHandlers = new WeakMap();
+const throwMenuOutsideHandlers = new WeakMap();
 const savedEditorPresetsKey = "siteswaps.causal-diagram-editor.presets.v1";
 
 export function getSavedEditorPresets() {
@@ -215,6 +216,24 @@ export function unbindOutsideClose(element) {
     outsideCloseHandlers.delete(element);
 }
 
+export function bindThrowMenuOutside(svg, dotnet) {
+    if (!svg || throwMenuOutsideHandlers.has(svg)) return;
+    const pointerDown = event => {
+        const menu = svg.querySelector(".throw-context-menu");
+        if (!menu || menu.contains(event.target)) return;
+        dotnet.invokeMethodAsync("CloseThrowMenu");
+    };
+    document.addEventListener("pointerdown", pointerDown, true);
+    throwMenuOutsideHandlers.set(svg, pointerDown);
+}
+
+export function unbindThrowMenuOutside(svg) {
+    const pointerDown = throwMenuOutsideHandlers.get(svg);
+    if (!pointerDown) return;
+    document.removeEventListener("pointerdown", pointerDown, true);
+    throwMenuOutsideHandlers.delete(svg);
+}
+
 export function startJugglerHold(dotnet, jugglerId, pointerId, originX, originY) {
     stopJugglerHold();
     const target = [...document.querySelectorAll(".juggler-add-target")]
@@ -262,7 +281,7 @@ export function startThrowInteraction(svg, dotnet, id, cycle, pointerId, originX
     // stable ancestor so Chrome does not lose the touch stream with the node.
     if (touchInput) capturePointer(svg, pointerId);
     const target = [...svg.querySelectorAll(".throw-hit-target")]
-        .find(item => item.dataset.throwId === id && item.dataset.cycle === String(cycle));
+        .find(item => (item.dataset.throwId === id || item.dataset.nodeKey === id) && item.dataset.cycle === String(cycle));
     let editing = editingAlready || touchInput;
     if (!editing) target?.classList.add("pressing");
     const move = event => {
@@ -305,8 +324,10 @@ export function stopDrag() {
 export function focusThrowTarget(svg, id, cycle) {
     if (!svg) return;
     const target = [...svg.querySelectorAll(".throw-hit-target")]
-        .find(item => item.dataset.throwId === id && item.dataset.cycle === String(cycle));
-    target?.focus({ preventScroll: true });
+        .find(item => (item.dataset.throwId === id || item.dataset.nodeKey === id) && item.dataset.cycle === String(cycle));
+    const emptyNode = [...svg.querySelectorAll(".empty-node-hit-target")]
+        .find(item => item.dataset.nodeKey === id && item.dataset.cycle === String(cycle));
+    requestAnimationFrame(() => (target ?? emptyNode)?.focus({ preventScroll: true }));
 }
 
 export function startEdgeDrag(svg, dotnet, edgeId, sourceCycle, pointerId, pointerType) {

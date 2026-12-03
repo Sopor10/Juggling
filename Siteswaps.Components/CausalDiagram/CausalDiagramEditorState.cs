@@ -28,6 +28,7 @@ public sealed class CausalDiagramEditorState
     public decimal LaneSpacing { get; set; } = 105m;
     public List<EditorJuggler> Jugglers { get; set; } = [];
     public List<EditorThrow> Throws { get; set; } = [];
+    public List<EditorEmptyNode> EmptyNodes { get; set; } = [];
     public List<EditorCausalEdge> CausalEdges { get; set; } = [];
 
     public static CausalDiagramEditorState CreateSiteswap531() =>
@@ -571,6 +572,16 @@ public sealed class CausalDiagramEditorState
                 writer.WriteEndArray();
             }
             writer.WriteEndArray();
+            writer.WriteStartArray("n");
+            foreach (var node in EmptyNodes)
+            {
+                writer.WriteStartArray();
+                writer.WriteStringValue(node.Id);
+                writer.WriteStringValue(node.JugglerId);
+                writer.WriteNumberValue(node.StartTime);
+                writer.WriteEndArray();
+            }
+            writer.WriteEndArray();
             writer.WriteStartArray("e");
             foreach (var edge in CausalEdges)
             {
@@ -647,6 +658,7 @@ public sealed class CausalDiagramEditorState
         var snapStep = RequiredDecimal(root, "q");
         var jugglers = RequiredArray(root, "j", 16);
         var throws = RequiredArray(root, "t", 500);
+        var emptyNodes = ReadOptionalArray(root, "n", 500);
         var edges = RequiredArray(root, "e", 2_000);
         var state = new CausalDiagramEditorState
         {
@@ -661,6 +673,7 @@ public sealed class CausalDiagramEditorState
             LaneSpacing = ReadOptionalDecimal(root, "l", 105m),
             Jugglers = [],
             Throws = [],
+            EmptyNodes = [],
             CausalEdges = [],
         };
         foreach (var item in jugglers.EnumerateArray())
@@ -695,6 +708,24 @@ public sealed class CausalDiagramEditorState
                     item[0].GetString() ?? throw new JsonException(),
                     item[1].GetString() ?? throw new JsonException(),
                     item[2].GetString() ?? throw new JsonException(),
+                    start
+                )
+            );
+        }
+        foreach (var item in emptyNodes.EnumerateArray())
+        {
+            if (
+                item.ValueKind != JsonValueKind.Array
+                || item.GetArrayLength() != 3
+                || item[0].ValueKind != JsonValueKind.String
+                || item[1].ValueKind != JsonValueKind.String
+                || !item[2].TryGetDecimal(out var start)
+            )
+                throw new JsonException();
+            state.EmptyNodes.Add(
+                new EditorEmptyNode(
+                    item[0].GetString() ?? throw new JsonException(),
+                    item[1].GetString() ?? throw new JsonException(),
                     start
                 )
             );
@@ -770,6 +801,18 @@ public sealed class CausalDiagramEditorState
         return value;
     }
 
+    private static JsonElement ReadOptionalArray(JsonElement root, string name, int maximumLength)
+    {
+        if (!root.TryGetProperty(name, out var value))
+        {
+            using var emptyArray = JsonDocument.Parse("[]");
+            return emptyArray.RootElement.Clone();
+        }
+        if (value.ValueKind != JsonValueKind.Array || value.GetArrayLength() > maximumLength)
+            throw new JsonException($"Invalid {name}.");
+        return value;
+    }
+
     private static bool IsValid(CausalDiagramEditorState? state)
     {
         if (
@@ -777,6 +820,7 @@ public sealed class CausalDiagramEditorState
             || state.Version != 4
             || state.Jugglers is null
             || state.Throws is null
+            || state.EmptyNodes is null
             || state.CausalEdges is null
             || !CausalDiagramEditorPresets.IsKnownId(state.PresetId)
             || state.CycleLength <= 0
@@ -788,6 +832,8 @@ public sealed class CausalDiagramEditorState
             || state.LaneSpacing is < 80m or > 180m
             || state.Jugglers.Count is < 1 or > 16
             || state.Throws.Count > 500
+            || state.EmptyNodes.Count > 500
+            || state.Throws.Count + state.EmptyNodes.Count > 500
             || state.CausalEdges.Count > 2_000
         )
             return false;
@@ -813,6 +859,35 @@ public sealed class CausalDiagramEditorState
             return false;
         var throwIds = state.Throws.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
         if (throwIds.Count != state.Throws.Count)
+            return false;
+        if (
+            state.EmptyNodes.Any(item =>
+                item is null
+                || !ValidText(item.Id, 64)
+                || !jugglerIds.Contains(item.JugglerId)
+                || item.StartTime < 0
+                || item.StartTime >= state.CycleLength
+            )
+        )
+            return false;
+        var emptyNodeIds = state.EmptyNodes.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
+        if (emptyNodeIds.Count != state.EmptyNodes.Count || emptyNodeIds.Overlaps(throwIds))
+            return false;
+        if (
+            state.EmptyNodes
+                .Select(item => (item.JugglerId, item.StartTime))
+                .Distinct()
+                .Count() != state.EmptyNodes.Count
+        )
+            return false;
+        if (
+            state.EmptyNodes.Any(emptyNode =>
+                state.Throws.Any(throwNode =>
+                    throwNode.JugglerId == emptyNode.JugglerId
+                    && throwNode.StartTime == emptyNode.StartTime
+                )
+            )
+        )
             return false;
         if (
             state.CausalEdges.Any(edge =>
@@ -1049,6 +1124,7 @@ public sealed class CausalDiagramEditorState
 }
 
 public sealed record EditorJuggler(string Id, string Name);
+public sealed record EditorEmptyNode(string Id, string JugglerId, decimal StartTime);
 
 public sealed record EditorThrow(string Id, string JugglerId, string Hand, decimal StartTime);
 
