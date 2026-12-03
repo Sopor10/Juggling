@@ -18,4 +18,16 @@ jobs:
           # Keep precompiled main-branch bin/obj outputs from the runner image.
           # Git still replaces tracked source files for this PR revision.
           clean: false
+          fetch-depth: 2
+      - name: Preserve incremental build cache for unchanged files
+        run: |
+          git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed-files.txt"
+          find . -path './.git' -prune -o \
+            -type d \( -name bin -o -name obj \) -prune -o \
+            -type f -print0 \
+            | xargs -0 -r touch -d '2000-01-01 00:00:00 UTC'
+          while IFS= read -r path; do
+            if [[ -f "$path" ]]; then touch -- "$path"; fi
+          done < "$RUNNER_TEMP/changed-files.txt"
+        shell: bash
       - uses: ./.github/workflows/steps
