@@ -210,7 +210,7 @@ public sealed class CausalStartPropsPropertyTests
         Parallel.For(
             0,
             GeneratedSiteswaps.Length,
-            new ParallelOptions { MaxDegreeOfParallelism = 3 },
+            new ParallelOptions { MaxDegreeOfParallelism = 4 },
             index =>
             {
                 try
