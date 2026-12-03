@@ -1,5 +1,18 @@
 ﻿name: Reusable steps (AKA composite action)
 description: Demonstrate how to use reusable steps in a workflow
+inputs:
+  test-project:
+    description: Test project or solution to run
+    required: false
+    default: Juggling.slnx
+  test-filter:
+    description: .NET test filter
+    required: false
+    default: ''
+  run-lint:
+    description: Run CSharpier checks
+    required: false
+    default: 'false'
 runs:
   using: 'composite'
   steps:
@@ -22,13 +35,15 @@ runs:
         exit 1
       shell: bash
     - name: Restore local .NET tool shims
+      if: inputs.run-lint == 'true'
       run: dotnet tool restore
       shell: bash
     - name: Csharpier
+      if: inputs.run-lint == 'true'
       run: dotnet csharpier check .
       shell: bash
     - name: Test
-      run: dotnet test
+      run: dotnet test "${{ inputs.test-project }}" --no-build --no-restore --filter "${{ inputs.test-filter }}"
       shell: bash
     - name: Upload design screenshot diffs
       if: failure()

@@ -1,22 +1,21 @@
-﻿# This is ".github/workflows/gh-pages.yml" file.
-# This is an EXAMPLE of "GitHub Actions Workflow file".
+# This is ".github/workflows/gh-pages.yml" file.
+# This is an example of a GitHub Actions workflow.
 
 name: PR Validation
 
 on:
-  pull_request: 
+  pull_request:
     branches:
       - main
 
 jobs:
   deploy:
+    name: lint-and-unit-tests
     runs-on: [self-hosted, msb-ephemeral]
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
         with:
-          # Keep precompiled main-branch bin/obj outputs from the runner image.
-          # Git still replaces tracked source files for this PR revision.
           clean: false
           fetch-depth: 2
       - name: Preserve incremental build cache for unchanged files
@@ -31,3 +30,50 @@ jobs:
           done < "$RUNNER_TEMP/changed-files.txt"
         shell: bash
       - uses: ./.github/workflows/steps
+        with:
+          test-project: Juggling.slnx
+          test-filter: FullyQualifiedName!~Siteswaps.E2ETests
+          run-lint: 'true'
+
+  e2e:
+    name: e2e-${{ matrix.shard }}
+    runs-on: [self-hosted, msb-ephemeral]
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: chrome-touch
+            filter: FullyQualifiedName~Siteswaps.E2ETests.Design.WizardChromeTouchTests
+          - shard: generation-ux
+            filter: FullyQualifiedName~Siteswaps.E2ETests.Ux.WizardGenerationUxTests
+          - shard: causal-editor
+            filter: FullyQualifiedName~Siteswaps.E2ETests.Functional.CausalDiagramEditorTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.PwaInstallTests
+          - shard: navigation
+            filter: FullyQualifiedName~Siteswaps.E2ETests.Ux.WizardNavigationUxTests|FullyQualifiedName~Siteswaps.E2ETests.Ux.WizardFilterSheetUxTests
+          - shard: touch-target
+            filter: FullyQualifiedName~Siteswaps.E2ETests.Ux.WizardTouchTargetUxTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardSmokeTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardNavigationTests
+          - shard: arrows-brand
+            filter: FullyQualifiedName~Siteswaps.E2ETests.Functional.CausalDiagramArrowDragTests|FullyQualifiedName~Siteswaps.E2ETests.Design.WizardBrandSurfaceTests
+          - shard: focus-generation-filter
+            filter: FullyQualifiedName~Siteswaps.E2ETests.Design.WizardCtaFocusTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardGenerationTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardFilterTests
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          clean: false
+          fetch-depth: 2
+      - name: Preserve incremental build cache for unchanged files
+        run: |
+          git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed-files.txt"
+          find . -path './.git' -prune -o \
+            -type d \( -name bin -o -name obj \) -prune -o \
+            -type f -print0 \
+            | xargs -0 -r touch -d '2000-01-01 00:00:00 UTC'
+          while IFS= read -r path; do
+            if [[ -f "$path" ]]; then touch -- "$path"; fi
+          done < "$RUNNER_TEMP/changed-files.txt"
+        shell: bash
+      - uses: ./.github/workflows/steps
+        with:
+          test-project: Siteswaps.E2ETests/Siteswaps.E2ETests.csproj
+          test-filter: ${{ matrix.filter }}
