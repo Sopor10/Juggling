@@ -15,7 +15,7 @@ on:
 jobs:
   deploy:
     name: lint-and-unit-tests
-    runs-on: [self-hosted, msb-ephemeral]
+    runs-on: [self-hosted, msb-ephemeral-v2]
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 90
     steps:
@@ -118,7 +118,7 @@ jobs:
 
   e2e:
     name: e2e-${{ matrix.shard }}
-    runs-on: [self-hosted, msb-ephemeral]
+    runs-on: [self-hosted, msb-ephemeral-v2]
     if: github.event_name != 'pull_request'
     timeout-minutes: 90
     strategy:
