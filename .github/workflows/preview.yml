@@ -35,6 +35,7 @@ jobs:
         run: >
           dotnet publish Webassembly/Webassembly.csproj
           -c:Release
+          --no-restore
           -o:publish
           -p:GHPages=true
           -p:GHPagesBase=/pr-preview/${{ github.event.pull_request.head.sha }}/pr-${{ github.event.number }}/
