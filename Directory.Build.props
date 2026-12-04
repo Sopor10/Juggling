@@ -21,7 +21,6 @@
       Condition="'$(MSBuildProjectName)' != 'Siteswaps.Analyzers'"
     />
     <CompilerVisibleProperty Include="IsTestProject" />
-    <CompilerVisibleProperty Include="MSBuildProjectName" />
     <PackageReference Include="Sopor10.Analyzers">
       <PrivateAssets>all</PrivateAssets>
       <OutputItemType>Analyzer</OutputItemType>

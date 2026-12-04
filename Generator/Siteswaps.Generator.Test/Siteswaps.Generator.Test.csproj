@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <EnableNUnitRunner>true</EnableNUnitRunner>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Bogus" />
     <PackageReference Include="FluentAssertions" />
@@ -10,7 +14,6 @@
     <PackageReference Include="NUnit3TestAdapter" />
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="System.Linq.Async" />
-    <PackageReference Include="TngTech.ArchUnitNET.NUnit" />
     <PackageReference Include="Verify" />
     <PackageReference Include="Verify.NUnit" />
   </ItemGroup>

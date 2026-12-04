@@ -25,11 +25,6 @@
         "Siteswaps.Jif.Components."
       ]
     },
-    "Mcp": {
-      "namespaces": [
-        "Siteswaps.Mcp.Server."
-      ]
-    },
     "Web": {
       "namespaces": [
         "Webassembly."
@@ -44,7 +39,6 @@
       "namespaces": [
         "Siteswaps.Test.",
         "Siteswaps.Generator.Test.",
-        "Siteswaps.Mcp.Server.Test.",
         "Siteswaps.E2ETests.",
         "Siteswaps.E2ETests.Server."
       ]

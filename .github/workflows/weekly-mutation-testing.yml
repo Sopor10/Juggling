@@ -1,0 +1,45 @@
+name: Weekly mutation testing
+
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutation-tests:
+    name: Stryker on main
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.100
+
+      - name: Restore tools
+        run: dotnet tool restore
+
+      - name: Restore mutation test projects
+        run: |
+          dotnet restore Generator/Siteswaps.Generator.Test/Siteswaps.Generator.Test.csproj
+          dotnet restore Siteswaps.Test/Siteswaps.Test.csproj
+
+      - name: Run Stryker against PR test suite
+        run: ./scripts/run-pr-mutation-tests.sh
+
+      - name: Upload Stryker reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: stryker-main-${{ github.run_number }}
+          path: '**/StrykerOutput/**/reports/mutation-report.html'
+          if-no-files-found: error
+          retention-days: 90

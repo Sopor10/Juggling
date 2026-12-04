@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 
@@ -9,12 +11,12 @@ namespace Siteswaps.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class LocalizationResourceAnalyzer : DiagnosticAnalyzer
 {
-    public const string MissingTranslationId = "SITESWAPS002";
+    public const string MissingTranslationId = "SITESWAPS003";
 
     private static readonly DiagnosticDescriptor MissingTranslationRule = new(
         MissingTranslationId,
         "Missing localization entry",
-        "Resource '{0}' is missing the '{1}' entry for key '{2}'",
+        "Resource '{0}' is missing the '{1}' entry for used key '{2}'",
         "Localization",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -33,12 +35,11 @@ public sealed class LocalizationResourceAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzeResources(CompilationAnalysisContext context)
     {
-        if (
-            !context.Options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue(
-                "build_property.MSBuildProjectName",
-                out var projectName
-            ) || !string.Equals(projectName, "Webassembly", StringComparison.Ordinal)
-        )
+        var sourceTrees = context
+            .Compilation.SyntaxTrees.Select(tree => new { Tree = tree, Path = GetSourcePath(tree) })
+            .Where(item => item.Path is not null)
+            .ToArray();
+        if (sourceTrees.Length == 0)
         {
             return;
         }
@@ -50,39 +51,132 @@ public sealed class LocalizationResourceAnalyzer : DiagnosticAnalyzer
             .Select(file => TryReadResource(file))
             .Where(resource => resource is not null)
             .Cast<ResourceFile>()
-            .ToDictionary(
-                resource => NormalizePath(resource.Path),
-                StringComparer.OrdinalIgnoreCase
-            );
+            .ToDictionary(resource => NormalizePath(resource.Path), StringComparer.OrdinalIgnoreCase);
 
-        foreach (var neutral in resources.Values.Where(resource => resource.Culture is null))
+        var usages = new Dictionary<string, SourceKeys>(StringComparer.OrdinalIgnoreCase);
+        foreach (var sourceTree in sourceTrees)
         {
-            foreach (var culture in new[] { "de", "he" })
+            var keys = TryReadUsedKeys(sourceTree.Tree);
+            if (keys.Count == 0)
             {
-                var localizedPath = NormalizePath(GetLocalizedPath(neutral.Path, culture));
-                resources.TryGetValue(localizedPath, out var localized);
+                continue;
+            }
 
-                foreach (var key in neutral.Keys)
+            var sourcePath = sourceTree.Path!;
+            var neutralPath = NormalizePath(GetNeutralResourcePath(sourcePath));
+            if (usages.TryGetValue(neutralPath, out var existing))
+            {
+                existing.Keys.UnionWith(keys);
+            }
+            else
+            {
+                usages.Add(neutralPath, new SourceKeys(sourcePath, keys));
+            }
+        }
+
+        foreach (var usage in usages)
+        {
+            var neutralPath = usage.Key;
+            var source = usage.Value;
+            resources.TryGetValue(neutralPath, out var neutral);
+            foreach (var key in source.Keys)
+            {
+                if (neutral is null || !neutral.Keys.Contains(key))
                 {
-                    if (localized is null || !localized.Keys.Contains(key))
-                    {
-                        var diagnosticPath = localized?.Path ?? neutral.Path;
-                        context.ReportDiagnostic(
-                            Diagnostic.Create(
-                                MissingTranslationRule,
-                                StartOfFile(diagnosticPath),
-                                Path.GetFileName(diagnosticPath),
-                                culture,
-                                key
-                            )
-                        );
-                        continue;
-                    }
+                    ReportMissing(context, source.Path, neutralPath, "en", key);
                 }
 
+                foreach (var culture in new[] { "de", "he" })
+                {
+                    var localizedPath = NormalizePath(GetLocalizedPath(neutralPath, culture));
+                    if (
+                        !resources.TryGetValue(localizedPath, out var localized)
+                        || !localized.Keys.Contains(key)
+                    )
+                    {
+                        ReportMissing(context, source.Path, localizedPath, culture, key);
+                    }
+                }
             }
         }
     }
+
+    private static string? GetSourcePath(SyntaxTree tree)
+    {
+        if (tree.FilePath.EndsWith(".razor.cs", StringComparison.OrdinalIgnoreCase))
+        {
+            return tree.FilePath;
+        }
+
+        var checksumPath = tree
+            .GetRoot()
+            .DescendantTrivia(descendIntoTrivia: true)
+            .Select(trivia => trivia.GetStructure())
+            .OfType<PragmaChecksumDirectiveTriviaSyntax>()
+            .Select(directive => directive.File.ValueText)
+            .FirstOrDefault(path => path.EndsWith(".razor", StringComparison.OrdinalIgnoreCase));
+
+        if (checksumPath is not null)
+        {
+            return checksumPath;
+        }
+
+        return tree
+            .GetRoot()
+            .DescendantTrivia(descendIntoTrivia: true)
+            .Select(trivia => trivia.GetStructure())
+            .OfType<LineDirectiveTriviaSyntax>()
+            .Select(directive => directive.File.ValueText)
+            .FirstOrDefault(path => path?.EndsWith(".razor", StringComparison.OrdinalIgnoreCase) == true);
+    }
+
+    private static HashSet<string> TryReadUsedKeys(SyntaxTree tree) =>
+        new(
+            tree.GetRoot()
+                .DescendantNodes()
+                .OfType<ElementAccessExpressionSyntax>()
+                .Where(IsLocalizerAccess)
+                .SelectMany(access => access.ArgumentList.Arguments.Take(1))
+                .Select(argument => argument.Expression)
+                .OfType<LiteralExpressionSyntax>()
+                .Where(literal => literal.IsKind(SyntaxKind.StringLiteralExpression))
+                .Select(literal => literal.Token.ValueText),
+            StringComparer.Ordinal
+        );
+
+    private static bool IsLocalizerAccess(ElementAccessExpressionSyntax access) =>
+        access.Expression switch
+        {
+            IdentifierNameSyntax identifier => identifier.Identifier.ValueText == "L",
+            MemberAccessExpressionSyntax member => member.Name.Identifier.ValueText == "L",
+            _ => false,
+        };
+
+    private static string GetNeutralResourcePath(string sourcePath)
+    {
+        var sourceSuffix = sourcePath.EndsWith(".razor.cs", StringComparison.OrdinalIgnoreCase)
+            ? ".razor.cs"
+            : ".razor";
+        var resourceBasePath = sourcePath.Substring(0, sourcePath.Length - sourceSuffix.Length);
+        return resourceBasePath + ".resx";
+    }
+
+    private static void ReportMissing(
+        CompilationAnalysisContext context,
+        string sourcePath,
+        string resourcePath,
+        string culture,
+        string key
+    ) =>
+        context.ReportDiagnostic(
+            Diagnostic.Create(
+                MissingTranslationRule,
+                StartOfFile(sourcePath),
+                Path.GetFileName(resourcePath),
+                culture,
+                key
+            )
+        );
 
     private static ResourceFile? TryReadResource(AdditionalText file)
     {
@@ -135,10 +229,8 @@ public sealed class LocalizationResourceAnalyzer : DiagnosticAnalyzer
 
     private static string GetLocalizedPath(string neutralPath, string culture)
     {
-        var extension = Path.GetExtension(neutralPath);
-        return neutralPath.Substring(0, neutralPath.Length - extension.Length)
-            + $".{culture}"
-            + extension;
+        var extensionLength = Path.GetExtension(neutralPath).Length;
+        return neutralPath.Substring(0, neutralPath.Length - extensionLength) + $".{culture}.resx";
     }
 
     private static string NormalizePath(string path) => Path.GetFullPath(path);
@@ -155,6 +247,13 @@ public sealed class LocalizationResourceAnalyzer : DiagnosticAnalyzer
         public string Path { get; } = path;
 
         public string? Culture { get; } = culture;
+
+        public HashSet<string> Keys { get; } = keys;
+    }
+
+    private sealed class SourceKeys(string path, HashSet<string> keys)
+    {
+        public string Path { get; } = path;
 
         public HashSet<string> Keys { get; } = keys;
     }

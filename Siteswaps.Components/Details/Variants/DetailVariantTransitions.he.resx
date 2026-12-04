@@ -12,4 +12,18 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Transitions" xml:space="preserve"><value>מעברים</value></data>
+  <data name="From this siteswap to another — choose the length of transition throws." xml:space="preserve"><value>מאתר ההחלפות הזה לאחר — בחרו את אורך זריקות המעבר.</value></data>
+  <data name="From" xml:space="preserve"><value>מאתר החלפות</value></data>
+  <data name="To" xml:space="preserve"><value>אל אתר החלפות</value></data>
+  <data name="e.g. 97522" xml:space="preserve"><value>לדוגמה 97522</value></data>
+  <data name="Max. length" xml:space="preserve"><value>אורך מרבי</value></data>
+  <data name="Generate" xml:space="preserve"><value>יצירה</value></data>
+  <data name="Please enter a target siteswap under “To”." xml:space="preserve"><value>יש להזין אתר החלפות יעד בשדה „אל אתר החלפות”.</value></data>
+  <data name="“{0}” is not a valid siteswap." xml:space="preserve"><value>„{0}” אינו אתר החלפות תקין.</value></data>
+  <data name="{0} has {1} objects, {2} has {3}." xml:space="preserve"><value>ב־{0} יש {1} אביזרים, וב־{2} יש {3}.</value></data>
+  <data name="Length must be at least 1." xml:space="preserve"><value>האורך חייב להיות 1 לפחות.</value></data>
+  <data name="No transitions found." xml:space="preserve"><value>לא נמצאו מעברים.</value></data>
+  <data name="Calculation failed: {0}" xml:space="preserve"><value>החישוב נכשל: {0}</value></data>
+  <data name="Show" xml:space="preserve"><value>הצגה</value></data>
 </root>
