@@ -45,17 +45,11 @@ fail_startup() {
   dump_aspire_logs || true
 }
 
-if [[ "${RUNNER_IMAGE_COMPILATION_CACHE_HIT:-false}" == true ]]; then
-  echo "==> reusing runner image build outputs (source build inputs unchanged)"
-else
-  echo "==> dotnet restore (source build inputs changed)"
-  dotnet restore --disable-parallel -p:AspireUseCliBundle=false
-  echo "==> dotnet build"
-  if ! dotnet build "${APPHOST}" --no-restore; then
-    echo "dotnet build failed." >&2
-    exit 1
-  fi
-fi
+echo "==> dotnet restore"
+dotnet restore --disable-parallel -p:AspireUseCliBundle=false
+
+echo "==> dotnet build"
+dotnet build "${APPHOST}" --no-restore
 
 echo "==> dotnet run AppHost"
 run_output="$(mktemp)"
@@ -118,9 +112,5 @@ echo "==> docker run hello-world"
 docker run --rm hello-world
 
 echo "==> dotnet test Siteswaps.Design.Tests"
-if [[ "${RUNNER_IMAGE_COMPILATION_CACHE_HIT:-false}" == true ]]; then
-  dotnet test "Siteswaps.Design.Tests/Siteswaps.Design.Tests.csproj" --no-build --no-restore
-else
-  dotnet test "Siteswaps.Design.Tests/Siteswaps.Design.Tests.csproj" --no-restore
-fi
+dotnet test "Siteswaps.Design.Tests/Siteswaps.Design.Tests.csproj" --no-restore
 echo "==> Dev Container verification succeeded"

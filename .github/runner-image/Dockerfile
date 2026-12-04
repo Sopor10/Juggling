@@ -102,7 +102,7 @@ RUN set -eu; \
     test -n "$csharpier_version"; \
     dotnet tool install --tool-path /usr/share/dotnet/tools csharpier --version "$csharpier_version"; \
     dotnet workload install wasm-tools --skip-manifest-update; \
-    dotnet restore Juggling.slnx; \
+    dotnet restore Juggling.slnx -p:AspireUseCliBundle=false; \
     playwright_package_line="$(grep -m1 'PackageVersion Include="Microsoft.Playwright"' Directory.Packages.props)"; \
     version="${playwright_package_line#*Version=\"}"; \
     version="${version%%\"*}"; \
@@ -124,8 +124,8 @@ RUN set -eu; \
     chmod +x /opt/playwright-cli/out/.playwright/node/linux-x64/node
 
 # Precompile the default-branch checkout into the exact Actions workspace.
-# PR checkout uses clean:false so unchanged bin/obj outputs remain incremental
-# build inputs; changed projects are rebuilt before their tests run.
+# PR jobs can reuse the packaged build outputs and NuGet packages; each
+# workflow still runs its normal MSBuild restore/build/test commands.
 # The Ansible build context is an archive of tracked files with secret-like
 # paths excluded, rather than a recursive copy of the runner host's context.
 COPY .github/runner-image/source.tar /tmp/juggling-source.tar
@@ -143,11 +143,6 @@ RUN tar -xf /tmp/juggling-source.tar -C /home/runner/_work/Juggling/Juggling \
        fi \
     && git commit --quiet --message "Runner image source snapshot" \
     && git config juggling.imageSourceCommit "$(git rev-parse HEAD)" \
-    && find . -path './.git' -prune -o \
-      -type d \( -name bin -o -name obj \) -prune -o \
-      -type f -print0 \
-    | sort -z \
-    | xargs -0 -r sha256sum > /opt/juggling-source.sha256 \
     && dotnet build Juggling.slnx --no-restore --configuration Debug -m:8 \
     && dotnet publish Webassembly/Webassembly.csproj --no-restore --configuration Release -m:8 \
       --output /opt/juggling-preview-publish -p:GHPages=true -p:GHPagesBase=/ \
