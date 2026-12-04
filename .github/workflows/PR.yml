@@ -77,3 +77,39 @@ jobs:
             Siteswaps.Design.Tests/Tests/**/*.verified.png
           if-no-files-found: ignore
           retention-days: 14
+
+  publish-pages:
+    name: publish-github-pages
+    if: github.event_name == 'push'
+    needs:
+      - deploy
+      - e2e
+    runs-on: [self-hosted, msb-ephemeral-v2]
+    timeout-minutes: 30
+    concurrency:
+      group: pages-production
+      cancel-in-progress: true
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          clean: false
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Publish
+        run: >
+          dotnet publish Webassembly/Webassembly.csproj
+          -c:Release
+          -o:publish
+          -p:GHPages=true
+          -p:GHPagesBase=https://siteswaps.passing.zone
+
+      - name: Deploy
+        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
+        with:
+          folder: publish/wwwroot
+          branch: gh-pages
+          clean-exclude: pr-preview
+          force: false
