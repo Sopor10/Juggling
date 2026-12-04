@@ -69,7 +69,12 @@ runs:
         if [[ -n "$test_filter" ]]; then
           test_args+=(--filter "$test_filter")
         fi
-        dotnet test "$test_project" --verbosity normal "${test_args[@]}"
+        dotnet test "$test_project" --verbosity normal \
+          -p:ContinuousIntegrationBuild=true \
+          -p:SuppressImplicitGitSourceLink=true \
+          -p:EnableSourceLink=false \
+          -p:EnableSourceControlManagerQueries=false \
+          -p:IncludeSourceRevisionInInformationalVersion=false "${test_args[@]}"
       shell: bash
     - name: Stop preinstalled Playwright browser server
       if: always() && inputs.test-project != 'Siteswaps.Test/Siteswaps.Test.csproj'

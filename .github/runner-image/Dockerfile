@@ -128,6 +128,9 @@ RUN set -eu; \
     chmod +x /opt/playwright-cli/out/.playwright/node/linux-x64/node
 
 # Precompile the default-branch checkout into the exact Actions workspace.
+# Match the CI test invocation below: commit-specific SourceLink metadata changed
+# on every PR merge and caused all Debug projects to recompile. Release publish
+# keeps SourceLink enabled for the deployed site.
 # Every workflow runs its normal MSBuild restore/build/test commands against
 # the prewarmed SDK, NuGet packages, Playwright browser, and build outputs.
 # The Ansible build context is an archive of tracked files with secret-like
@@ -148,6 +151,11 @@ RUN tar -xf /tmp/juggling-source.tar -C /home/runner/_work/Juggling/Juggling \
     && git commit --quiet --message "Runner image source snapshot" \
     && git ls-files -z | xargs -0 -r sha256sum > /opt/juggling-source.sha256 \
     && HOME=/home/runner dotnet build Juggling.slnx --no-restore --configuration Debug -m:8 \
+      -p:ContinuousIntegrationBuild=true \
+      -p:SuppressImplicitGitSourceLink=true \
+      -p:EnableSourceLink=false \
+      -p:EnableSourceControlManagerQueries=false \
+      -p:IncludeSourceRevisionInInformationalVersion=false \
     && dotnet publish Webassembly/Webassembly.csproj --no-restore --configuration Release -m:8 \
       --output /opt/juggling-preview-publish -p:GHPages=true -p:GHPagesBase=/ \
     && chown -R runner:runner /opt/juggling-preview-publish \
