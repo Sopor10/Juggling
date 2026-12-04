@@ -1,11 +1,13 @@
-# PR previews use a commit-specific gh-pages path to avoid stale CDN assets.
+# PR previews use one path per PR; Blazor's service worker updates its assets.
 # Follows https://github.com/rossjrw/pr-preview-action setup + full example.
 
 name: Deploy PR previews
 
-# Each commit publishes to a distinct preview path, so a stale stuck job from an
-# older commit cannot block the preview for the current PR head.
-concurrency: preview-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+# Each PR updates one preview path. Cancel an older in-progress deployment so
+# it can't overwrite the newer preview after a later commit finishes first.
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 on:
   pull_request:
@@ -143,7 +145,7 @@ jobs:
           if [[ "$cache_hit" == true ]] && [[ -d /opt/juggling-preview-publish/wwwroot ]]; then
             mkdir -p publish
             cp -a /opt/juggling-preview-publish/wwwroot publish/
-            preview_base="/pr-preview/${{ github.event.pull_request.head.sha }}/pr-${{ github.event.number }}/"
+            preview_base="/pr-preview/pr-${{ github.event.number }}/"
             sed -i "s|<base href=\"/\"|<base href=\"${preview_base}\"|" publish/wwwroot/index.html
             echo "Reused prepublished WebAssembly output from runner image."
           else
@@ -151,7 +153,7 @@ jobs:
             dotnet publish Webassembly/Webassembly.csproj \
               -c:Release -m:4 -o:publish \
               -p:GHPages=true \
-              -p:GHPagesBase=/pr-preview/${{ github.event.pull_request.head.sha }}/pr-${{ github.event.number }}/
+              -p:GHPagesBase=/pr-preview/pr-${{ github.event.number }}/
           fi
 
       # GitHub Pages serves its root 404 page for deep links, which gives a
@@ -163,31 +165,13 @@ jobs:
           mkdir -p publish/wwwroot/siteswap-lab
           cp publish/wwwroot/index.html publish/wwwroot/siteswap-lab/index.html
 
-          preview_version="${GITHUB_SHA:0:12}"
-          cp publish/wwwroot/sw-registrator.js "publish/wwwroot/sw-registrator-${preview_version}.js"
-          sed -i "s/sw-registrator\.js/sw-registrator-${preview_version}.js/g" \
-            publish/wwwroot/index.html \
-            publish/wwwroot/siteswap-lab/index.html
-
-      # The normal registrator detects /pr-preview/, unregisters any existing root-scoped
-      # worker and avoids registering another one. Remove the published worker assets too.
-      - name: Disable service worker in preview
-        if: github.event.action != 'closed' && steps.preview-scope.outputs.relevant == 'true'
-        run: |
-          rm -f publish/wwwroot/service-worker.js \
-                publish/wwwroot/service-worker.js.br \
-                publish/wwwroot/service-worker.js.gz \
-                publish/wwwroot/service-worker-assets.js \
-                publish/wwwroot/service-worker-assets.js.br \
-                publish/wwwroot/service-worker-assets.js.gz
-
       - name: Deploy preview
         uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         if: github.event.action == 'closed' || steps.preview-scope.outputs.relevant == 'true'
         with:
           source-dir: ./publish/wwwroot/
           preview-branch: gh-pages
-          umbrella-dir: pr-preview/${{ github.event.pull_request.head.sha }}
+          umbrella-dir: pr-preview
           pages-base-url: siteswaps.passing.zone
           action: auto
           comment: true
