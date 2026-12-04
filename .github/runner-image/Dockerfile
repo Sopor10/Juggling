@@ -1,6 +1,13 @@
 # Juggling's Microsandbox Actions runner image. Use create-source-archive.sh
 # before building from the repository root.
+FROM node:26-bookworm-slim AS node-runtime
+
 FROM ghcr.io/actions/actions-runner:2.338.2
+
+COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
+COPY --from=node-runtime /usr/local/bin/npm /usr/local/bin/npm
+COPY --from=node-runtime /usr/local/bin/npx /usr/local/bin/npx
+COPY --from=node-runtime /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 
 ENV DOTNET_ROOT=/usr/share/dotnet \
     DOTNET_NOLOGO=1 \
@@ -18,6 +25,7 @@ ENV PATH="/usr/share/dotnet:/usr/share/dotnet/tools:${PATH}"
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates \
       curl \
+      docker.io \
       git \
       libatomic1 \
       python3 \
@@ -25,6 +33,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       unzip \
       zip \
     && rm -rf /var/lib/apt/lists/* \
+    && usermod -aG docker runner \
+    && ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -sf ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && npm install --global @devcontainers/cli@0.87.0 --ignore-scripts \
+    && npm cache clean --force \
     && curl --fail --silent --show-error --location \
       --proto '=https' --proto-redir '=https' \
       --output /tmp/dotnet-install.sh https://dot.net/v1/dotnet-install.sh \
