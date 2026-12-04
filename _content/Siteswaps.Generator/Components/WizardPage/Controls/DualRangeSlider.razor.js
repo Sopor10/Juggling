@@ -38,8 +38,8 @@ export function initTrackTap(container, minInput, maxInput, lowerBound, upperBou
     }
 
     const value = pointerPercent(container, ev.clientX, lowerBound, upperBound);
-    const minVal = parseInt(minInput.value, 10);
-    const maxVal = parseInt(maxInput.value, 10);
+    const minVal = Number.parseInt(minInput.value, 10);
+    const maxVal = Number.parseInt(maxInput.value, 10);
     const target = Math.abs(value - minVal) <= Math.abs(value - maxVal) ? minInput : maxInput;
     target.value = String(value);
     target.dispatchEvent(new Event('input', { bubbles: true }));

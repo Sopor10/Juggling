@@ -1,4 +1,4 @@
-/* Manifest version: PdLQ6dqF */
+/* Manifest version: 3l/iIxty */
 // Caution! Be sure you understand the caveats before publishing an application with
 // offline support. See https://aka.ms/blazor-offline-considerations
 
@@ -7,8 +7,12 @@ self.addEventListener('install', event => event.waitUntil(onInstall(event)));
 self.addEventListener('activate', event => event.waitUntil(onActivate(event)));
 self.addEventListener('fetch', event => event.respondWith(onFetch(event)));
 self.addEventListener('message', event => {
+    if (event.origin !== self.location.origin) {
+        return;
+    }
+
     if (event.data?.type === 'SKIP_WAITING') {
-        self.skipWaiting();
+        event.waitUntil(self.skipWaiting());
     }
 });
 
