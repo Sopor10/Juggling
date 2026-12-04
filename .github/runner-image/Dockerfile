@@ -87,12 +87,9 @@ RUN set -eu; \
     test -n "$csharpier_version"; \
     dotnet tool install --tool-path /usr/share/dotnet/tools csharpier --version "$csharpier_version"; \
     dotnet restore Juggling.slnx; \
-    version="$(
-      sed -n \
-        's/.*PackageVersion Include="Microsoft.Playwright" Version="\([^\"]*\)".*/\1/p' \
-        Directory.Packages.props \
-        | head -n 1
-    )"; \
+    playwright_package_line="$(grep -m1 'PackageVersion Include="Microsoft.Playwright"' Directory.Packages.props)"; \
+    version="${playwright_package_line#*Version=\"}"; \
+    version="${version%%\"*}"; \
     test -n "$version"; \
     mkdir -p /opt/playwright-cli; \
     printf '%s\n' \
