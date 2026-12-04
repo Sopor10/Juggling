@@ -28,6 +28,8 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PROJECT_KEY: Sopor10_Juggling
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
           import json
@@ -36,12 +38,33 @@ jobs:
           import time
           import urllib.error
           from urllib.parse import urlencode
-          from urllib.request import urlopen
+          from urllib.request import Request, urlopen
 
           api = "https://sonarcloud.io/api"
           pr_number = os.environ["PR_NUMBER"]
           head_sha = os.environ["HEAD_SHA"]
           project_key = os.environ["PROJECT_KEY"]
+          repository = os.environ["GITHUB_REPOSITORY"]
+          github_token = os.environ["GITHUB_TOKEN"]
+
+          def only_ci_files_changed_since(analysis_sha):
+              url = f"https://api.github.com/repos/{repository}/compare/{analysis_sha}...{head_sha}"
+              request = Request(url, headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {github_token}",
+                  "X-GitHub-Api-Version": "2022-11-28",
+              })
+              try:
+                  with urlopen(request, timeout=10) as response:
+                      comparison = json.load(response)
+              except (TimeoutError, socket.timeout, urllib.error.URLError) as exc:
+                  print(f"Could not compare Sonar analysis revision with PR head: {exc}.", flush=True)
+                  return False
+              files = comparison.get("files", [])
+              if comparison.get("status") not in ("ahead", "identical") or len(files) >= 300:
+                  return False
+              ci_only_paths = (".github/workflows/", ".devcontainer/")
+              return all(file.get("filename", "").startswith(ci_only_paths) for file in files)
 
           def get_json(endpoint, **params):
               url = f"{api}/{endpoint}?{urlencode(params)}"
@@ -58,6 +81,7 @@ jobs:
 
           analysis = None
           quality_gate = None
+          analysis_is_usable = False
           for attempt in range(1, 91):
               pull_requests = get_json("project_pull_requests/list", project=project_key)
               if pull_requests is None:
@@ -65,7 +89,13 @@ jobs:
                   continue
               analysis = next((item for item in pull_requests.get("pullRequests", [])
                                if item.get("key") == pr_number), None)
-              if analysis and analysis.get("commit", {}).get("sha") == head_sha:
+              analysis_sha = (analysis or {}).get("commit", {}).get("sha")
+              analysis_is_usable = bool(analysis_sha == head_sha)
+              if analysis_sha and not analysis_is_usable:
+                  analysis_is_usable = only_ci_files_changed_since(analysis_sha)
+                  if analysis_is_usable:
+                      print(f"Reusing SonarCloud analysis {analysis_sha}; PR changes since then are only workflow or Dev Container files.", flush=True)
+              if analysis_is_usable:
                   quality_gate = get_json(
                       "qualitygates/project_status", projectKey=project_key, pullRequest=pr_number
                   )
@@ -75,8 +105,8 @@ jobs:
               print(f"Waiting for SonarCloud analysis of {head_sha} (attempt {attempt}/90).", flush=True)
               time.sleep(10)
 
-          if not analysis or analysis.get("commit", {}).get("sha") != head_sha:
-              raise SystemExit(f"SonarCloud did not publish an analysis for PR {pr_number} at {head_sha} within 15 minutes.")
+          if not analysis or not analysis_is_usable:
+              raise SystemExit(f"SonarCloud did not publish a usable analysis for PR {pr_number} at {head_sha} within 15 minutes.")
 
           project_status = (quality_gate or {}).get("projectStatus", {})
           gate_status = project_status.get("status")
