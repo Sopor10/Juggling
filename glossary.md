@@ -1,54 +1,54 @@
-# Glossar der Jonglierdomäne
+# Juggling Domain Glossary
 
-Dieses Glossar beschreibt die Fachbegriffe, wie sie im Domain- und Generatorcode dieses Repositories verwendet werden. Die Siteswap-Notation ist eine kompakte Beschreibung von Wurfzeitpunkten; Handhaltung, Flugbahn und Ausführung sind damit allein nicht festgelegt.
+This glossary describes the domain terms as they are used in this repository's domain and generator code. Siteswap notation compactly describes throw timing; by itself, it does not specify hand positions, trajectories, or execution style.
 
-## Muster und Siteswap
+## Patterns and Siteswap
 
-- **Siteswap** – Eine Zahlenfolge, die festlegt, wie viele Beats nach einem Abwurf derselbe Gegenstand wieder geworfen wird. Gültig ist eine Folge hier, wenn ihre Würfe auf unterschiedliche Landungszeitpunkte abbilden; die mittlere Wurfhöhe entspricht der Gegenstandszahl.
-- **Wurf / Wurfhöhe** – Ein Wurf wird im Modell durch seinen ganzzahligen Siteswap-Wert beschrieben. Der Wert gibt die Zeit bis zum nächsten Wurf desselben Gegenstands an und bestimmt zusammen mit dem Beat-Raster den Landungszeitpunkt.
-- **Beat** – Eine Position im zeitlichen Raster, in dem die Siteswap-Werte notiert sind. Bei einem asynchronen Solo-Siteswap steht jeder Beat für einen einzelnen Wurf oder einen leeren Moment.
-- **Periode** – Die Anzahl der Beats, nach der sich eine Siteswap-Folge wiederholt. Der Code unterscheidet davon die lokale Periode, die bei mehreren Jongleur:innen die Wiederholung aus der Perspektive einer Person beschreibt.
-- **Gültiger Siteswap** – Ein Siteswap ist gültig, wenn jeder Wurf auf einen anderen Landungsbeat fällt; rechnerisch sind die Werte `(Index + Wurfhöhe) modulo Periodenlänge` paarweise verschieden. Dadurch wird kein Landungsplatz doppelt belegt.
-- **Gegenstandszahl** – Die durchschnittliche Wurfhöhe einer periodischen Folge gibt die Anzahl der dafür benötigten Jongliergegenstände an. Im Code wird dieser Mittelwert von `NumberOfObjects` berechnet.
-- **Rotation** – Eine Rotation verschiebt den Startpunkt einer periodischen Siteswap-Folge, ohne die zyklische Folge selbst zu ändern. So können unterschiedliche Startphasen desselben Musters betrachtet werden.
-- **Ground State (Grundzustand)** – Ein Zustand, in dem die Gegenstände im üblichen Muster ohne zusätzliche Umverteilung weitergeworfen werden können. Im Siteswap-Modell des Repos gilt ein Siteswap als Ground State, wenn kein Wurf einen erneuten Wurf vor der regulären Landung erfordert.
-- **Excited State (angeregter Zustand)** – Ein Siteswap ist im Code „excited“, wenn er nicht den Ground-State-Test besteht. Der Begriff bezeichnet damit eine Zustands-/Startkonfiguration, nicht pauschal jede ungewöhnliche Musterrotation.
-- **Multiplex** – Mehrere Gegenstände werden gleichzeitig von derselben Hand geworfen; in üblicher Notation stehen die Wurfwerte dafür in eckigen Klammern, etwa `[33]`. Die aktuelle ganzzahlige Siteswap-Domäne bildet einzelne Wurfwerte ab; Multiplex-Notation ist daher eine Erweiterung des Grundmodells.
-- **Synchrones Muster** – Ein Muster, bei dem beide Hände gleichzeitig werfen; verbreitete Siteswap-Notation setzt die gleichzeitigen Werte in Klammern, etwa `(4,4)`. Die zentrale `Siteswap`-Folge dieses Repos modelliert dagegen eine lineare Folge einzelner Wurfwerte.
-- **Asynchrones Muster** – Ein Muster, bei dem die Hände abwechselnd zu unterschiedlichen Zeitpunkten werfen. Es entspricht der linearen, beatweisen Siteswap-Folge, die das Kernmodell verwendet.
+- **Siteswap** — A sequence of numbers that specifies how many beats after a throw the same object is thrown again. A sequence is valid here when its throws map to distinct landing times; its average throw value corresponds to the number of objects.
+- **Throw / throw height** — A throw is represented in the model by an integer siteswap value. The value gives the time until the same object is thrown again and, together with the beat grid, determines its landing time.
+- **Beat** — A position in the time grid used to write siteswap values. In an asynchronous solo siteswap, each beat represents one throw or an empty moment.
+- **Period** — The number of beats after which a siteswap sequence repeats. The code also distinguishes the local period, which describes repetition from one juggler's perspective in a multi-juggler pattern.
+- **Valid siteswap** — A siteswap is valid if each throw lands on a different beat; mathematically, the values `(index + throw height) modulo period length` must be pairwise distinct. This prevents two throws from claiming the same landing slot.
+- **Number of objects** — The average throw height of a periodic sequence gives the number of juggling objects it requires. The code calculates this average in `NumberOfObjects`.
+- **Rotation** — A rotation shifts the starting point of a periodic siteswap sequence without changing the cyclic sequence itself. It lets the code examine different starting phases of the same pattern.
+- **Ground state** — A state in which objects can continue to be thrown in the usual pattern without additional redistribution. In this repository's siteswap model, a siteswap is considered ground state when no throw requires a rethrow before its regular landing.
+- **Excited state** — In the code, a siteswap is “excited” when it does not pass the ground-state check. The term therefore describes a state or starting configuration, rather than every unusual rotation of a pattern.
+- **Multiplex** — Multiple objects are thrown simultaneously from the same hand; common notation puts their throw values in square brackets, for example `[33]`. The core integer `Siteswap` model represents individual throw values, so multiplex notation is an extension of that basic model.
+- **Synchronous pattern** — A pattern in which both hands throw at the same time; common siteswap notation puts the simultaneous values in parentheses, for example `(4,4)`. The core `Siteswap` sequence in this repository models a linear sequence of individual throw values instead.
+- **Asynchronous pattern** — A pattern in which the hands throw at different times in alternation. This corresponds to the linear, beat-by-beat siteswap sequence used by the core model.
 
-## Zustände und Übergänge
+## States and Transitions
 
-- **Zustand (State)** – Eine Folge belegter und freier zukünftiger Landungszeitpunkte; im Code kennzeichnet ein gesetztes Bit einen Zeitpunkt, an dem ein Gegenstand landen soll. Ein Wurf verschiebt den Zustand um einen Beat und reserviert seinen Landungszeitpunkt.
-- **Zustandsdarstellung** – Die binäre Zeichenfolge eines `State` zeigt belegte Zeitpunkte als `1` und freie als `0`. Sie ist eine kompakte interne Darstellung der Landungsplanung.
-- **Ground State eines Zustands** – `State.GroundState(n)` erzeugt die Bitmaske mit den nächsten `n` Landungszeitpunkten belegt. Das ist die reguläre Ausgangsverteilung für `n` Gegenstände im Zustandsgraphen.
-- **Zustandsgraph** – Ein gerichteter Graph, dessen Knoten Zustände und dessen Kanten mögliche Würfe sind. Geschlossene Pfade im Graphen beschreiben wiederholbare Wurfmuster.
-- **Übergang (Transition)** – Eine Folge von Würfen, die einen Siteswap oder Zustand in einen anderen überführt. Der Code verwendet den Begriff sowohl für Übergänge zwischen Siteswaps als auch für kausale Verbindungen zwischen Diagrammwürfen.
-- **Interface** – Die Landungsreihenfolge eines Siteswaps, also die Folge der Wurfhöhen nach ihrer Ankunft statt nach ihrem Abwurf. Beispielsweise wird aus `53` die Catch-Reihenfolge `35`.
+- **State** — A sequence of occupied and free future landing times; in code, a set bit marks a time at which an object is scheduled to land. A throw advances the state by one beat and reserves its landing time.
+- **State representation** — The binary string for a `State` shows occupied times as `1` and free times as `0`. It is a compact internal representation of the landing schedule.
+- **Ground state of a state** — `State.GroundState(n)` creates a bit mask with the next `n` landing times occupied. This is the regular starting distribution for `n` objects in the state graph.
+- **State graph** — A directed graph whose nodes are states and whose edges are possible throws. Closed paths in the graph describe repeatable throw patterns.
+- **Transition** — A sequence of throws that takes one siteswap or state to another. The code uses the term both for transitions between siteswaps and for causal links between diagram throws.
+- **Interface** — The landing order of a siteswap: the throw values listed in the order their objects arrive rather than the order they were thrown. For example, `53` has the catch order `35`.
 
-## Passing und Jongleur:innen
+## Passing and Jugglers
 
-- **Passing** – Ein Wurf, dessen Ziel eine andere jonglierende Person ist. Ob ein Wurf als Pass gilt, wird im globalen Siteswap anhand der Wurfhöhe und der Anzahl der Jongleur:innen bestimmt.
-- **Self (Selbstwurf)** – Ein Wurf, der bei derselben Person bleibt. `PassOrSelf` ist die im Code verwendete Einteilung eines Wurfs in Pass oder Selbstwurf.
-- **Globaler Siteswap** – Eine gemeinsame Folge von Wurfhöhen über die Hände aller beteiligten Personen. Die Wurfposition ist dabei der globale Beat; die Handreihenfolge folgt der Diagrammkonvention des Projekts.
-- **Lokaler Siteswap** – Die Folge, die eine einzelne Person aus einem globalen Passing-Siteswap sieht. Die lokalen Wurfhöhen werden durch die Zahl der Jongleur:innen skaliert und können deshalb Bruchteile wie `4.5` enthalten.
-- **Lokale Periode** – Die Wiederholungsdauer aus Sicht einer Person in einem globalen Muster. Wenn die globale Periode durch die Jongleur:innenzahl teilbar ist, ist die lokale Periode der entsprechende Quotient.
-- **Jongleur:in (Juggler)** – Eine Person, deren Hände als Wurf- und Fangorte im Muster modelliert werden. Passing-Diagramme ordnen Hände einer Person zu und verwenden diese Zuordnung für Wurfziele.
-- **Hand / Limb** – Ein Ort, an dem ein Gegenstand geworfen oder gefangen wird. Die Diagrammmodelle verknüpfen jede Hand mit einer Person; in JIF wird der allgemeinere Begriff „Limb“ für Gliedmaßenpositionen verwendet.
-- **Pass-Name** – Eine lesbare Bezeichnung wie „Zip“ oder „Hold“, die einer globalen Wurfhöhe abhängig von der Jongleur:innenzahl zugeordnet wird. Wenn kein Name passt, zeigt die Oberfläche die lokale Wurfhöhe.
+- **Passing** — A throw whose target is another juggler. In a global siteswap, whether a throw counts as a pass is determined from its height and the number of jugglers.
+- **Self throw** — A throw that stays with the same juggler. `PassOrSelf` is the code's classification of a throw as either a pass or a self throw.
+- **Global siteswap** — A shared sequence of throw heights across the hands of all participating jugglers. Each position is a global beat; hand ordering follows the diagram convention used by the project.
+- **Local siteswap** — The sequence seen by one juggler in a global passing siteswap. Local throw heights are scaled by the number of jugglers and can therefore include fractions such as `4.5`.
+- **Local period** — The repetition length of a global pattern from one juggler's perspective. When the global period is divisible by the number of jugglers, the local period is that quotient.
+- **Juggler** — A person whose hands are modeled as throw and catch locations in a pattern. Passing diagrams associate hands with a person and use this relationship to resolve throw targets.
+- **Hand / limb** — A location where an object is thrown or caught. The diagram models associate each hand with a person; JIF uses the more general term “limb” for limb positions.
+- **Named pass** — A readable label such as “Zip” or “Hold” associated with a global throw height based on the number of jugglers. If no label matches, the interface displays the local throw height.
 
-## Kausale Diagramme und Orbits
+## Causal Diagrams and Orbits
 
-- **Kausaldiagramm** – Eine zeitliche Darstellung von Wurfpunkten und den kausalen Verbindungen, die erklären, wann ein Gegenstand weitergeworfen werden muss. Im Projekt dient es auch als Eingabe und Ergebnisrepräsentation für Passing-Muster.
-- **Kausaler Pfeil** – Eine Verbindung vom vorherigen zum nächsten Wurf desselben Gegenstands. Seine Länge beschreibt die verfügbare Zeit bis zum nächsten Wurf; in den Siteswap-Diagrammen wird dafür die Höhe abzüglich der Zahl der Hände verwendet.
-- **Wurfhöhe im Diagramm** – Der Abstand in Beats bis zum erneuten Wurf desselben Gegenstands, ausgedrückt in der globalen Hand-/Beat-Skala. Der geometrische Pfeil im Diagramm kann eine andere Länge als diese Höhe haben.
-- **Orbit** – Ein zyklischer Pfad von Beatpositionen, den ein Gegenstand beim wiederholten Durchlaufen eines Siteswaps nimmt. Der Code zerlegt Siteswaps anhand der Abbildung `Index → (Index + Wurfhöhe) modulo Periodenlänge` in solche Orbits.
-- **Orbit-Index** – Eine Kennung, die Würfe demselben Orbit zuordnet. In Diagrammen und JIF kann sie zur Gruppierung oder Einfärbung der Gegenstandspfade dienen.
-- **Startbestand (Start Props)** – Die Anzahl der Gegenstände, die zu Beginn an jeder Hand vorhanden sind. Der kausale Startbestand wird aus periodischen Gegenstandspfaden und den eingehenden Pfeilen berechnet.
+- **Causal diagram** — A time-based representation of throw events and the causal connections that explain when an object must be thrown again. In this project it also serves as an input and result representation for passing patterns.
+- **Causal arrow** — A connection from one throw to the next throw of the same object. Its length represents the available time until the next throw; in the siteswap diagrams it is calculated as throw height minus the number of hands.
+- **Diagram throw height** — The distance in beats until the same object is thrown again, expressed on the global hand/beat scale. The geometric arrow in a diagram can have a different length from this height.
+- **Orbit** — A cyclic path of beat positions followed by an object as a siteswap repeats. The code decomposes siteswaps into orbits using the mapping `index → (index + throw height) modulo period length`.
+- **Orbit index** — An identifier that assigns throws to the same orbit. Diagrams and JIF can use it to group or color object paths.
+- **Starting inventory (Start Props)** — The number of objects initially present at each hand. The causal starting inventory is calculated from periodic object paths and incoming arrows.
 
-## Quellen
+## Sources
 
-- [Siteswap notation used in Juggling Lab](https://jugglinglab.org/html/ssnotation.html) – Notationskonventionen und Grenzen der Siteswap-Beschreibung.
-- [Siteswap state diagrams](https://users.mai.liu.se/~hanlu09/juggling/siteswap-states.pdf) – Zustände, Ground States und angeregte Zustände.
-- [The Juggling Edge: Understanding siteswap juggling patterns](https://it.jugglingedge.com/help/siteswapnotes.php) – Erklärung zu Gegenstandszahl und Multiplex-Siteswaps.
-- Implementierungsdetails: `Siteswap.Details/Siteswap.cs`, `Siteswap.Details/StateDiagram/State.cs` und `Siteswap.Details/CausalDiagram/`.
+- [Siteswap notation used in Juggling Lab](https://jugglinglab.org/html/ssnotation.html) — Notation conventions and limitations of siteswap descriptions.
+- [Siteswap state diagrams](https://users.mai.liu.se/~hanlu09/juggling/siteswap-states.pdf) — States, ground states, and excited states.
+- [The Juggling Edge: Understanding siteswap juggling patterns](https://it.jugglingedge.com/help/siteswapnotes.php) — Explanations of object count and multiplex siteswaps.
+- Implementation details: `Siteswap.Details/Siteswap.cs`, `Siteswap.Details/StateDiagram/State.cs`, and `Siteswap.Details/CausalDiagram/`.
