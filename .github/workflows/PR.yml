@@ -7,12 +7,16 @@ on:
   pull_request:
     branches:
       - main
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
   deploy:
     name: lint-and-unit-tests
     runs-on: [self-hosted, msb-ephemeral]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
@@ -37,6 +41,7 @@ jobs:
               current_hash="$(sha256sum -- "./$path")"
               current_hash="${current_hash%% *}"
               if [[ "${image_hashes[$path]-}" != "$current_hash" ]]; then
+                echo "Runner image cache miss: $path"
                 touch -- "$path"
                 project_dir="$(dirname "$path")"
                 while [[ "$project_dir" != "." ]]; do
@@ -63,6 +68,7 @@ jobs:
               unset "image_hashes[$path]"
             done < <(git ls-files -z)
             for path in "${!image_hashes[@]}"; do
+              echo "Runner image source-only path: $path"
               if [[ "$path" == *.csproj ]]; then
                 touch Juggling.slnx
                 build_required=true
@@ -82,6 +88,7 @@ jobs:
               done
             done
           else
+            echo "Runner image source manifest missing"
             while IFS= read -r path; do
               if [[ -f "$path" ]]; then touch -- "$path"; fi
             done < "$RUNNER_TEMP/changed-files.txt"
@@ -97,30 +104,41 @@ jobs:
       - uses: ./.github/workflows/steps
         with:
           test-project: Juggling.slnx
-          test-filter: FullyQualifiedName!~Siteswaps.E2ETests
+          test-filter: ${{ github.event_name == 'pull_request' && 'FullyQualifiedName!~Siteswaps.E2ETests&FullyQualifiedName!~Siteswaps.Generator.Test' || 'FullyQualifiedName!~Siteswaps.E2ETests' }}
           run-lint: 'true'
 
   e2e:
     name: e2e-${{ matrix.shard }}
     runs-on: [self-hosted, msb-ephemeral]
+    if: (github.event_name == 'pull_request' && matrix.when == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name != 'pull_request' && matrix.when == 'push')
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
+          - shard: smoke
+            when: pull_request
+            filter: FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardSmokeTests
           - shard: chrome-touch
+            when: push
             filter: FullyQualifiedName~Siteswaps.E2ETests.Design.WizardChromeTouchTests
           - shard: generation-ux
+            when: push
             filter: FullyQualifiedName~Siteswaps.E2ETests.Ux.WizardGenerationUxTests
           - shard: causal-editor
+            when: push
             filter: FullyQualifiedName~Siteswaps.E2ETests.Functional.CausalDiagramEditorTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.PwaInstallTests
           - shard: navigation
+            when: push
             filter: FullyQualifiedName~Siteswaps.E2ETests.Ux.WizardNavigationUxTests|FullyQualifiedName~Siteswaps.E2ETests.Ux.WizardFilterSheetUxTests
           - shard: touch-target
+            when: push
             filter: FullyQualifiedName~Siteswaps.E2ETests.Ux.WizardTouchTargetUxTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardSmokeTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardNavigationTests
           - shard: arrows-brand
+            when: push
             filter: FullyQualifiedName~Siteswaps.E2ETests.Functional.CausalDiagramArrowDragTests|FullyQualifiedName~Siteswaps.E2ETests.Design.WizardBrandSurfaceTests
           - shard: focus-generation-filter
+            when: push
             filter: FullyQualifiedName~Siteswaps.E2ETests.Design.WizardCtaFocusTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardGenerationTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardFilterTests
     steps:
       - uses: actions/checkout@v7
@@ -145,6 +163,7 @@ jobs:
               current_hash="$(sha256sum -- "./$path")"
               current_hash="${current_hash%% *}"
               if [[ "${image_hashes[$path]-}" != "$current_hash" ]]; then
+                echo "Runner image cache miss: $path"
                 touch -- "$path"
                 project_dir="$(dirname "$path")"
                 while [[ "$project_dir" != "." ]]; do
@@ -171,6 +190,7 @@ jobs:
               unset "image_hashes[$path]"
             done < <(git ls-files -z)
             for path in "${!image_hashes[@]}"; do
+              echo "Runner image source-only path: $path"
               if [[ "$path" == *.csproj ]]; then
                 touch Juggling.slnx
                 build_required=true
@@ -190,6 +210,7 @@ jobs:
               done
             done
           else
+            echo "Runner image source manifest missing"
             while IFS= read -r path; do
               if [[ -f "$path" ]]; then touch -- "$path"; fi
             done < "$RUNNER_TEMP/changed-files.txt"
