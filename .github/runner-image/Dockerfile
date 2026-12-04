@@ -108,6 +108,11 @@ RUN set -eu; \
 # PR checkout uses clean:false so unchanged bin/obj outputs remain incremental
 # build inputs; changed projects are rebuilt before their tests run.
 COPY . .
+RUN find . -path './.git' -prune -o \
+      -type d \( -name bin -o -name obj \) -prune -o \
+      -type f -print0 \
+    | sort -z \
+    | xargs -0 -r sha256sum > /opt/juggling-source.sha256
 RUN dotnet build Juggling.slnx --no-restore --configuration Debug -m:8 \
     && (find . -type d \( -name bin -o -name obj \) -prune -print0 \
       | tar --null -T - -cf /opt/juggling-build-cache.tar) \

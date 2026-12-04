@@ -25,9 +25,72 @@ jobs:
             -type d \( -name bin -o -name obj \) -prune -o \
             -type f -print0 \
             | xargs -0 -r touch -d '2000-01-01 00:00:00 UTC'
-          while IFS= read -r path; do
-            if [[ -f "$path" ]]; then touch -- "$path"; fi
-          done < "$RUNNER_TEMP/changed-files.txt"
+          build_required=false
+          restore_required=false
+          if [[ -f /opt/juggling-source.sha256 ]]; then
+            declare -A image_hashes=()
+            while IFS=' ' read -r hash path; do
+              image_hashes["${path#./}"]="$hash"
+            done < /opt/juggling-source.sha256
+            while IFS= read -r -d '' path; do
+              current_hash="$(sha256sum -- "./$path")"
+              current_hash="${current_hash%% *}"
+              if [[ "${image_hashes[$path]-}" != "$current_hash" ]]; then
+                touch -- "$path"
+                project_dir="$(dirname "$path")"
+                while [[ "$project_dir" != "." ]]; do
+                  for project_file in "$project_dir"/*.csproj; do
+                    if [[ -f "$project_file" ]]; then
+                      build_required=true
+                      break 2
+                    fi
+                  done
+                  project_dir="$(dirname "$project_dir")"
+                done
+                case "$path" in
+                  global.json|nuget.config|Directory.Packages.props|Directory.Build.props|Directory.Build.targets|*.slnx|*.sln)
+                    build_required=true
+                    restore_required=true
+                    ;;
+                esac
+                case "$path" in
+                  *.csproj|*.props|*.targets|nuget.config|global.json|Directory.Packages.props|*.slnx|*.sln)
+                    restore_required=true
+                    ;;
+                esac
+              fi
+              unset "image_hashes[$path]"
+            done < <(git ls-files -z)
+            for path in "${!image_hashes[@]}"; do
+              if [[ "$path" == *.csproj ]]; then
+                touch Juggling.slnx
+                build_required=true
+                restore_required=true
+                continue
+              fi
+              project_dir="$(dirname "$path")"
+              while [[ "$project_dir" != "." ]]; do
+                for project_file in "$project_dir"/*.csproj; do
+                  if [[ -f "$project_file" ]]; then
+                    touch -- "$project_file"
+                    build_required=true
+                    break 2
+                  fi
+                done
+                project_dir="$(dirname "$project_dir")"
+              done
+            done
+          else
+            while IFS= read -r path; do
+              if [[ -f "$path" ]]; then touch -- "$path"; fi
+            done < "$RUNNER_TEMP/changed-files.txt"
+            build_required=true
+            if grep -Eq '(^|/)(global\.json|nuget\.config|Directory\.Packages\.props|Directory\.Build\.(props|targets)|[^/]+\.csproj|[^/]+\.slnx?|[^/]+\.props|[^/]+\.targets)$' "$RUNNER_TEMP/changed-files.txt"; then
+              restore_required=true
+            fi
+          fi
+          printf '%s\n' "$build_required" > "$RUNNER_TEMP/juggling-build-required"
+          printf '%s\n' "$restore_required" > "$RUNNER_TEMP/juggling-restore-required"
         shell: bash
       - uses: ./.github/workflows/steps
         with:
@@ -69,9 +132,72 @@ jobs:
             -type d \( -name bin -o -name obj \) -prune -o \
             -type f -print0 \
             | xargs -0 -r touch -d '2000-01-01 00:00:00 UTC'
-          while IFS= read -r path; do
-            if [[ -f "$path" ]]; then touch -- "$path"; fi
-          done < "$RUNNER_TEMP/changed-files.txt"
+          build_required=false
+          restore_required=false
+          if [[ -f /opt/juggling-source.sha256 ]]; then
+            declare -A image_hashes=()
+            while IFS=' ' read -r hash path; do
+              image_hashes["${path#./}"]="$hash"
+            done < /opt/juggling-source.sha256
+            while IFS= read -r -d '' path; do
+              current_hash="$(sha256sum -- "./$path")"
+              current_hash="${current_hash%% *}"
+              if [[ "${image_hashes[$path]-}" != "$current_hash" ]]; then
+                touch -- "$path"
+                project_dir="$(dirname "$path")"
+                while [[ "$project_dir" != "." ]]; do
+                  for project_file in "$project_dir"/*.csproj; do
+                    if [[ -f "$project_file" ]]; then
+                      build_required=true
+                      break 2
+                    fi
+                  done
+                  project_dir="$(dirname "$project_dir")"
+                done
+                case "$path" in
+                  global.json|nuget.config|Directory.Packages.props|Directory.Build.props|Directory.Build.targets|*.slnx|*.sln)
+                    build_required=true
+                    restore_required=true
+                    ;;
+                esac
+                case "$path" in
+                  *.csproj|*.props|*.targets|nuget.config|global.json|Directory.Packages.props|*.slnx|*.sln)
+                    restore_required=true
+                    ;;
+                esac
+              fi
+              unset "image_hashes[$path]"
+            done < <(git ls-files -z)
+            for path in "${!image_hashes[@]}"; do
+              if [[ "$path" == *.csproj ]]; then
+                touch Juggling.slnx
+                build_required=true
+                restore_required=true
+                continue
+              fi
+              project_dir="$(dirname "$path")"
+              while [[ "$project_dir" != "." ]]; do
+                for project_file in "$project_dir"/*.csproj; do
+                  if [[ -f "$project_file" ]]; then
+                    touch -- "$project_file"
+                    build_required=true
+                    break 2
+                  fi
+                done
+                project_dir="$(dirname "$project_dir")"
+              done
+            done
+          else
+            while IFS= read -r path; do
+              if [[ -f "$path" ]]; then touch -- "$path"; fi
+            done < "$RUNNER_TEMP/changed-files.txt"
+            build_required=true
+            if grep -Eq '(^|/)(global\.json|nuget\.config|Directory\.Packages\.props|Directory\.Build\.(props|targets)|[^/]+\.csproj|[^/]+\.slnx?|[^/]+\.props|[^/]+\.targets)$' "$RUNNER_TEMP/changed-files.txt"; then
+              restore_required=true
+            fi
+          fi
+          printf '%s\n' "$build_required" > "$RUNNER_TEMP/juggling-build-required"
+          printf '%s\n' "$restore_required" > "$RUNNER_TEMP/juggling-restore-required"
         shell: bash
       - uses: ./.github/workflows/steps
         with:

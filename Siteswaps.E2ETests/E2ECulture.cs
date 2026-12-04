@@ -16,13 +16,16 @@ internal static class E2ECulture
 
     public static BrowserNewContextOptions NewContextOptions() => new() { Locale = Locale };
 
-    public static async Task InstallAsync(IBrowserContext? context)
+    public static async Task InstallAsync(IBrowserContext? context, bool resetStorage = false)
     {
         if (context is null)
         {
             return;
         }
 
-        await context.AddInitScriptAsync(InitScript);
+        var script = resetStorage
+            ? $"try {{ if (window.location.origin !== 'null' && !window.sessionStorage.getItem('__ci_storage_reset')) {{ window.localStorage.clear(); window.sessionStorage.clear(); window.sessionStorage.setItem('__ci_storage_reset', '1'); }} {InitScript} }} catch {{}}"
+            : InitScript;
+        await context.AddInitScriptAsync(script);
     }
 }

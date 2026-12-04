@@ -11,51 +11,18 @@ namespace Siteswaps.E2ETests;
 /// </summary>
 public sealed class SharedBlazorFixture : IAsyncLifetime
 {
-    private static Lazy<Task<BlazorWebassemblyFixture<Program>>> Host = CreateHost();
-    private static int Users;
-    private static readonly object ResetGate = new();
+    private static readonly Lazy<Task<BlazorWebassemblyFixture<Program>>> Host = CreateHost();
 
     public BlazorWebassemblyFixture<Program> Fixture { get; private set; } = null!;
 
     public async Task InitializeAsync()
     {
-        Task<BlazorWebassemblyFixture<Program>> hostTask;
-        lock (ResetGate)
-        {
-            Users++;
-            hostTask = Host.Value;
-        }
-
-        Fixture = await hostTask;
+        Fixture = await Host.Value;
     }
 
-    public async Task DisposeAsync()
-    {
-        if (Interlocked.Decrement(ref Users) != 0)
-        {
-            return;
-        }
-
-        Task<BlazorWebassemblyFixture<Program>>? hostTask;
-        lock (ResetGate)
-        {
-            if (Users != 0)
-            {
-                return;
-            }
-
-            hostTask = Host.IsValueCreated ? Host.Value : null;
-            Host = CreateHost();
-        }
-
-        if (hostTask is null)
-        {
-            return;
-        }
-
-        var fixture = await hostTask.ConfigureAwait(false);
-        await fixture.DisposeAsync().ConfigureAwait(false);
-    }
+    // Keep the host alive for this test process: class fixtures are disposed
+    // between test classes, but each ephemeral runner executes one assembly.
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private static Lazy<Task<BlazorWebassemblyFixture<Program>>> CreateHost() =>
         new(

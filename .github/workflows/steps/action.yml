@@ -38,12 +38,23 @@ runs:
       if: inputs.run-lint == 'true'
       run: dotnet tool restore
       shell: bash
+    - name: Restore NuGet dependencies when required
+      run: |
+        if [[ "$(cat "$RUNNER_TEMP/juggling-restore-required")" == true ]]; then
+          dotnet restore "${{ inputs.test-project }}" --configfile nuget.config
+        fi
+      shell: bash
     - name: Csharpier
       if: inputs.run-lint == 'true'
       run: dotnet csharpier check .
       shell: bash
     - name: Test
-      run: dotnet test "${{ inputs.test-project }}" --no-restore --filter "${{ inputs.test-filter }}"
+      run: |
+        if [[ "$(cat "$RUNNER_TEMP/juggling-build-required")" == true ]]; then
+          dotnet test "${{ inputs.test-project }}" --no-restore --filter "${{ inputs.test-filter }}"
+        else
+          dotnet test "${{ inputs.test-project }}" --no-build --no-restore --filter "${{ inputs.test-filter }}"
+        fi
       shell: bash
     - name: Upload design screenshot diffs
       if: failure()
