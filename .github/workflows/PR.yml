@@ -110,35 +110,25 @@ jobs:
   e2e:
     name: e2e-${{ matrix.shard }}
     runs-on: [self-hosted, msb-ephemeral]
-    if: (github.event_name == 'pull_request' && matrix.when == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name != 'pull_request' && matrix.when == 'push')
+    if: github.event_name != 'pull_request'
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
-          - shard: smoke
-            when: pull_request
-            filter: FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardSmokeTests
           - shard: chrome-touch
-            when: push
             filter: FullyQualifiedName~Siteswaps.E2ETests.Design.WizardChromeTouchTests
           - shard: generation-ux
-            when: push
             filter: FullyQualifiedName~Siteswaps.E2ETests.Ux.WizardGenerationUxTests
           - shard: causal-editor
-            when: push
             filter: FullyQualifiedName~Siteswaps.E2ETests.Functional.CausalDiagramEditorTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.PwaInstallTests
           - shard: navigation
-            when: push
             filter: FullyQualifiedName~Siteswaps.E2ETests.Ux.WizardNavigationUxTests|FullyQualifiedName~Siteswaps.E2ETests.Ux.WizardFilterSheetUxTests
           - shard: touch-target
-            when: push
             filter: FullyQualifiedName~Siteswaps.E2ETests.Ux.WizardTouchTargetUxTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardSmokeTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardNavigationTests
           - shard: arrows-brand
-            when: push
             filter: FullyQualifiedName~Siteswaps.E2ETests.Functional.CausalDiagramArrowDragTests|FullyQualifiedName~Siteswaps.E2ETests.Design.WizardBrandSurfaceTests
           - shard: focus-generation-filter
-            when: push
             filter: FullyQualifiedName~Siteswaps.E2ETests.Design.WizardCtaFocusTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardGenerationTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardFilterTests
     steps:
       - uses: actions/checkout@v7
