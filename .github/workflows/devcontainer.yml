@@ -73,7 +73,28 @@ jobs:
       - name: Start Dev Container
         run: |
           set -euo pipefail
-          devcontainer up --workspace-folder . --remove-existing-container --log-level info
+          override_config="$RUNNER_TEMP/devcontainer-override.json"
+          python3 - "$override_config" <<'PY'
+          import json
+          import os
+          import sys
+
+          workspace = os.environ["GITHUB_WORKSPACE"]
+          override = {
+              "workspaceMount": f"source={workspace},target={workspace},type=bind,consistency=cached",
+              "workspaceFolder": workspace,
+              "containerEnv": {"NUGET_PACKAGES": "/home/runner/.nuget/packages"},
+              "mounts": [
+                  "source=/home/runner/.nuget/packages,target=/home/runner/.nuget/packages,type=bind,readonly"
+              ],
+          }
+          with open(sys.argv[1], "w", encoding="utf-8") as file:
+              json.dump(override, file)
+          PY
+          echo "DEVCONTAINER_OVERRIDE_CONFIG=$override_config" >> "$GITHUB_ENV"
+          devcontainer up --workspace-folder . \
+            --override-config "$override_config" \
+            --remove-existing-container --log-level info
 
       - name: Verify Dev Container
         run: |
@@ -82,5 +103,6 @@ jobs:
           docker network inspect bridge >/dev/null
           gateway="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
           devcontainer exec --workspace-folder . \
+            --override-config "$DEVCONTAINER_OVERRIDE_CONFIG" \
             env PLAYWRIGHT_WS="ws://${gateway}:3000/" \
             bash .devcontainer/ci-verify.sh
