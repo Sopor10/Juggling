@@ -100,7 +100,9 @@ COPY docs/docs.csproj docs/
 RUN set -eu; \
     csharpier_version="$(sed -n 's/.*\"version\": \"\([^\"]*\)\".*/\1/p' .config/dotnet-tools.json | head -n 1)"; \
     test -n "$csharpier_version"; \
-    aspire_version="$(sed -n 's/.*PackageVersion Include=\"Aspire.Hosting.AppHost\" Version=\"\([^\"]*\)\".*/\1/p' Directory.Packages.props | head -n 1)"; \
+    aspire_version="$(sed -n \
+      's/.*PackageVersion Include=\"Aspire.Hosting.AppHost\" Version=\"\([^\"]*\)\".*/\1/p' \
+      Directory.Packages.props | head -n 1)"; \
     test -n "$aspire_version"; \
     dotnet tool install --tool-path /usr/share/dotnet/tools csharpier --version "$csharpier_version"; \
     dotnet tool install --tool-path /usr/local/share/aspire-cli Aspire.Cli --version "$aspire_version"; \
