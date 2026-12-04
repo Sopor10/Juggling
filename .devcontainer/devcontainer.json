@@ -12,15 +12,12 @@
       "moby": true,
       "dockerDashComposeVersion": "v2"
     },
-    "./features/aspire-cli": {
-      "version": "17.0.1"
-    },
+    "./features/aspire-cli": {},
     "./features/pi-coding-agent": {},
     "ghcr.io/devcontainers/features/powershell:2": {}
   },
   "privileged": true,
   "overrideCommand": true,
-  "runArgs": ["--add-host=host.docker.internal:host-gateway"],
   "mounts": [
     "source=${localEnv:HOME}/.hermes/auth.json,target=/host-hermes-auth.json,type=bind,readonly,consistency=cached",
     "source=juggling-pi-agent,target=/home/vscode/.pi/agent,type=volume",

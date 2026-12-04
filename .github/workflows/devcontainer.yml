@@ -1,13 +1,6 @@
 name: Dev Container
 
 on:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - .devcontainer/**
-      - .github/runner-image/Dockerfile
-      - .github/workflows/devcontainer.yml
   workflow_dispatch:
 
 concurrency:

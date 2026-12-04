@@ -34,7 +34,6 @@ jobs:
           # retimestamping every tracked file adds work without improving the
           # prebuilt-image path, which runs vstest directly when no build is needed.
           build_required=false
-          restore_required=false
           is_runtime_test_fixture() {
             case "$1" in
               Siteswaps.Design.Tests/Tests/*.verified.*|Siteswaps.Design.Tests/Tests/*.received.*|Siteswaps.Test/*.verified.*|Siteswaps.Test/*.received.*)
@@ -64,9 +63,9 @@ jobs:
               if [[ -f "$path" ]]; then
                 touch -- "$path"
               fi
-              # Only inputs that can affect compilation or restore should
-              # invalidate prebuilt project outputs. Workflow/docs/static
-              # asset edits must retain the image's incremental build cache.
+              # Only inputs that can affect compilation should invalidate
+              # prebuilt project outputs. Workflow/docs/static asset edits
+              # retain the image's incremental build cache.
               case "$path" in
                 *.cs|*.csproj|*.props|*.targets|*.razor|*.resx|*.json|*.js|*.ts|*.css|*.html|*.razor.css|*.scss|*.sass|*.svg|*.png|*.jpg|*.jpeg|*.webp|*.ico|*.woff|*.woff2|*.ttf|*.wasm|*.xml)
                   ;;
@@ -77,7 +76,6 @@ jobs:
               if [[ "$path" == *.csproj && ! -f "$path" ]]; then
                 touch Juggling.slnx
                 build_required=true
-                restore_required=true
                 continue
               fi
               project_dir="$(dirname "$path")"
@@ -94,14 +92,6 @@ jobs:
               case "$path" in
                 global.json|nuget.config|Directory.Packages.props|Directory.Build.props|Directory.Build.targets|*.slnx|*.sln)
                   build_required=true
-                  restore_required=true
-                  ;;
-                *)
-                  ;;
-              esac
-              case "$path" in
-                *.csproj|*.props|*.targets|nuget.config|global.json|Directory.Packages.props|*.slnx|*.sln)
-                  restore_required=true
                   ;;
                 *)
                   ;;
@@ -143,14 +133,6 @@ jobs:
                 case "$path" in
                   global.json|nuget.config|Directory.Packages.props|Directory.Build.props|Directory.Build.targets|*.slnx|*.sln)
                     build_required=true
-                    restore_required=true
-                    ;;
-                  *)
-                    ;;
-                esac
-                case "$path" in
-                  *.csproj|*.props|*.targets|nuget.config|global.json|Directory.Packages.props|*.slnx|*.sln)
-                    restore_required=true
                     ;;
                   *)
                     ;;
@@ -171,7 +153,6 @@ jobs:
               if [[ "$path" == *.csproj ]]; then
                 touch Juggling.slnx
                 build_required=true
-                restore_required=true
                 continue
               fi
               project_dir="$(dirname "$path")"
@@ -192,13 +173,9 @@ jobs:
               if [[ -f "$path" ]]; then touch -- "$path"; fi
             done < "$RUNNER_TEMP/changed-files.txt"
             build_required=true
-            if grep -Eq '(^|/)(global\.json|nuget\.config|Directory\.Packages\.props|Directory\.Build\.(props|targets)|[^/]+\.csproj|[^/]+\.slnx?|[^/]+\.props|[^/]+\.targets)$' "$RUNNER_TEMP/changed-files.txt"; then
-              restore_required=true
-            fi
           fi
           printf '%s\n' "$build_required" > "$RUNNER_TEMP/juggling-build-required"
-          printf '%s\n' "$restore_required" > "$RUNNER_TEMP/juggling-restore-required"
-          echo "Runner image cache decision: build=$build_required restore=$restore_required"
+          echo "Runner image cache decision: build=$build_required"
 
           check_all=false
           changed_csharp_files=()
@@ -265,7 +242,6 @@ jobs:
             -type f -print0 \
             | xargs -0 -r touch -d '2000-01-01 00:00:00 UTC'
           build_required=false
-          restore_required=false
           if [[ -f /opt/juggling-source.sha256 ]]; then
             declare -A image_hashes=()
             while IFS=' ' read -r hash path; do
@@ -298,14 +274,6 @@ jobs:
                 case "$path" in
                   global.json|nuget.config|Directory.Packages.props|Directory.Build.props|Directory.Build.targets|*.slnx|*.sln)
                     build_required=true
-                    restore_required=true
-                    ;;
-                  *)
-                    ;;
-                esac
-                case "$path" in
-                  *.csproj|*.props|*.targets|nuget.config|global.json|Directory.Packages.props|*.slnx|*.sln)
-                    restore_required=true
                     ;;
                   *)
                     ;;
@@ -322,7 +290,6 @@ jobs:
               if [[ "$path" == *.csproj ]]; then
                 touch Juggling.slnx
                 build_required=true
-                restore_required=true
                 continue
               fi
               project_dir="$(dirname "$path")"
@@ -343,13 +310,9 @@ jobs:
               if [[ -f "$path" ]]; then touch -- "$path"; fi
             done < "$RUNNER_TEMP/changed-files.txt"
             build_required=true
-            if grep -Eq '(^|/)(global\.json|nuget\.config|Directory\.Packages\.props|Directory\.Build\.(props|targets)|[^/]+\.csproj|[^/]+\.slnx?|[^/]+\.props|[^/]+\.targets)$' "$RUNNER_TEMP/changed-files.txt"; then
-              restore_required=true
-            fi
           fi
           printf '%s\n' "$build_required" > "$RUNNER_TEMP/juggling-build-required"
-          printf '%s\n' "$restore_required" > "$RUNNER_TEMP/juggling-restore-required"
-          echo "Runner image cache decision: build=$build_required restore=$restore_required"
+          echo "Runner image cache decision: build=$build_required"
         shell: bash
       - uses: ./.github/workflows/steps
         with:

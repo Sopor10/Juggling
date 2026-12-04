@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ASPIRE_VERSION="${VERSION:-17.0.1}"
+ASPIRE_VERSION="${VERSION:-13.5.2}"
 ASPIRE_TOOL_PATH="/usr/local/share/aspire-cli"
 
 if ! command -v dotnet >/dev/null 2>&1; then
@@ -21,6 +21,4 @@ install -d -m 0755 "${ASPIRE_TOOL_PATH}"
 dotnet tool install --tool-path "${ASPIRE_TOOL_PATH}" Aspire.Cli --version "${ASPIRE_VERSION}"
 chmod 0755 "$(readlink -f "${ASPIRE_TOOL_PATH}/aspire")"
 ln -sfn "${ASPIRE_TOOL_PATH}/aspire" /usr/local/bin/aspire
-chown -R "${REMOTE_USER}:${REMOTE_GROUP}" "${ASPIRE_TOOL_PATH}"
-
 chown -R "${REMOTE_USER}:${REMOTE_GROUP}" "${ASPIRE_TOOL_PATH}"

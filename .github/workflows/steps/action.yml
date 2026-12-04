@@ -28,11 +28,9 @@ runs:
         cat "$log_file" >&2
         exit 1
       shell: bash
-    - name: Restore NuGet dependencies when required
+    - name: Restore NuGet dependencies
       run: |
-        if [[ "$(cat "$RUNNER_TEMP/juggling-restore-required")" == true ]]; then
-          dotnet restore "${{ inputs.test-project }}" --configfile nuget.config
-        fi
+        dotnet restore "${{ inputs.test-project }}" --configfile nuget.config
       shell: bash
     - name: Test
       run: |

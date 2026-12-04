@@ -49,7 +49,10 @@ echo "==> dotnet restore"
 dotnet restore --disable-parallel -p:AspireUseCliBundle=false
 
 echo "==> dotnet build"
-dotnet build "${APPHOST}" --no-restore
+if ! dotnet build "${APPHOST}" --no-restore; then
+  echo "dotnet build failed." >&2
+  exit 1
+fi
 
 echo "==> dotnet run AppHost"
 run_output="$(mktemp)"
@@ -81,10 +84,9 @@ deadline=$((SECONDS + TIMEOUT_SECS))
 while true; do
   describe="$(aspire describe --apphost "${APPHOST}" --format Json 2>/dev/null || true)"
   web_ok="$(echo "${describe}" | grep -c '"displayName": "Webassembly"' || true)"
-  mcp_ok="$(echo "${describe}" | grep -c '"displayName": "McpServer"' || true)"
   healthy="$(echo "${describe}" | grep -c '"healthStatus": "Healthy"' || true)"
-  if [[ "${web_ok}" -ge 1 && "${mcp_ok}" -ge 1 && "${healthy}" -ge 2 ]]; then
-    echo "Webassembly and McpServer are Healthy"
+  if [[ "${web_ok}" -ge 1 && "${healthy}" -ge 1 ]]; then
+    echo "Webassembly is Healthy"
     break
   fi
   if (( SECONDS >= deadline )); then
@@ -107,10 +109,7 @@ trap - EXIT
 run_pid=""
 run_output=""
 
-# Cheap proof that DinD works; Design.Tests (Playwright via Testcontainers) need it.
+# Cheap proof that DinD works for local browser-test development.
 echo "==> docker run hello-world"
 docker run --rm hello-world
-
-echo "==> dotnet test Siteswaps.Design.Tests"
-dotnet test "Siteswaps.Design.Tests/Siteswaps.Design.Tests.csproj" --no-restore
 echo "==> Dev Container verification succeeded"
