@@ -110,15 +110,17 @@ RUN set -eu; \
 # PR checkout uses clean:false so unchanged bin/obj outputs remain incremental
 # build inputs; changed projects are rebuilt before their tests run.
 COPY . .
+RUN git init \
+    && git config user.name "Juggling runner image" \
+    && git config user.email "runner-image@localhost" \
+    && git add --all \
+    && git commit --quiet --message "Runner image source snapshot"
 RUN find . -path './.git' -prune -o \
       -type d \( -name bin -o -name obj \) -prune -o \
       -type f -print0 \
     | sort -z \
     | xargs -0 -r sha256sum > /opt/juggling-source.sha256
 RUN dotnet build Juggling.slnx --no-restore --configuration Debug -m:8 \
-    && (find . -type d \( -name bin -o -name obj \) -prune -print0 \
-      | tar --null -T - -cf /opt/juggling-build-cache.tar) \
-    && chmod 0644 /opt/juggling-build-cache.tar \
     && chown -R runner:runner /home/runner/_work /home/runner/.nuget /ms-playwright
 
 USER runner
