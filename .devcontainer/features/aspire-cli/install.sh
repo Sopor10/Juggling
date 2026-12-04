@@ -23,9 +23,4 @@ chmod 0755 "$(readlink -f "${ASPIRE_TOOL_PATH}/aspire")"
 ln -sfn "${ASPIRE_TOOL_PATH}/aspire" /usr/local/bin/aspire
 chown -R "${REMOTE_USER}:${REMOTE_GROUP}" "${ASPIRE_TOOL_PATH}"
 
-# Extract the CLI's orchestration bundle while the feature image is built.
-# This is the same setup the AppHost build would otherwise perform on every
-# new devcontainer instance.
-HOME="${REMOTE_HOME}" aspire setup --non-interactive
-find "${ASPIRE_TOOL_PATH}" -type f -path '*/bundle/dcp/dcp' -exec chmod 0755 {} +
 chown -R "${REMOTE_USER}:${REMOTE_GROUP}" "${ASPIRE_TOOL_PATH}"

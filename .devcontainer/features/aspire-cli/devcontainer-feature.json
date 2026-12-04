@@ -1,6 +1,6 @@
 {
   "id": "aspire-cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "name": "Aspire CLI",
   "description": "Installs the pinned Aspire CLI after the .NET feature.",
   "options": {

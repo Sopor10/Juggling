@@ -9,8 +9,9 @@ sudo chown "$(id -u):$(id -g)" "${HOME}/.nuget" "${HOME}/.nuget/NuGet"
 # The Aspire AppHost can extract its DCP bundle again after feature install.
 # Prepare that runtime bundle in the finished container and preserve the
 # executable bit before any AppHost command tries to launch it.
+echo "Preparing Aspire CLI bundle and DCP permissions."
 aspire setup --non-interactive
-dcp_binary="$(find /usr/local/share/aspire-cli -type f -path '*/bundle/dcp/dcp' -print -quit)"
+dcp_binary="$(find -L /usr/local/share/aspire-cli -type f -path '*/bundle/dcp/dcp' -print -quit)"
 if [[ -z "${dcp_binary}" ]]; then
   echo "Aspire setup did not produce the DCP executable." >&2
   exit 1
