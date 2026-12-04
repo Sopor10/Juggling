@@ -92,6 +92,7 @@ jobs:
           fi
           printf '%s\n' "$build_required" > "$RUNNER_TEMP/juggling-build-required"
           printf '%s\n' "$restore_required" > "$RUNNER_TEMP/juggling-restore-required"
+          echo "Runner image cache decision: build=$build_required restore=$restore_required"
         shell: bash
       - uses: ./.github/workflows/steps
         with:
@@ -199,6 +200,7 @@ jobs:
           fi
           printf '%s\n' "$build_required" > "$RUNNER_TEMP/juggling-build-required"
           printf '%s\n' "$restore_required" > "$RUNNER_TEMP/juggling-restore-required"
+          echo "Runner image cache decision: build=$build_required restore=$restore_required"
         shell: bash
       - uses: ./.github/workflows/steps
         with:
