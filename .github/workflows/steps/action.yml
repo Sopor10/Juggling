@@ -23,25 +23,48 @@ runs:
       shell: bash
     - name: Install PowerShell and Playwright prerequisites
       run: |
+        run_as_root() {
+          if command -v sudo >/dev/null; then
+            sudo "$@"
+          elif [[ "$(id -u)" == 0 ]]; then
+            "$@"
+          else
+            echo "Need root privileges, but neither sudo nor a root shell is available." >&2
+            return 1
+          fi
+        }
         if ! command -v pwsh >/dev/null; then
           . /etc/os-release
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --output /tmp/packages-microsoft-prod.deb "https://packages.microsoft.com/config/ubuntu/${VERSION_ID}/packages-microsoft-prod.deb"
-          sudo dpkg -i /tmp/packages-microsoft-prod.deb
+          run_as_root dpkg -i /tmp/packages-microsoft-prod.deb
         fi
-        sudo apt-get update
-        sudo apt-get install --no-install-recommends -y powershell libatomic1 docker.io
+        run_as_root apt-get update
+        run_as_root apt-get install --no-install-recommends -y powershell libatomic1 docker.io
       shell: bash
     - name: Install Playwright browsers
       if: github.ref == 'refs/heads/main'
       run: |
-        dotnet build
         pwsh Siteswaps.E2ETests/bin/Debug/net11.0/playwright.ps1 install --with-deps chromium
       shell: bash
     - name: Start Docker for container-backed tests
       run: |
-        sudo dockerd --storage-driver=vfs --host=unix:///var/run/docker.sock --host=tcp://127.0.0.1:2375 >/tmp/microsandbox-dockerd.log 2>&1 &
+        if docker info >/dev/null 2>&1; then
+          echo "DOCKER_HOST=unix:///var/run/docker.sock" >> "$GITHUB_ENV"
+          exit 0
+        fi
+        run_as_root() {
+          if command -v sudo >/dev/null; then
+            sudo "$@"
+          elif [[ "$(id -u)" == 0 ]]; then
+            "$@"
+          else
+            echo "Need root privileges, but neither sudo nor a root shell is available." >&2
+            return 1
+          fi
+        }
+        run_as_root dockerd --storage-driver=vfs --host=unix:///var/run/docker.sock --host=tcp://127.0.0.1:2375 >/tmp/microsandbox-dockerd.log 2>&1 &
         for attempt in $(seq 1 30); do
-          if sudo docker -H tcp://127.0.0.1:2375 info >/dev/null 2>&1; then
+          if run_as_root docker -H tcp://127.0.0.1:2375 info >/dev/null 2>&1; then
             echo "DOCKER_HOST=tcp://127.0.0.1:2375" >> "$GITHUB_ENV"
             exit 0
           fi
@@ -52,9 +75,19 @@ runs:
       shell: bash
     - name: Pull Playwright test image
       run: |
+        run_as_root() {
+          if command -v sudo >/dev/null; then
+            sudo "$@"
+          elif [[ "$(id -u)" == 0 ]]; then
+            "$@"
+          else
+            echo "Need root privileges, but neither sudo nor a root shell is available." >&2
+            return 1
+          fi
+        }
         version=$(sed -n 's/.*PackageVersion Include="Microsoft.Playwright" Version="\([^"]*\)".*/\1/p' Directory.Packages.props)
         test -n "$version"
-        sudo docker -H tcp://127.0.0.1:2375 pull "mcr.microsoft.com/playwright:v${version}-jammy"
+        docker pull "mcr.microsoft.com/playwright:v${version}-jammy"
       shell: bash
     - name: Test
       run: |
@@ -65,6 +98,9 @@ runs:
           export JUGGLING_FEEDING_SAMPLE_COUNT=2000
           dotnet test
         fi
+      shell: bash
+    - name: Build solution
+      run: dotnet build Juggling.slnx
       shell: bash
     - name: Upload design screenshot diffs
       if: github.ref == 'refs/heads/main' && failure()
