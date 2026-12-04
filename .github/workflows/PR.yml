@@ -103,8 +103,8 @@ jobs:
         shell: bash
       - uses: ./.github/workflows/steps
         with:
-          test-project: Juggling.slnx
-          test-filter: ${{ github.event_name == 'pull_request' && 'FullyQualifiedName!~Siteswaps.E2ETests&FullyQualifiedName!~Siteswaps.Generator.Test' || 'FullyQualifiedName!~Siteswaps.E2ETests' }}
+          test-project: ${{ github.event_name == 'pull_request' && 'Siteswaps.Test/Siteswaps.Test.csproj' || 'Juggling.slnx' }}
+          test-filter: ${{ github.event_name == 'pull_request' && 'FullyQualifiedName~Siteswaps.Test' || 'FullyQualifiedName!~Siteswaps.E2ETests' }}
           run-lint: 'true'
 
   e2e:
