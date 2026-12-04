@@ -92,13 +92,9 @@ jobs:
               json.dump(override, file)
           PY
           echo "DEVCONTAINER_OVERRIDE_CONFIG=$override_config" >> "$GITHUB_ENV"
-          devcontainer_log="$RUNNER_TEMP/devcontainer.log"
           devcontainer up --workspace-folder . \
             --override-config "$override_config" \
-            --remove-existing-container --log-level trace >"$devcontainer_log" 2>&1 || {
-              grep -Ei 'common-utils|manifest|token|auth|HTTP|status|failed|error' "$devcontainer_log" | tail -n 100
-              exit 1
-            }
+            --remove-existing-container --log-level info
 
       - name: Verify Dev Container
         run: |
