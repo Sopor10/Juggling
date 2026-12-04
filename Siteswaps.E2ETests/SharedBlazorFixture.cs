@@ -19,8 +19,14 @@ public sealed class SharedBlazorFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        Fixture = await Host.Value;
-        Interlocked.Increment(ref Users);
+        Task<BlazorWebassemblyFixture<Program>> hostTask;
+        lock (ResetGate)
+        {
+            Users++;
+            hostTask = Host.Value;
+        }
+
+        Fixture = await hostTask;
     }
 
     public async Task DisposeAsync()
