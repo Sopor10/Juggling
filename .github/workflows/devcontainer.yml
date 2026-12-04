@@ -50,6 +50,22 @@ jobs:
           echo "Docker daemon did not become ready in 20 seconds." >&2
           exit 1
 
+      - name: Start preinstalled Playwright browser server
+        run: |
+          set -euo pipefail
+          log_file="$RUNNER_TEMP/playwright-server.log"
+          nohup dotnet /opt/playwright-cli/out/PlaywrightCli.dll run-server \
+            --port 3000 --host 0.0.0.0 >"$log_file" 2>&1 &
+          for attempt in $(seq 1 15); do
+            if grep -q "Listening on" "$log_file"; then
+              echo "Playwright browser server is ready."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$log_file" >&2
+          exit 1
+
       - name: Start Dev Container
         run: |
           set -euo pipefail
@@ -59,5 +75,8 @@ jobs:
         run: |
           set -euo pipefail
           # Keep the supervising shell alive while Aspire resources become healthy.
+          docker network inspect bridge >/dev/null
+          gateway="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
           devcontainer exec --workspace-folder . \
+            env PLAYWRIGHT_WS="ws://${gateway}:3000/" \
             bash .devcontainer/ci-verify.sh

@@ -18,6 +18,7 @@
   },
   "privileged": true,
   "overrideCommand": true,
+  "runArgs": ["--add-host=host.docker.internal:host-gateway"],
   "mounts": [
     "source=${localEnv:HOME}/.hermes/auth.json,target=/host-hermes-auth.json,type=bind,readonly,consistency=cached",
     "source=juggling-pi-agent,target=/home/vscode/.pi/agent,type=volume",
