@@ -98,7 +98,13 @@ internal sealed record FeedingPattern(
             maxThrowHeight: SettingsDto.MaxMaxHeight
         );
         state.SetPersonCount(personCount);
-        state.InitializeTimeZones(zones);
+        for (var person = 0; person < personCount; person++)
+        {
+            for (var cycle = 0; cycle < zones[person]; cycle++)
+            {
+                state.CycleTimeZone(person);
+            }
+        }
         for (var person = 0; person < personCount; person++)
         {
             for (var beat = 0; beat < period; beat++)
