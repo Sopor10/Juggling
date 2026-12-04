@@ -47,7 +47,9 @@ public sealed class WizardDesignPage : IAsyncDisposable
     public static async Task<WizardDesignPage> OpenAsync(SharedBlazorFixture fixture)
     {
         var session = await WizardBrowserSession.CreateAsync(fixture);
-        var wizardPage = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(fixture.Fixture));
+        var wizardPage = await session.Page.OpenWizardAsync(
+            E2EBaseUrl.FromFixture(fixture.Fixture)
+        );
         await wizardPage.WaitUntilLoadedAsync();
         return new WizardDesignPage(session, wizardPage);
     }
