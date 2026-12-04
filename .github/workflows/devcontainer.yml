@@ -90,7 +90,7 @@ jobs:
               "/home/runner/.nuget/packages"
           )
           override.setdefault("mounts", []).append(
-              "source=/home/runner/.nuget/packages,target=/home/runner/.nuget/packages,type=bind,readonly"
+              "source=/home/runner/.nuget/packages,target=/home/runner/.nuget/packages,type=bind"
           )
           with open(sys.argv[1], "w", encoding="utf-8") as file:
               json.dump(override, file)
