@@ -27,8 +27,9 @@ runs:
         sudo apt-get install --no-install-recommends -y powershell libatomic1 docker.io
       shell: bash
     - name: Install Playwright browsers
+      if: github.ref == 'refs/heads/main'
       run: |
-        dotnet build Siteswaps.E2ETests/Siteswaps.E2ETests.csproj
+        dotnet build
         pwsh Siteswaps.E2ETests/bin/Debug/net11.0/playwright.ps1 install --with-deps chromium
       shell: bash
     - name: Start Docker for container-backed tests
@@ -51,10 +52,17 @@ runs:
         sudo docker -H tcp://127.0.0.1:2375 pull "mcr.microsoft.com/playwright:v${version}-jammy"
       shell: bash
     - name: Test
-      run: dotnet test
+      run: |
+        if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+          export JUGGLING_FEEDING_SAMPLE_COUNT=200
+          dotnet test --filter "Category!=Ui&Category!=MainOnly"
+        else
+          export JUGGLING_FEEDING_SAMPLE_COUNT=2000
+          dotnet test
+        fi
       shell: bash
     - name: Upload design screenshot diffs
-      if: failure()
+      if: github.ref == 'refs/heads/main' && failure()
       uses: actions/upload-artifact@v7
       with:
         name: design-screenshot-diffs

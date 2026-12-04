@@ -274,6 +274,30 @@ public sealed class PassingEditorState
         NormalizeTargets();
     }
 
+    internal void InitializeTimeZones(IReadOnlyList<int> timeZones)
+    {
+        ArgumentNullException.ThrowIfNull(timeZones);
+        if (timeZones.Count != _people.Count)
+        {
+            throw new ArgumentException(
+                "A time zone is required for every person.",
+                nameof(timeZones)
+            );
+        }
+
+        for (var person = 0; person < _people.Count; person++)
+        {
+            var timeZone = timeZones[person];
+            if (timeZone < 0 || timeZone >= PhaseCount)
+                throw new ArgumentOutOfRangeException(nameof(timeZones));
+
+            _people[person].TimeZone = timeZone;
+        }
+
+        LastTargetAdjustment = null;
+        NormalizeTargets();
+    }
+
     public ClubHands StartingClubsFor(int person) =>
         StartingClubDistribution.ForPerson(this, person);
 
@@ -363,14 +387,8 @@ public sealed class PassingEditorState
             || person >= _people.Count
             || beat < 0
             || beat >= Period
-            || !AvailableTargetsFor(person, beat, _people[person].Cells[beat].Height)
-                .Contains(targetPerson)
+            || !CanLandOnPerson(person, _people[person].Cells[beat].Height, targetPerson)
         )
-        {
-            return false;
-        }
-
-        if (!CanSetTarget(person, beat, targetPerson))
         {
             return false;
         }
@@ -413,8 +431,18 @@ public sealed class PassingEditorState
     }
 
     public bool CanSetTarget(int person, int beat, int targetPerson) =>
-        AvailableTargetsFor(person, beat, _people[person].Cells[beat].Height)
-            .Contains(targetPerson);
+        CanLandOnPerson(person, _people[person].Cells[beat].Height, targetPerson);
+
+    private bool CanLandOnPerson(int sourcePerson, int height, int targetPerson)
+    {
+        var landingTimeZone = PositiveModulo(
+            _people[sourcePerson].TimeZone + height,
+            ActiveTimeZoneCount
+        );
+        return targetPerson >= 0
+            && targetPerson < _people.Count
+            && _people[targetPerson].TimeZone == landingTimeZone;
+    }
 
     public IReadOnlyList<int> AvailableTargetsFor(int sourcePerson, int sourceBeat, int height)
     {

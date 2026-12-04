@@ -7,5 +7,20 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Siteswaps.Generator.Core\Siteswaps.Generator.Core.csproj" />
+    <ProjectReference Include="..\Siteswaps.Generator\Siteswaps.Generator.csproj" />
+    <ProjectReference Include="..\..\Siteswap.Details\Siteswap.Details.csproj">
+      <Aliases>JifDetails</Aliases>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile
+      Include="..\Siteswaps.Generator.Test\Feeding\FeedingPattern.cs"
+      Link="TestSupport\FeedingPattern.cs"
+    >
+      <Aliases>JifDetails</Aliases>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="FeedingCorpusProbe\**\*.cs" />
   </ItemGroup>
 </Project>
