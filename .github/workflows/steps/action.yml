@@ -3,10 +3,14 @@ description: Demonstrate how to use reusable steps in a workflow
 runs:
   using: 'composite'
   steps:
+    - name: Set writable .NET CLI home
+      run: echo "DOTNET_CLI_HOME=$RUNNER_TEMP/dotnet-cli-home" >> "$GITHUB_ENV"
+      shell: bash
     - name: Setup .NET SDK
       uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 11.0.100
+        install-dir: ${{ runner.temp }}/dotnet
     - name: Restore tools
       run: dotnet tool restore
       shell: bash
