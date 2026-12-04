@@ -30,7 +30,9 @@ jobs:
       - name: Preserve incremental build cache for unchanged files
         run: |
           git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed-files.txt"
-          git ls-files -z | xargs -0 -r touch -d '2000-01-01 00:00:00 UTC'
+          # Only changed compilation inputs are touched below; walking and
+          # retimestamping every tracked file adds work without improving the
+          # prebuilt-image path, which runs vstest directly when no build is needed.
           build_required=false
           restore_required=false
           is_runtime_test_fixture() {
