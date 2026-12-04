@@ -1,0 +1,240 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Siteswap lab" xml:space="preserve">
+    <value>מעבדת Siteswap</value>
+  </data>
+  <data name="← swipe left/right →" xml:space="preserve">
+    <value>← החליקו ימינה או שמאלה →</value>
+  </data>
+  <data name="Change animation layout" xml:space="preserve">
+    <value>שינוי סידור האנימציה</value>
+  </data>
+  <data name="Layout presets" xml:space="preserve">
+    <value>תבניות סידור</value>
+  </data>
+  <data name="Circle" xml:space="preserve">
+    <value>מעגל</value>
+  </data>
+  <data name="Drag jugglers to move them. Drag the small handle to rotate them." xml:space="preserve">
+    <value>גררו להטוטנים כדי להזיז אותם. גררו את הידית הקטנה כדי לסובב אותם.</value>
+  </data>
+  <data name="Top-down juggler layout" xml:space="preserve">
+    <value>סידור הלהטוטנים במבט מלמעלה</value>
+  </data>
+  <data name="Move or rotate {0}" xml:space="preserve">
+    <value>הזזה או סיבוב של {0}</value>
+  </data>
+  <data name="Rotate {0}" xml:space="preserve">
+    <value>סיבוב של {0}</value>
+  </data>
+  <data name="Selected juggler" xml:space="preserve">
+    <value>הלהטוטן שנבחר</value>
+  </data>
+  <data name="Rotate {0} left" xml:space="preserve">
+    <value>סיבוב {0} שמאלה</value>
+  </data>
+  <data name="Rotate {0} right" xml:space="preserve">
+    <value>סיבוב {0} ימינה</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>חזרה</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>הבא</value>
+  </data>
+  <data name="Next: {0}" xml:space="preserve">
+    <value>הבא: {0}</value>
+  </data>
+  <data name="People + TimeZones" xml:space="preserve">
+    <value>אנשים ואזורי זמן</value>
+  </data>
+  <data name="Throws" xml:space="preserve">
+    <value>זריקות</value>
+  </data>
+  <data name="Step {0} / {1}: {2}" xml:space="preserve">
+    <value>שלב {0} מתוך {1}: {2}</value>
+  </data>
+  <data name="Siteswap editor" xml:space="preserve">
+    <value>עורך Siteswap</value>
+  </data>
+  <data name="Build a siteswap your way" xml:space="preserve">
+    <value>בנו Siteswap בדרך שלכם</value>
+  </data>
+  <data name="Configure people and phases, then build and validate every throw. Nothing is saved." xml:space="preserve">
+    <value>הגדירו אנשים ושלבים, ואז בנו ואמתו כל זריקה. שום דבר לא נשמר.</value>
+  </data>
+  <data name="Throw value" xml:space="preserve">
+    <value>ערך הזריקה</value>
+  </data>
+  <data name="Decrease throw" xml:space="preserve">
+    <value>הפחתת ערך הזריקה</value>
+  </data>
+  <data name="Throw at beat {0}" xml:space="preserve">
+    <value>זריקה בפעימה {0}</value>
+  </data>
+  <data name="Increase throw" xml:space="preserve">
+    <value>הגדלת ערך הזריקה</value>
+  </data>
+  <data name="Throw" xml:space="preserve">
+    <value>זריקה</value>
+  </data>
+  <data name="Beat {0}" xml:space="preserve">
+    <value>פעימה {0}</value>
+  </data>
+  <data name="Collision" xml:space="preserve">
+    <value>התנגשות</value>
+  </data>
+  <data name="Throw state legend" xml:space="preserve">
+    <value>מקרא מצבי זריקה</value>
+  </data>
+  <data name="Landing target" xml:space="preserve">
+    <value>יעד הנחיתה</value>
+  </data>
+  <data name="No incoming throw" xml:space="preserve">
+    <value>אין זריקה נכנסת</value>
+  </data>
+  <data name="Remove person" xml:space="preserve">
+    <value>הסרת אדם</value>
+  </data>
+  <data name="Add person" xml:space="preserve">
+    <value>הוספת אדם</value>
+  </data>
+  <data name="Remove person, People" xml:space="preserve">
+    <value>הסרת אדם, אנשים</value>
+  </data>
+  <data name="Add person, People" xml:space="preserve">
+    <value>הוספת אדם, אנשים</value>
+  </data>
+  <data name="Remove last beat, Period" xml:space="preserve">
+    <value>הסרת הפעימה האחרונה, מחזור</value>
+  </data>
+  <data name="Append beat, Period" xml:space="preserve">
+    <value>הוספת פעימה, מחזור</value>
+  </data>
+  <data name="Pass" xml:space="preserve">
+    <value>מסירה</value>
+  </data>
+  <data name="Pass destinations" xml:space="preserve">
+    <value>יעדי מסירה</value>
+  </data>
+  <data name="Self" xml:space="preserve">
+    <value>זריקה עצמית</value>
+  </data>
+  <data name="Selected throw" xml:space="preserve">
+    <value>הזריקה שנבחרה</value>
+  </data>
+  <data name="Throws {0}" xml:space="preserve">
+    <value>זריקות {0}</value>
+  </data>
+  <data name="{0}, beat {1}: throw {2} {3}, lands on {4}, beat {5}" xml:space="preserve">
+    <value>{0}, פעימה {1}: זריקה {2} {3}, נוחתת אצל {4}, בפעימה {5}</value>
+  </data>
+  <data name="People in the same timezone throw synchronously" xml:space="preserve">
+    <value>אנשים באותו אזור זמן זורקים בו־זמנית</value>
+  </data>
+  <data name="{0}, TimeZone {1}. Tap for next phase." xml:space="preserve">
+    <value>{0}, אזור זמן {1}. לחצו למעבר לשלב הבא.</value>
+  </data>
+  <data name="Throw display" xml:space="preserve">
+    <value>תצוגת זריקות</value>
+  </data>
+  <data name="No landing slot on beat {0}" xml:space="preserve">
+    <value>אין מקום נחיתה בפעימה {0}</value>
+  </data>
+  <data name="Choose landing slot on beat {0}" xml:space="preserve">
+    <value>בחירת מקום נחיתה בפעימה {0}</value>
+  </data>
+  <data name="Choose landing target" xml:space="preserve">
+    <value>בחירת יעד נחיתה</value>
+  </data>
+  <data name="Land on {0}" xml:space="preserve">
+    <value>נחיתה אצל {0}</value>
+  </data>
+  <data name="Unavailable" xml:space="preserve">
+    <value>לא זמין</value>
+  </data>
+  <data name="{0} clubs" xml:space="preserve">
+    <value>{0} אלות</value>
+  </data>
+  <data name="Rotate starting position" xml:space="preserve">
+    <value>סיבוב מיקום ההתחלה</value>
+  </data>
+  <data name="Rotate pattern left" xml:space="preserve">
+    <value>סיבוב התבנית שמאלה</value>
+  </data>
+  <data name="Rotate pattern right" xml:space="preserve">
+    <value>סיבוב התבנית ימינה</value>
+  </data>
+  <data name="Starting club distribution (L / R)" xml:space="preserve">
+    <value>חלוקת אלות הפתיחה (שמאל / ימין)</value>
+  </data>
+  <data name="Start clubs {0}: left {1}, right {2}" xml:space="preserve">
+    <value>אלות הפתיחה של {0}: שמאל {1}, ימין {2}</value>
+  </data>
+  <data name="Start clubs" xml:space="preserve">
+    <value>אלות בתחילת התבנית</value>
+  </data>
+  <data name="Select a throw above to see where it lands and edit it." xml:space="preserve">
+    <value>בחרו זריקה למעלה כדי לראות היכן היא נוחתת ולערוך אותה.</value>
+  </data>
+  <data name="Tap a throw to select it. Use +/− and target buttons. Drag to change the landing beat." xml:space="preserve">
+    <value>הקישו על זריקה כדי לבחור בה. השתמשו בלחצני ‎+‎/‎−‎ ובלחצני היעד. גררו כדי לשנות את פעימת הנחיתה.</value>
+  </data>
+  <data name="Selected throw {0} {1}, {2} beat {3}. Lands on {4} beat {5}. Press to clear." xml:space="preserve">
+    <value>נבחרה זריקה {0} {1}, {2}, פעימה {3}. נוחתת אצל {4}, בפעימה {5}. לחצו לביטול הבחירה.</value>
+  </data>
+  <data name="{0} {1}, {2} beat {3}. Landing of selected throw from {4} beat {5}." xml:space="preserve">
+    <value>{0} {1}, {2}, פעימה {3}. נחיתה של הזריקה שנבחרה מ־{4}, פעימה {5}.</value>
+  </data>
+  <data name="Dragging {0} {1}, {2} beat {3}. Drop on another cell to set landing target." xml:space="preserve">
+    <value>גרירת {0} {1}, {2}, פעימה {3}. שחררו בתא אחר כדי להגדיר את יעד הנחיתה.</value>
+  </data>
+  <data name="Drop to land dragged throw from {0} beat {1} on {2} beat {3}." xml:space="preserve">
+    <value>שחררו כדי להנחית את הזריקה הנגררת מ־{0}, פעימה {1}, אצל {2}, פעימה {3}.</value>
+  </data>
+  <data name="Decrease throw by period" xml:space="preserve">
+    <value>הפחתת הזריקה במחזור אחד</value>
+  </data>
+  <data name="Increase throw by period" xml:space="preserve">
+    <value>הגדלת הזריקה במחזור אחד</value>
+  </data>
+  <data name="Period step size" xml:space="preserve">
+    <value>גודל צעד המחזור</value>
+  </data>
+  <data name="±{0} = one pattern period" xml:space="preserve">
+    <value>±{0} = מחזור תבנית אחד</value>
+  </data>
+  <data name="Incoming throw" xml:space="preserve">
+    <value>זריקה נכנסת</value>
+  </data>
+  <data name="Lands from" xml:space="preserve">
+    <value>נוחת מ־</value>
+  </data>
+  <data name="No throws land here." xml:space="preserve">
+    <value>שום זריקה אינה נוחתת כאן.</value>
+  </data>
+  <data name="{0} {1}, {2} beat {3}. Lands on selected cell at {4} beat {5}." xml:space="preserve">
+    <value>{0} {1}, {2}, פעימה {3}. נוחת בתא שנבחר אצל {4}, בפעימה {5}.</value>
+  </data>
+  <data name="JIF animation" xml:space="preserve"><value>אנימציית JIF</value></data>
+  <data name="Hide legend" xml:space="preserve"><value>הסתרת המקרא</value></data>
+  <data name="Show legend" xml:space="preserve"><value>הצגת המקרא</value></data>
+  <data name="Causal diagram" xml:space="preserve"><value>תרשים סיבתי</value></data>
+  <data name="Passing configuration" xml:space="preserve"><value>הגדרות מסירה</value></data>
+  <data name="People" xml:space="preserve"><value>אנשים</value></data>
+  <data name="People and TimeZones" xml:space="preserve"><value>אנשים ואזורי זמן</value></data>
+  <data name="Period" xml:space="preserve"><value>מחזור</value></data>
+  <data name="TimeZone {0}" xml:space="preserve"><value>אזור זמן {0}</value></data>
+</root>

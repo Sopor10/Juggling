@@ -4,4 +4,18 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Legend" xml:space="preserve"><value>Legend</value></data>
+  <data name="Start clubs" xml:space="preserve"><value>Start clubs</value></data>
+  <data name="Orbit" xml:space="preserve"><value>Orbit</value></data>
+  <data name="Pass" xml:space="preserve"><value>Pass</value></data>
+  <data name="Self" xml:space="preserve"><value>Self</value></data>
+  <data name="Throw display" xml:space="preserve"><value>Throw display</value></data>
+  <data name="Local" xml:space="preserve"><value>Local</value></data>
+  <data name="Global" xml:space="preserve"><value>Global</value></data>
+  <data name="Names" xml:space="preserve"><value>Names</value></data>
+  <data name="Additional throw details" xml:space="preserve"><value>Additional throw details</value></data>
+  <data name="Pass destinations" xml:space="preserve"><value>Pass destinations</value></data>
+  <data name="Hands" xml:space="preserve"><value>Hands</value></data>
+  <data name="Throws {0}" xml:space="preserve"><value>Throws {0}</value></data>
+  <data name="Start clubs {0}: left {1}, right {2}" xml:space="preserve"><value>Start clubs {0}: left {1}, right {2}</value></data>
 </root>

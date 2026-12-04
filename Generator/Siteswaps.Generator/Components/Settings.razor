@@ -26,6 +26,13 @@
                         <p class="settings-section-label">@L["Language"]</p>
                         <div class="settings-segmented" role="radiogroup" aria-label="@L["Language"]">
                             <button type="button"
+                                    class="settings-segment @(Value.Culture == AppCultures.Hebrew ? "active" : null)"
+                                    role="radio"
+                                    aria-checked="@(Value.Culture == AppCultures.Hebrew ? "true" : "false")"
+                                    @onclick='() => Value.Culture = AppCultures.Hebrew'>
+                                @L["Hebrew"]
+                            </button>
+                            <button type="button"
                                     class="settings-segment @(Value.Culture == AppCultures.German ? "active" : null)"
                                     role="radio"
                                     aria-checked="@(Value.Culture == AppCultures.German ? "true" : "false")"

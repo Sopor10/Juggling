@@ -4,4 +4,8 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="Beat {0}: {1}" xml:space="preserve"><value>Beat {0}: {1}</value></data>
+  <data name="Tap repeatedly to cycle: don't care, occupied, free." xml:space="preserve"><value>Tap repeatedly to cycle: don't care, occupied, free.</value></data>
+  <data name="Which future throws are occupied?" xml:space="preserve"><value>Which future throws are occupied?</value></data>
 </root>

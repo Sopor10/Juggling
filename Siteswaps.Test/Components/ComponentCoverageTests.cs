@@ -112,7 +112,7 @@ public sealed class LightweightComponentRenderingTests
         );
 
         Assert.That(cut.FindAll(".sdv-beat"), Has.Count.EqualTo(2));
-        Assert.That(cut.Markup, Does.Contain("Ziel B"));
+        Assert.That(cut.Markup, Does.Contain("Target B"));
         Assert.That(cut.Markup, Does.Contain("Hand R"));
         Assert.That(cut.Markup, Does.Contain("Orbit 1"));
         await DesignFixtureTestSupport.VerifyHtmlAsync(cut.Markup);
@@ -334,15 +334,15 @@ public sealed class ComponentLibraryRenderingTests
         );
 
         await cut.FindAll("button[role='radio']")
-            .Single(button => button.TextContent == "Lokal")
+            .Single(button => button.TextContent == "Local")
             .ClickAsync();
         await cut.FindAll("button")
-            .Single(button => button.TextContent == "Pass-Ziele")
+            .Single(button => button.TextContent == "Pass destinations")
             .ClickAsync();
-        await cut.FindAll("button").Single(button => button.TextContent == "Hände").ClickAsync();
+        await cut.FindAll("button").Single(button => button.TextContent == "Hands").ClickAsync();
 
         Assert.That(cut.Markup, Does.Contain("Pattern rows"));
-        Assert.That(cut.Markup, Does.Contain("Ziel"));
+        Assert.That(cut.Markup, Does.Contain("Target"));
         Assert.That(cut.Markup, Does.Contain("Hand"));
         await DesignFixtureTestSupport.VerifyHtmlAsync(cut);
     }
