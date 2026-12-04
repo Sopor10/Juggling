@@ -66,47 +66,10 @@ runs:
         test_project="${{ inputs.test-project }}"
         test_filter="${{ inputs.test-filter }}"
         test_args=()
-        build_args=()
         if [[ -n "$test_filter" ]]; then
           test_args+=(--filter "$test_filter")
         fi
-
-        # The runner image contains Debug outputs from a tracked source
-        # snapshot. Reuse them only when every tracked file still matches;
-        # otherwise let MSBuild build the checked-out revision normally.
-        if [[ -f /opt/juggling-source.sha256 ]]; then
-          image_matches=true
-          declare -A image_hashes=()
-          while IFS=' ' read -r hash path; do
-            image_hashes["${path#./}"]="$hash"
-          done < /opt/juggling-source.sha256
-
-          while IFS= read -r -d '' path; do
-            if [[ -n "${image_hashes[$path]-}" ]]; then
-              current_hash="$(sha256sum -- "./$path")"
-              current_hash="${current_hash%% *}"
-              if [[ "${image_hashes[$path]}" != "$current_hash" ]]; then
-                image_matches=false
-                echo "Runner image build cache miss: $path"
-                break
-              fi
-              unset "image_hashes[$path]"
-            else
-              image_matches=false
-              echo "Runner image build cache miss: new file $path"
-              break
-            fi
-          done < <(git ls-files -z)
-
-          if [[ "$image_matches" == true && ${#image_hashes[@]} -eq 0 ]]; then
-            build_args+=(--no-build --no-restore)
-            echo "Checked-out source matches the runner image; reusing prebuilt outputs."
-          else
-            echo "Checked-out source differs from the runner image; building normally."
-          fi
-        fi
-
-        dotnet test "$test_project" "${build_args[@]}" "${test_args[@]}"
+        dotnet test "$test_project" "${test_args[@]}"
       shell: bash
     - name: Stop preinstalled Playwright browser server
       if: always() && inputs.test-project != 'Siteswaps.Test/Siteswaps.Test.csproj'
