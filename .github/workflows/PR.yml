@@ -26,7 +26,7 @@ jobs:
     name: lint-and-unit-tests
     # JIT runners share the base labels. A per-run label prevents GitHub from
     # assigning this job to a different job's sandbox while several are queued.
-    runs-on: [self-hosted, msb-ephemeral-v2, "msb-${{ github.run_id }}-pr-validation"]
+    runs-on: [self-hosted, msb-ephemeral-v2, msb-highcpu, "msb-${{ github.run_id }}-pr-validation"]
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 55
     steps:
@@ -41,7 +41,7 @@ jobs:
         with:
           test-project: ${{ (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'pr')) && 'Siteswaps.Test/Siteswaps.Test.csproj' || 'Juggling.slnx' }}
           test-filter: ${{ (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'pr')) && 'FullyQualifiedName~Siteswaps.Test' || 'FullyQualifiedName!~Siteswaps.E2ETests' }}
-          build-max-cpu-count: ${{ (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'pr')) && '4' || '1' }}
+          build-max-cpu-count: ${{ (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'pr')) && '8' || '1' }}
 
   e2e:
     name: e2e-${{ matrix.shard }}
