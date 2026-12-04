@@ -1,13 +1,14 @@
 # Juggling's Microsandbox Actions runner image. Use create-source-archive.sh
 # before building from the repository root.
-FROM node:26-bookworm-slim AS node-runtime
+ARG PLAYWRIGHT_VERSION=1.65.2
+FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-jammy AS playwright-base
+FROM ghcr.io/actions/actions-runner:2.338.2 AS actions-runner
+FROM playwright-base
 
-FROM ghcr.io/actions/actions-runner:2.338.2
-
-COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
-COPY --from=node-runtime /usr/local/bin/npm /usr/local/bin/npm
-COPY --from=node-runtime /usr/local/bin/npx /usr/local/bin/npx
-COPY --from=node-runtime /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+USER root
+RUN useradd --create-home --uid 1001 --shell /bin/bash runner
+COPY --from=actions-runner --chown=runner:runner /home/runner /home/runner
+ARG PLAYWRIGHT_VERSION
 
 ENV DOTNET_ROOT=/usr/share/dotnet \
     DOTNET_NOLOGO=1 \
@@ -33,8 +34,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       unzip \
       zip \
     && rm -rf /var/lib/apt/lists/* \
-    && ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
-    && ln -sf ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
     && curl --fail --silent --show-error --location \
       --proto '=https' --proto-redir '=https' \
       --output /tmp/dotnet-install.sh https://dot.net/v1/dotnet-install.sh \
@@ -113,6 +112,7 @@ RUN set -eu; \
     version="${playwright_package_line#*Version=\"}"; \
     version="${version%%\"*}"; \
     test -n "$version"; \
+    test "$version" = "$PLAYWRIGHT_VERSION"; \
     mkdir -p /opt/playwright-cli; \
     printf '%s\n' \
       '<Project Sdk="Microsoft.NET.Sdk">' \
@@ -125,8 +125,6 @@ RUN set -eu; \
     dotnet publish /opt/playwright-cli/PlaywrightCli.csproj \
       --no-restore --configuration Release \
       --output /opt/playwright-cli/out; \
-    dotnet /opt/playwright-cli/out/PlaywrightCli.dll install-deps chromium; \
-    dotnet /opt/playwright-cli/out/PlaywrightCli.dll install chromium; \
     chmod +x /opt/playwright-cli/out/.playwright/node/linux-x64/node
 
 # Precompile the default-branch checkout into the exact Actions workspace.
