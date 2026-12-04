@@ -334,15 +334,15 @@ public sealed class ComponentLibraryRenderingTests
         );
 
         await cut.FindAll("button[role='radio']")
-            .Single(button => button.TextContent == "Lokal")
+            .Single(button => button.TextContent == "Local")
             .ClickAsync();
         await cut.FindAll("button")
-            .Single(button => button.TextContent == "Pass-Ziele")
+            .Single(button => button.TextContent == "Pass destinations")
             .ClickAsync();
-        await cut.FindAll("button").Single(button => button.TextContent == "Hände").ClickAsync();
+        await cut.FindAll("button").Single(button => button.TextContent == "Hands").ClickAsync();
 
         Assert.That(cut.Markup, Does.Contain("Pattern rows"));
-        Assert.That(cut.Markup, Does.Contain("Ziel"));
+        Assert.That(cut.Markup, Does.Contain("Target"));
         Assert.That(cut.Markup, Does.Contain("Hand"));
         await DesignFixtureTestSupport.VerifyHtmlAsync(cut);
     }
