@@ -48,6 +48,10 @@ runs:
       shell: bash
     - name: Start Docker for container-backed tests
       run: |
+        if docker info >/dev/null 2>&1; then
+          echo "DOCKER_HOST=unix:///var/run/docker.sock" >> "$GITHUB_ENV"
+          exit 0
+        fi
         run_as_root() {
           if command -v sudo >/dev/null; then
             sudo "$@"
@@ -83,7 +87,7 @@ runs:
         }
         version=$(sed -n 's/.*PackageVersion Include="Microsoft.Playwright" Version="\([^"]*\)".*/\1/p' Directory.Packages.props)
         test -n "$version"
-        run_as_root docker -H tcp://127.0.0.1:2375 pull "mcr.microsoft.com/playwright:v${version}-jammy"
+        docker pull "mcr.microsoft.com/playwright:v${version}-jammy"
       shell: bash
     - name: Test
       run: |
