@@ -27,6 +27,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       curl \
       docker.io \
       git \
+      iptables \
       libatomic1 \
       python3 \
       rsync \
