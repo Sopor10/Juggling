@@ -80,7 +80,9 @@ COPY Siteswaps.Test/Siteswaps.Test.csproj Siteswaps.Test/
 COPY Webassembly/Webassembly.csproj Webassembly/
 COPY docs/docs.csproj docs/
 
-RUN dotnet tool restore \
+RUN csharpier_version="$(sed -n 's/.*\"version\": \"\([^\"]*\)\".*/\1/p' .config/dotnet-tools.json | head -n 1)" \
+    && test -n "$csharpier_version" \
+    && dotnet tool install --tool-path /usr/share/dotnet/tools csharpier --version "$csharpier_version" \
     && dotnet restore Juggling.slnx
 
 # Build a small Playwright CLI host before copying application sources. This

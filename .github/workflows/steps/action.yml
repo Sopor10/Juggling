@@ -20,6 +20,7 @@ runs:
       run: tar -xf /opt/juggling-build-cache.tar -C "$GITHUB_WORKSPACE"
       shell: bash
     - name: Start preinstalled Playwright browser server
+      if: inputs.test-project == 'Siteswaps.E2ETests/Siteswaps.E2ETests.csproj'
       run: |
         log_file="$RUNNER_TEMP/playwright-server.log"
         nohup dotnet /opt/playwright-cli/out/PlaywrightCli.dll run-server \
@@ -34,10 +35,6 @@ runs:
         cat "$log_file" >&2
         exit 1
       shell: bash
-    - name: Restore local .NET tool shims
-      if: inputs.run-lint == 'true'
-      run: dotnet tool restore
-      shell: bash
     - name: Restore NuGet dependencies when required
       run: |
         if [[ "$(cat "$RUNNER_TEMP/juggling-restore-required")" == true ]]; then
@@ -46,7 +43,7 @@ runs:
       shell: bash
     - name: Csharpier
       if: inputs.run-lint == 'true'
-      run: dotnet csharpier check .
+      run: csharpier check .
       shell: bash
     - name: Test
       run: |

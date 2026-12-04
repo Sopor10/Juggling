@@ -38,6 +38,12 @@ jobs:
               image_hashes["${path#./}"]="$hash"
             done < /opt/juggling-source.sha256
             while IFS= read -r -d '' path; do
+              case "$path" in
+                .dockerignore|.gitignore|.vscode/*|.github/runner-image/Dockerfile|Dockerfile*|*/Dockerfile*)
+                  unset "image_hashes[$path]"
+                  continue
+                  ;;
+              esac
               current_hash="$(sha256sum -- "./$path")"
               current_hash="${current_hash%% *}"
               if [[ "${image_hashes[$path]-}" != "$current_hash" ]]; then
@@ -68,6 +74,9 @@ jobs:
               unset "image_hashes[$path]"
             done < <(git ls-files -z)
             for path in "${!image_hashes[@]}"; do
+              case "$path" in
+                .dockerignore|.gitignore|.vscode/*|.github/runner-image/Dockerfile|Dockerfile*|*/Dockerfile*) continue ;;
+              esac
               echo "Runner image source-only path: $path"
               if [[ "$path" == *.csproj ]]; then
                 touch Juggling.slnx
@@ -150,6 +159,12 @@ jobs:
               image_hashes["${path#./}"]="$hash"
             done < /opt/juggling-source.sha256
             while IFS= read -r -d '' path; do
+              case "$path" in
+                .dockerignore|.gitignore|.vscode/*|.github/runner-image/Dockerfile|Dockerfile*|*/Dockerfile*)
+                  unset "image_hashes[$path]"
+                  continue
+                  ;;
+              esac
               current_hash="$(sha256sum -- "./$path")"
               current_hash="${current_hash%% *}"
               if [[ "${image_hashes[$path]-}" != "$current_hash" ]]; then
@@ -180,6 +195,9 @@ jobs:
               unset "image_hashes[$path]"
             done < <(git ls-files -z)
             for path in "${!image_hashes[@]}"; do
+              case "$path" in
+                .dockerignore|.gitignore|.vscode/*|.github/runner-image/Dockerfile|Dockerfile*|*/Dockerfile*) continue ;;
+              esac
               echo "Runner image source-only path: $path"
               if [[ "$path" == *.csproj ]]; then
                 touch Juggling.slnx
