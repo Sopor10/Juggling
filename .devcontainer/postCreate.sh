@@ -4,11 +4,11 @@ set -euo pipefail
 if ! mkdir -p "${HOME}/.nuget/NuGet" 2>/dev/null; then
   sudo mkdir -p "${HOME}/.nuget/NuGet"
 fi
-sudo chown "$(id -u):$(id -g)" "${HOME}/.nuget" "${HOME}/.nuget/NuGet"
-if [[ -f "${HOME}/.nuget/NuGet/NuGet.Config" ]]; then
-  sudo chown "$(id -u):$(id -g)" "${HOME}/.nuget/NuGet/NuGet.Config"
-  sudo chmod u+rw "${HOME}/.nuget/NuGet/NuGet.Config"
-fi
+sudo chown "$(id -u):$(id -g)" "${HOME}/.nuget"
+sudo chown -R "$(id -u):$(id -g)" "${HOME}/.nuget/NuGet"
+sudo chmod -R u+rwX "${HOME}/.nuget/NuGet"
+echo "NuGet config permissions:"
+stat -c '%U:%G %a %F %n' "${HOME}/.nuget" "${HOME}/.nuget/NuGet" "${HOME}/.nuget/NuGet/NuGet.Config" 2>&1 || true
 
 # The Aspire AppHost can extract its DCP bundle again after feature install.
 # Prepare that runtime bundle in the finished container and preserve the
