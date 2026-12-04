@@ -1,5 +1,9 @@
 # UI guidance
 
+## Domain glossary
+
+See [glossary.md](glossary.md) for definitions of the juggling domain terms used in this repository.
+
 ## Design fixture regression checks
 
 - The `Siteswaps.Test/Design/DesignFixtureHtmlSnapshotTests.cs` bUnit + Verify tests snapshot the rendered HTML into `.verified.html` files for every component used by `Siteswaps.Design.Tests` screenshots. If a change updates one of those components' markup, styles, or inputs, run the matching design screenshot test locally and inspect the resulting screenshot before considering the UI work complete. A passing HTML snapshot only signals the relevant component changed; it does not validate CSS layout or appearance.

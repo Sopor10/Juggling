@@ -106,7 +106,7 @@ This glossary defines concepts used in this repository's juggling domain.
   **Description:** The repeating path followed by an object through a pattern.
 - **Word:** Starting distribution
   **Alias:** —
-  **Description:** The distribution of objects across limbs at the start of a pattern, including excited states.
+  **Description:** The distribution of objects across limbs at the start of a pattern.
 
 ## Sources
 
