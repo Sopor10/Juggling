@@ -65,8 +65,6 @@ RUN mkdir -p \
       Siteswaps.E2ETests \
       Siteswaps.E2ETests.Server \
       Siteswaps.Jif.Components \
-      Siteswaps.Mcp.Server \
-      Siteswaps.Mcp.Server.Test \
       Siteswaps.Test \
       Webassembly \
       docs
@@ -85,8 +83,6 @@ COPY Siteswaps.Design.Tests/Siteswaps.Design.Tests.csproj Siteswaps.Design.Tests
 COPY Siteswaps.E2ETests/Siteswaps.E2ETests.csproj Siteswaps.E2ETests/
 COPY Siteswaps.E2ETests.Server/Siteswaps.E2ETests.Server.csproj Siteswaps.E2ETests.Server/
 COPY Siteswaps.Jif.Components/Siteswaps.Jif.Components.csproj Siteswaps.Jif.Components/
-COPY Siteswaps.Mcp.Server/Siteswaps.Mcp.Server.csproj Siteswaps.Mcp.Server/
-COPY Siteswaps.Mcp.Server.Test/Siteswaps.Mcp.Server.Test.csproj Siteswaps.Mcp.Server.Test/
 COPY Siteswaps.Test/Siteswaps.Test.csproj Siteswaps.Test/
 COPY Webassembly/Webassembly.csproj Webassembly/
 COPY docs/docs.csproj docs/
