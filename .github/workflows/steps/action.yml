@@ -16,9 +16,6 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    - name: Restore precompiled build outputs
-      run: tar -xf /opt/juggling-build-cache.tar -C "$GITHUB_WORKSPACE"
-      shell: bash
     - name: Start preinstalled Playwright browser server
       if: inputs.test-project == 'Siteswaps.E2ETests/Siteswaps.E2ETests.csproj'
       run: |
