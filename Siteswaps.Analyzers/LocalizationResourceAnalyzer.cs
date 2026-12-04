@@ -41,12 +41,17 @@ public sealed class LocalizationResourceAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var resources = context.Options.AdditionalFiles
-            .Where(file => file.Path.EndsWith(".resx", StringComparison.OrdinalIgnoreCase))
+        var resources = context
+            .Options.AdditionalFiles.Where(file =>
+                file.Path.EndsWith(".resx", StringComparison.OrdinalIgnoreCase)
+            )
             .Select(file => TryReadResource(file))
             .Where(resource => resource is not null)
             .Cast<ResourceFile>()
-            .ToDictionary(resource => NormalizePath(resource.Path), StringComparer.OrdinalIgnoreCase);
+            .ToDictionary(
+                resource => NormalizePath(resource.Path),
+                StringComparer.OrdinalIgnoreCase
+            );
 
         ReportMissingTranslations(context, usages, resources);
     }
@@ -125,7 +130,10 @@ public sealed class LocalizationResourceAnalyzer : DiagnosticAnalyzer
         foreach (var culture in new[] { "de", "he" })
         {
             var localizedPath = NormalizePath(GetLocalizedPath(neutralPath, culture));
-            if (!resources.TryGetValue(localizedPath, out var localized) || !localized.Keys.Contains(key))
+            if (
+                !resources.TryGetValue(localizedPath, out var localized)
+                || !localized.Keys.Contains(key)
+            )
             {
                 ReportMissing(context, source.Path, localizedPath, culture, key);
             }
@@ -139,8 +147,7 @@ public sealed class LocalizationResourceAnalyzer : DiagnosticAnalyzer
             return tree.FilePath;
         }
 
-        var checksumPath = tree
-            .GetRoot()
+        var checksumPath = tree.GetRoot()
             .DescendantTrivia(descendIntoTrivia: true)
             .Select(trivia => trivia.GetStructure())
             .OfType<PragmaChecksumDirectiveTriviaSyntax>()
@@ -152,13 +159,14 @@ public sealed class LocalizationResourceAnalyzer : DiagnosticAnalyzer
             return checksumPath;
         }
 
-        return tree
-            .GetRoot()
+        return tree.GetRoot()
             .DescendantTrivia(descendIntoTrivia: true)
             .Select(trivia => trivia.GetStructure())
             .OfType<LineDirectiveTriviaSyntax>()
             .Select(directive => directive.File.ValueText)
-            .FirstOrDefault(path => path?.EndsWith(".razor", StringComparison.OrdinalIgnoreCase) == true);
+            .FirstOrDefault(path =>
+                path?.EndsWith(".razor", StringComparison.OrdinalIgnoreCase) == true
+            );
     }
 
     private static HashSet<string> TryReadUsedKeys(SyntaxTree tree) =>
