@@ -20,7 +20,7 @@ public sealed class LocalizationResourceAnalyzer : DiagnosticAnalyzer
         "Localization",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        customTags: [WellKnownDiagnosticTags.CompilationEnd]
+        customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
@@ -35,45 +35,58 @@ public sealed class LocalizationResourceAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzeResources(CompilationAnalysisContext context)
     {
-        var sourceTrees = context
-            .Compilation.SyntaxTrees.Select(tree => new { Tree = tree, Path = GetSourcePath(tree) })
-            .Where(item => item.Path is not null)
-            .ToArray();
-        if (sourceTrees.Length == 0)
+        var usages = CollectUsages(context.Compilation);
+        if (usages.Count == 0)
         {
             return;
         }
 
-        var resources = context
-            .Options.AdditionalFiles.Where(file =>
-                file.Path.EndsWith(".resx", StringComparison.OrdinalIgnoreCase)
-            )
+        var resources = context.Options.AdditionalFiles
+            .Where(file => file.Path.EndsWith(".resx", StringComparison.OrdinalIgnoreCase))
             .Select(file => TryReadResource(file))
             .Where(resource => resource is not null)
             .Cast<ResourceFile>()
             .ToDictionary(resource => NormalizePath(resource.Path), StringComparer.OrdinalIgnoreCase);
 
+        ReportMissingTranslations(context, usages, resources);
+    }
+
+    private static Dictionary<string, SourceKeys> CollectUsages(Compilation compilation)
+    {
         var usages = new Dictionary<string, SourceKeys>(StringComparer.OrdinalIgnoreCase);
-        foreach (var sourceTree in sourceTrees)
+        foreach (var tree in compilation.SyntaxTrees)
         {
-            var keys = TryReadUsedKeys(sourceTree.Tree);
+            var sourcePath = GetSourcePath(tree);
+            if (sourcePath is null)
+            {
+                continue;
+            }
+
+            var keys = TryReadUsedKeys(tree);
             if (keys.Count == 0)
             {
                 continue;
             }
 
-            var sourcePath = sourceTree.Path!;
             var neutralPath = NormalizePath(GetNeutralResourcePath(sourcePath));
             if (usages.TryGetValue(neutralPath, out var existing))
             {
                 existing.Keys.UnionWith(keys);
+                continue;
             }
-            else
-            {
-                usages.Add(neutralPath, new SourceKeys(sourcePath, keys));
-            }
+
+            usages.Add(neutralPath, new SourceKeys(sourcePath, keys));
         }
 
+        return usages;
+    }
+
+    private static void ReportMissingTranslations(
+        CompilationAnalysisContext context,
+        Dictionary<string, SourceKeys> usages,
+        Dictionary<string, ResourceFile> resources
+    )
+    {
         foreach (var usage in usages)
         {
             var neutralPath = usage.Key;
@@ -81,22 +94,40 @@ public sealed class LocalizationResourceAnalyzer : DiagnosticAnalyzer
             resources.TryGetValue(neutralPath, out var neutral);
             foreach (var key in source.Keys)
             {
-                if (neutral is null || !neutral.Keys.Contains(key))
-                {
-                    ReportMissing(context, source.Path, neutralPath, "en", key);
-                }
+                ReportMissingEnglish(context, source, neutralPath, neutral, key);
+                ReportMissingCultures(context, source, neutralPath, resources, key);
+            }
+        }
+    }
 
-                foreach (var culture in new[] { "de", "he" })
-                {
-                    var localizedPath = NormalizePath(GetLocalizedPath(neutralPath, culture));
-                    if (
-                        !resources.TryGetValue(localizedPath, out var localized)
-                        || !localized.Keys.Contains(key)
-                    )
-                    {
-                        ReportMissing(context, source.Path, localizedPath, culture, key);
-                    }
-                }
+    private static void ReportMissingEnglish(
+        CompilationAnalysisContext context,
+        SourceKeys source,
+        string neutralPath,
+        ResourceFile? neutral,
+        string key
+    )
+    {
+        if (neutral is null || !neutral.Keys.Contains(key))
+        {
+            ReportMissing(context, source.Path, neutralPath, "en", key);
+        }
+    }
+
+    private static void ReportMissingCultures(
+        CompilationAnalysisContext context,
+        SourceKeys source,
+        string neutralPath,
+        Dictionary<string, ResourceFile> resources,
+        string key
+    )
+    {
+        foreach (var culture in new[] { "de", "he" })
+        {
+            var localizedPath = NormalizePath(GetLocalizedPath(neutralPath, culture));
+            if (!resources.TryGetValue(localizedPath, out var localized) || !localized.Keys.Contains(key))
+            {
+                ReportMissing(context, source.Path, localizedPath, culture, key);
             }
         }
     }
