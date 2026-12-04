@@ -40,7 +40,31 @@ runs:
       shell: bash
     - name: Csharpier
       if: inputs.run-lint == 'true'
-      run: csharpier check .
+      run: |
+        check_all=false
+        changed_csharp_files=()
+        if [[ ! -f "$RUNNER_TEMP/changed-files.txt" ]]; then
+          check_all=true
+        else
+          while IFS= read -r path; do
+            case "$path" in
+              .editorconfig|.config/dotnet-tools.json|.csharpier*|**/.csharpier*)
+                check_all=true
+                ;;
+              *.cs)
+                if [[ -f "$path" ]]; then changed_csharp_files+=("$path"); fi
+                ;;
+            esac
+          done < "$RUNNER_TEMP/changed-files.txt"
+        fi
+
+        if [[ "$check_all" == true ]]; then
+          csharpier check .
+        elif [[ ${#changed_csharp_files[@]} -gt 0 ]]; then
+          csharpier check "${changed_csharp_files[@]}"
+        else
+          echo "No changed C# files or formatter configuration; skipping Csharpier."
+        fi
       shell: bash
     - name: Test
       run: |
