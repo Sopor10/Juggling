@@ -45,9 +45,19 @@ runs:
     - name: Test
       run: |
         if [[ "$(cat "$RUNNER_TEMP/juggling-build-required")" == true ]]; then
-          dotnet test "${{ inputs.test-project }}" --no-restore --filter "${{ inputs.test-filter }}"
+          dotnet test "${{ inputs.test-project }}" --no-restore --filter "${{ inputs.test-filter }}" --logger "console;verbosity=minimal"
         else
-          dotnet test "${{ inputs.test-project }}" --no-build --no-restore --filter "${{ inputs.test-filter }}"
+          if [[ "${{ inputs.test-project }}" != "Juggling.slnx" ]]; then
+            project="${{ inputs.test-project }}"
+            project_dir="$(dirname "$project")"
+            project_name="$(basename "$project" .csproj)"
+            test_assembly="$project_dir/bin/Debug/net11.0/$project_name.dll"
+            if [[ ! -s "$test_assembly" ]]; then
+              echo "Prebuilt test assembly is missing: $test_assembly" >&2
+              exit 1
+            fi
+          fi
+          dotnet test "${{ inputs.test-project }}" --no-build --no-restore --filter "${{ inputs.test-filter }}" --logger "console;verbosity=minimal"
         fi
       shell: bash
 

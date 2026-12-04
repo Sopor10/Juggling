@@ -111,6 +111,7 @@ RUN set -eu; \
 # build inputs; changed projects are rebuilt before their tests run.
 COPY . .
 RUN git init \
+    && git remote add origin https://github.com/Sopor10/Juggling \
     && git config user.name "Juggling runner image" \
     && git config user.email "runner-image@localhost" \
     && git add --all \
