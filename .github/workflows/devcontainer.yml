@@ -4,11 +4,16 @@ on:
   pull_request:
     branches:
       - main
+    paths:
+      - .devcontainer/**
+      - .github/runner-image/Dockerfile
+      - .github/workflows/devcontainer.yml
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # A single persistent nested-Docker cache disk is mounted by this job.
+  group: juggling-devcontainer-docker-cache
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -16,7 +21,7 @@ permissions:
 jobs:
   verify:
     name: Dev Container Verify
-    runs-on: [self-hosted, msb-ephemeral-v2]
+    runs-on: [self-hosted, msb-ephemeral-v2, msb-docker-cache]
     timeout-minutes: 60
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
 
