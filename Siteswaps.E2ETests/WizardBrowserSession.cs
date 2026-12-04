@@ -1,4 +1,6 @@
 using Microsoft.Playwright;
+using PlaywrightTesting.Infrastructure;
+using Program = Siteswaps.E2ETests.Server.Program;
 
 namespace Siteswaps.E2ETests;
 
@@ -19,19 +21,17 @@ public sealed class WizardBrowserSession : IAsyncDisposable
 
     public static async Task<WizardBrowserSession> CreateAsync(SharedBlazorFixture fixture)
     {
-        await fixture.Context.ClearCookiesAsync();
-        var page = await fixture.Context.NewPageAsync();
-        return new WizardBrowserSession(fixture.Context, page);
+        var browser = fixture.Fixture.Context?.Browser
+            ?? throw new InvalidOperationException("Playwright browser is not available.");
+        var context = await browser.NewContextAsync(E2ECulture.NewContextOptions());
+        await BlazorTestServerProxy.InstallAsync(context, fixture.Fixture);
+        await E2ECulture.InstallAsync(context, resetStorage: true);
+        var page = await context.NewPageAsync();
+        return new WizardBrowserSession(context, page);
     }
 
     public async ValueTask DisposeAsync()
     {
-        foreach (var page in Context.Pages.ToArray())
-        {
-            if (!page.IsClosed)
-            {
-                await page.CloseAsync();
-            }
-        }
+        await Context.CloseAsync();
     }
 }
