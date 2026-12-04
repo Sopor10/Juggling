@@ -64,7 +64,7 @@ jobs:
               files = comparison.get("files", [])
               if comparison.get("status") not in ("ahead", "identical") or len(files) >= 300:
                   return False
-              ci_only_paths = (".github/workflows/", ".devcontainer/")
+              ci_only_paths = (".github/workflows/", ".github/runner-image/", ".devcontainer/")
               return all(file.get("filename", "").startswith(ci_only_paths) for file in files)
 
           def get_json(endpoint, **params):
