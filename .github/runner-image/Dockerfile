@@ -114,7 +114,9 @@ RUN git init \
     && git remote add origin https://github.com/Sopor10/Juggling \
     && git config user.name "Juggling runner image" \
     && git config user.email "runner-image@localhost" \
+    && printf 'bin/\nobj/\n' > .git/info/exclude \
     && git add --all \
+    && if git ls-files | grep -Eq '(^|/)(bin|obj)/'; then echo 'Build outputs must not be tracked in the runner snapshot' >&2; exit 1; fi \
     && git commit --quiet --message "Runner image source snapshot" \
     && git config juggling.imageSourceCommit "$(git rev-parse HEAD)"
 RUN find . -path './.git' -prune -o \

@@ -37,7 +37,7 @@ jobs:
             git diff --name-only --no-renames "$image_commit" HEAD > "$RUNNER_TEMP/image-source-diff.txt"
             while IFS= read -r path; do
               case "$path" in
-                .dockerignore|.gitignore|.vscode/*|.github/runner-image/Dockerfile|Dockerfile*|*/Dockerfile*)
+                .dockerignore|.gitignore|.vscode/*|.github/runner-image/Dockerfile|Dockerfile*|*/Dockerfile*|bin/*|*/bin/*|obj/*|*/obj/*)
                   continue
                   ;;
               esac
