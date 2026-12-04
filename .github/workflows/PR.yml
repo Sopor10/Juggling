@@ -42,6 +42,16 @@ jobs:
               if [[ -f "$path" ]]; then
                 touch -- "$path"
               fi
+              # Only inputs that can affect compilation or restore should
+              # invalidate prebuilt project outputs. Workflow/docs/static
+              # asset edits must retain the image's incremental build cache.
+              case "$path" in
+                *.cs|*.csproj|*.props|*.targets|*.razor|*.resx|*.json|*.js|*.ts|*.css|*.html|*.razor.css|*.scss|*.sass|*.svg|*.png|*.jpg|*.jpeg|*.webp|*.ico|*.woff|*.woff2|*.ttf|*.wasm|*.xml)
+                  ;;
+                *)
+                  continue
+                  ;;
+              esac
               if [[ "$path" == *.csproj && ! -f "$path" ]]; then
                 touch Juggling.slnx
                 build_required=true
