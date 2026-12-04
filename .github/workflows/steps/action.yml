@@ -1,4 +1,4 @@
-﻿name: Reusable steps (AKA composite action)
+name: Reusable steps (AKA composite action)
 description: Demonstrate how to use reusable steps in a workflow
 inputs:
   test-project:
@@ -43,7 +43,7 @@ runs:
       run: dotnet csharpier check .
       shell: bash
     - name: Test
-      run: dotnet test "${{ inputs.test-project }}" --no-build --no-restore --filter "${{ inputs.test-filter }}"
+      run: dotnet test "${{ inputs.test-project }}" --no-restore --filter "${{ inputs.test-filter }}"
       shell: bash
     - name: Upload design screenshot diffs
       if: failure()
@@ -55,3 +55,4 @@ runs:
           Siteswaps.Design.Tests/Tests/**/*.verified.png
         if-no-files-found: ignore
         retention-days: 14
+
