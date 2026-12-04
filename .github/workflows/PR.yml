@@ -12,6 +12,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
     name: lint-and-unit-tests
@@ -23,6 +26,7 @@ jobs:
         with:
           clean: false
           fetch-depth: 2
+          persist-credentials: false
       - name: Preserve incremental build cache for unchanged files
         run: |
           git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed-files.txt"
@@ -193,6 +197,7 @@ jobs:
         with:
           clean: false
           fetch-depth: 2
+          persist-credentials: false
       - name: Preserve incremental build cache for unchanged files
         run: |
           git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed-files.txt"
