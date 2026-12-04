@@ -12,4 +12,18 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Legend" xml:space="preserve"><value>מקרא</value></data>
+  <data name="Start clubs" xml:space="preserve"><value>אלות בתחילת התבנית</value></data>
+  <data name="Orbit" xml:space="preserve"><value>מסלול</value></data>
+  <data name="Pass" xml:space="preserve"><value>מסירה</value></data>
+  <data name="Self" xml:space="preserve"><value>זריקה עצמית</value></data>
+  <data name="Throw display" xml:space="preserve"><value>אופן הצגת הזריקות</value></data>
+  <data name="Local" xml:space="preserve"><value>מקומי</value></data>
+  <data name="Global" xml:space="preserve"><value>כללי</value></data>
+  <data name="Names" xml:space="preserve"><value>שמות</value></data>
+  <data name="Additional throw details" xml:space="preserve"><value>פרטי זריקה נוספים</value></data>
+  <data name="Pass destinations" xml:space="preserve"><value>יעדי המסירה</value></data>
+  <data name="Hands" xml:space="preserve"><value>ידיים</value></data>
+  <data name="Throws {0}" xml:space="preserve"><value>זריקות של {0}</value></data>
+  <data name="Start clubs {0}: left {1}, right {2}" xml:space="preserve"><value>אלות הפתיחה של {0}: שמאל {1}, ימין {2}</value></data>
 </root>

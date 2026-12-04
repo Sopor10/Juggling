@@ -25,7 +25,7 @@
     <value>Siteswap לא תקין.</value>
   </data>
   <data name="A keeps this two-person pattern. Assign each pass to B1 or B2, then generate both fedees." xml:space="preserve">
-    <value>A ממשיך עם התבנית לשני אנשים. שייכו כל מסירה ל־B1 או ל־B2, ואז צרו תבנית לכל אחד מהם.</value>
+    <value>A נשאר עם התבנית הזאת לשני אנשים. שייכו כל מסירה ל־B1 או ל־B2, ואז הפיקו תבנית לכל אחד משני מקבלי המסירות.</value>
   </data>
   <data name="B1 is ready. Pick a local pattern, then generate B2." xml:space="preserve">
     <value>B1 מוכן. בחרו תבנית מקומית ואז צרו את B2.</value>
@@ -58,25 +58,25 @@
     <value>זריקה עצמית בפעימה {0}</value>
   </data>
   <data name="Self" xml:space="preserve">
-    <value>לעצמי</value>
+    <value>זריקה עצמית</value>
   </data>
   <data name="Clubs B1" xml:space="preserve">
-    <value>אביזרים של B1</value>
+    <value>אלות של B1</value>
   </data>
   <data name="Clubs B2" xml:space="preserve">
-    <value>אביזרים של B2</value>
+    <value>אלות של B2</value>
   </data>
   <data name="B1 clubs minimum" xml:space="preserve">
-    <value>מינימום אביזרים ל־B1</value>
+    <value>מספר מזערי של אלות ל־B1</value>
   </data>
   <data name="B1 clubs maximum" xml:space="preserve">
-    <value>מקסימום אביזרים ל־B1</value>
+    <value>מספר מרבי של אלות ל־B1</value>
   </data>
   <data name="B2 clubs minimum" xml:space="preserve">
-    <value>מינימום אביזרים ל־B2</value>
+    <value>מספר מזערי של אלות ל־B2</value>
   </data>
   <data name="B2 clubs maximum" xml:space="preserve">
-    <value>מקסימום אביזרים ל־B2</value>
+    <value>מספר מרבי של אלות ל־B2</value>
   </data>
   <data name="Feeder has no passes." xml:space="preserve">
     <value>למאכיל אין מסירות.</value>
@@ -88,7 +88,7 @@
     <value>כל מקבל חייב לקבל לפחות מסירה אחת.</value>
   </data>
   <data name="Club bounds for B1 and B2 must be set." xml:space="preserve">
-    <value>יש להגדיר את גבולות מספר האביזרים של B1 ושל B2.</value>
+    <value>יש להגדיר את גבולות מספר האלות של B1 ושל B2.</value>
   </data>
   <data name="Generation is blocked." xml:space="preserve">
     <value>היצירה חסומה.</value>
@@ -112,13 +112,13 @@
     <value>הצגת השילוב</value>
   </data>
   <data name="Feed combination" xml:space="preserve">
-    <value>שילוב האכלה</value>
+    <value>שילוב ההאכלה</value>
   </data>
   <data name="B1 starting clubs: L{0} R{1}" xml:space="preserve">
-    <value>אביזרי הפתיחה של B1: שמאל {0}, ימין {1}</value>
+    <value>אלות הפתיחה של B1: שמאל {0}, ימין {1}</value>
   </data>
   <data name="B2 starting clubs: L{0} R{1}" xml:space="preserve">
-    <value>אביזרי הפתיחה של B2: שמאל {0}, ימין {1}</value>
+    <value>אלות הפתיחה של B2: שמאל {0}, ימין {1}</value>
   </data>
   <data name="Rotate pattern left" xml:space="preserve">
     <value>סיבוב התבנית שמאלה</value>

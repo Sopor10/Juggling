@@ -22,22 +22,22 @@
     <value>+ הוספת מסנן</value>
   </data>
   <data name="Any filters?" xml:space="preserve">
-    <value>מסננים נוספים?</value>
+    <value>האם להוסיף מסננים?</value>
   </data>
   <data name="Back" xml:space="preserve">
     <value>חזרה</value>
   </data>
   <data name="Clubs &amp; throws" xml:space="preserve">
-    <value>אביזרים וזריקות</value>
+    <value>אלות וזריקות</value>
   </data>
   <data name="Clubs maximum" xml:space="preserve">
-    <value>מספר מרבי של אביזרים</value>
+    <value>מספר מרבי של אלות</value>
   </data>
   <data name="Clubs minimum" xml:space="preserve">
-    <value>מספר מזערי של אביזרים</value>
+    <value>מספר מזערי של אלות</value>
   </data>
   <data name="Generate →" xml:space="preserve">
-    <value>יצירה ←</value>
+    <value>יצירת תוצאות ←</value>
   </data>
   <data name="Jugglers" xml:space="preserve">
     <value>להטוטנים</value>
@@ -52,7 +52,7 @@
     <value>הבא: {0}</value>
   </data>
   <data name="Number of clubs" xml:space="preserve">
-    <value>מספר האביזרים</value>
+    <value>מספר האלות</value>
   </data>
   <data name="Period" xml:space="preserve">
     <value>מחזור</value>

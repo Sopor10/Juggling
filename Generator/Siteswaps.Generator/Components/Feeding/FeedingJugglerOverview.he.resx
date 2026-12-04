@@ -13,10 +13,10 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Starting club distribution (L / R)" xml:space="preserve">
-    <value>חלוקת אביזרי הפתיחה (שמאל / ימין)</value>
+    <value>חלוקת אלות הפתיחה (שמאל / ימין)</value>
   </data>
   <data name="Start clubs {0}: left {1}, right {2}" xml:space="preserve">
-    <value>אביזרי פתיחה {0}: שמאל {1}, ימין {2}</value>
+    <value>אלות הפתיחה של {0}: שמאל {1}, ימין {2}</value>
   </data>
   <data name="Throws {0}" xml:space="preserve">
     <value>זריקות {0}</value>
@@ -25,13 +25,13 @@
     <value>מקרא</value>
   </data>
   <data name="Start clubs" xml:space="preserve">
-    <value>אביזרי פתיחה</value>
+    <value>אלות בתחילת התבנית</value>
   </data>
   <data name="Pass" xml:space="preserve">
     <value>מסירה</value>
   </data>
   <data name="Self" xml:space="preserve">
-    <value>לעצמי</value>
+    <value>זריקה עצמית</value>
   </data>
   <data name="{0} {1}, {2} beat {3}. Press to show landing." xml:space="preserve">
     <value>{0} {1}, {2}, פעימה {3}. לחצו להצגת הנחיתה.</value>

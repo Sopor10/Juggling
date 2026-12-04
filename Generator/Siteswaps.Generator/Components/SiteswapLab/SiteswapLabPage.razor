@@ -181,7 +181,7 @@
                             <Legend>
                                 <div class="lab-pattern-footer">
                                     <button type="button" class="lab-legend-toggle" aria-expanded="@_showThrowLegend" @onclick="() => _showThrowLegend = !_showThrowLegend">
-                                        @(_showThrowLegend ? "Legende ausblenden" : "Legende einblenden")
+                                        @(_showThrowLegend ? L["Hide legend"] : L["Show legend"])
                                     </button>
                                     <button type="button" class="lab-destination-toggle @(_showPassDestinations ? "active" : null)"
                                             aria-pressed="@_showPassDestinations" @onclick="TogglePassDestinationsAsync">
@@ -208,8 +208,8 @@
                     @if (_direct.ThrowsInitialized)
                     {
                         var jifJson = PassingJifJson;
-                        <section class="lab-jif" aria-label="JIF animation">
-                            <h3>JIF-Animation</h3>
+                        <section class="lab-jif" aria-label="@L["JIF animation"]">
+                            <h3>@L["JIF animation"]</h3>
                             @if (_passingJifError is null)
                             {
                                 <PassistAnimation Jif="@(new JifInput.Json(jifJson))"
@@ -220,8 +220,8 @@
                                                   LayoutPreset="_layoutPreset"
                                                   LayoutChanged="OnLayoutChanged" />
                                 <JifCopyButton JifJson="jifJson" />
-                                <section class="jif-causal-diagram" aria-label="Kausales Diagramm">
-                                    <h3 class="sdv-section-title">Kausales Diagramm</h3>
+                                <section class="jif-causal-diagram" aria-label="@L["Causal diagram"]">
+                                    <h3 class="sdv-section-title">@L["Causal diagram"]</h3>
                                     <CausalDiagramEditorView Embedded="true"
                                                               ExternalState="@PassingDiagramState"
                                                               ShowOptions="false"

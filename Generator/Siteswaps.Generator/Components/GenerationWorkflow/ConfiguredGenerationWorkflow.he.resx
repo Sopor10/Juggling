@@ -19,10 +19,10 @@
     <value>ביטול</value>
   </data>
   <data name="Clubs maximum" xml:space="preserve">
-    <value>מספר מרבי של אביזרים</value>
+    <value>מספר מרבי של אלות</value>
   </data>
   <data name="Clubs minimum" xml:space="preserve">
-    <value>מספר מזערי של אביזרים</value>
+    <value>מספר מזערי של אלות</value>
   </data>
   <data name="Generate" xml:space="preserve">
     <value>יצירה</value>

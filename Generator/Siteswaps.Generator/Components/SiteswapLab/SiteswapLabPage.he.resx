@@ -130,7 +130,7 @@
     <value>יעדי מסירה</value>
   </data>
   <data name="Self" xml:space="preserve">
-    <value>לעצמי</value>
+    <value>זריקה עצמית</value>
   </data>
   <data name="Selected throw" xml:space="preserve">
     <value>הזריקה שנבחרה</value>
@@ -166,7 +166,7 @@
     <value>לא זמין</value>
   </data>
   <data name="{0} clubs" xml:space="preserve">
-    <value>{0} אביזרים</value>
+    <value>{0} אלות</value>
   </data>
   <data name="Rotate starting position" xml:space="preserve">
     <value>סיבוב מיקום ההתחלה</value>
@@ -178,19 +178,19 @@
     <value>סיבוב התבנית ימינה</value>
   </data>
   <data name="Starting club distribution (L / R)" xml:space="preserve">
-    <value>חלוקת אביזרי הפתיחה (שמאל / ימין)</value>
+    <value>חלוקת אלות הפתיחה (שמאל / ימין)</value>
   </data>
   <data name="Start clubs {0}: left {1}, right {2}" xml:space="preserve">
-    <value>אביזרי פתיחה {0}: שמאל {1}, ימין {2}</value>
+    <value>אלות הפתיחה של {0}: שמאל {1}, ימין {2}</value>
   </data>
   <data name="Start clubs" xml:space="preserve">
-    <value>אביזרי פתיחה</value>
+    <value>אלות בתחילת התבנית</value>
   </data>
   <data name="Select a throw above to see where it lands and edit it." xml:space="preserve">
     <value>בחרו זריקה למעלה כדי לראות היכן היא נוחתת ולערוך אותה.</value>
   </data>
-  <data name="Tap a throw to select it. Drag to change where it lands." xml:space="preserve">
-    <value>לחצו על זריקה כדי לבחור בה. גררו כדי לשנות את יעד הנחיתה.</value>
+  <data name="Tap a throw to select it. Use +/− and target buttons. Drag to change the landing beat." xml:space="preserve">
+    <value>הקישו על זריקה כדי לבחור בה. השתמשו בלחצני ‎+‎/‎−‎ ובלחצני היעד. גררו כדי לשנות את פעימת הנחיתה.</value>
   </data>
   <data name="Selected throw {0} {1}, {2} beat {3}. Lands on {4} beat {5}. Press to clear." xml:space="preserve">
     <value>נבחרה זריקה {0} {1}, {2}, פעימה {3}. נוחתת אצל {4}, בפעימה {5}. לחצו לביטול הבחירה.</value>
@@ -228,4 +228,13 @@
   <data name="{0} {1}, {2} beat {3}. Lands on selected cell at {4} beat {5}." xml:space="preserve">
     <value>{0} {1}, {2}, פעימה {3}. נוחת בתא שנבחר אצל {4}, בפעימה {5}.</value>
   </data>
+  <data name="JIF animation" xml:space="preserve"><value>אנימציית JIF</value></data>
+  <data name="Hide legend" xml:space="preserve"><value>הסתרת המקרא</value></data>
+  <data name="Show legend" xml:space="preserve"><value>הצגת המקרא</value></data>
+  <data name="Causal diagram" xml:space="preserve"><value>תרשים סיבתי</value></data>
+  <data name="Passing configuration" xml:space="preserve"><value>הגדרות מסירה</value></data>
+  <data name="People" xml:space="preserve"><value>אנשים</value></data>
+  <data name="People and TimeZones" xml:space="preserve"><value>אנשים ואזורי זמן</value></data>
+  <data name="Period" xml:space="preserve"><value>מחזור</value></data>
+  <data name="TimeZone {0}" xml:space="preserve"><value>אזור זמן {0}</value></data>
 </root>
