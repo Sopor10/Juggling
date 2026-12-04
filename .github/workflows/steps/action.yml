@@ -9,6 +9,10 @@ inputs:
     description: .NET test filter
     required: false
     default: ''
+  restore-required:
+    description: Restore NuGet dependencies when the runner image's assets do not match the source
+    required: false
+    default: 'true'
 runs:
   using: 'composite'
   steps:
@@ -29,8 +33,35 @@ runs:
         exit 1
       shell: bash
     - name: Restore NuGet dependencies
+      if: inputs.restore-required != 'false'
       run: |
         dotnet restore "${{ inputs.test-project }}" --configfile nuget.config
+      shell: bash
+    - name: Reuse the runner image's NuGet restore
+      if: inputs.restore-required == 'false'
+      run: echo "Dependency inputs match the runner image; reusing its NuGet restore assets."
+      shell: bash
+    - name: Start Docker daemon for full solution tests
+      if: inputs.test-project == 'Juggling.slnx'
+      run: |
+        set -euo pipefail
+        if docker info >/dev/null 2>&1; then
+          echo "Docker daemon is already ready."
+          exit 0
+        fi
+        sudo dockerd --feature containerd-snapshotter=false --storage-driver=vfs \
+          --host=unix:///var/run/docker.sock --group=docker \
+          > "$RUNNER_TEMP/dockerd.log" 2>&1 &
+        for attempt in $(seq 1 20); do
+          if docker info >/dev/null 2>&1; then
+            docker info --format 'Docker daemon ready: {{.ServerVersion}}'
+            exit 0
+          fi
+          sleep 1
+        done
+        cat "$RUNNER_TEMP/dockerd.log" >&2
+        echo "Docker daemon did not become ready in 20 seconds." >&2
+        exit 1
       shell: bash
     - name: Test
       run: |

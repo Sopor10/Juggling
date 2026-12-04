@@ -27,22 +27,24 @@ permissions:
 jobs:
   deploy:
     name: lint-and-unit-tests
-    runs-on: [self-hosted, msb-ephemeral-v2]
+    runs-on: ${{ (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'pr')) && fromJSON('["self-hosted","msb-ephemeral-v2"]') || fromJSON('["self-hosted","msb-ephemeral-v2","msb-docker-cache"]') }}
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
         with:
           clean: false
-          fetch-depth: 2
+          fetch-depth: 1
           persist-credentials: false
       - name: Preserve incremental build cache for unchanged files
+        id: build-cache
         run: |
-          git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed-files.txt"
+          git show --name-only --format= HEAD > "$RUNNER_TEMP/changed-files.txt"
           # Only changed compilation inputs are touched below; walking and
           # retimestamping every tracked file adds work without improving the
           # prebuilt-image path, which runs vstest directly when no build is needed.
           build_required=false
+          restore_required=false
           is_runtime_test_fixture() {
             case "$1" in
               Siteswaps.Design.Tests/Tests/*.verified.*|Siteswaps.Design.Tests/Tests/*.received.*|Siteswaps.Test/*.verified.*|Siteswaps.Test/*.received.*)
@@ -53,10 +55,32 @@ jobs:
                 ;;
             esac
           }
+          is_restore_input() {
+            case "$1" in
+              *.csproj|global.json|nuget.config|NuGet.Config|Directory.Packages.props|Directory.Build.props|Directory.Build.targets|*.slnx|*.sln|packages.lock.json|*/packages.lock.json)
+                return 0
+                ;;
+              *)
+                return 1
+                ;;
+            esac
+          }
+          if [[ -f /opt/juggling-dependency-inputs.sha256 ]]; then
+            current_dependency_hash="$(git ls-files -z -- '*.csproj' 'global.json' 'nuget.config' 'NuGet.Config' 'Directory.Packages.props' 'Directory.Build.props' 'Directory.Build.targets' '*.slnx' '*.sln' 'packages.lock.json' '*/packages.lock.json' | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d ' ' -f 1)"
+            image_dependency_hash="$(cat /opt/juggling-dependency-inputs.sha256)"
+            if [[ "$current_dependency_hash" != "$image_dependency_hash" ]]; then
+              restore_required=true
+              echo "Dependency input hash differs from runner image."
+            fi
+          else
+            restore_required=true
+            echo "Runner image dependency manifest missing; restoring packages."
+          fi
           image_commit="$(git config --local --get juggling.imageSourceCommit 2>/dev/null || true)"
           if [[ -n "$image_commit" ]] && git cat-file -e "$image_commit^{commit}" 2>/dev/null; then
             git diff --name-only --no-renames "$image_commit" HEAD > "$RUNNER_TEMP/image-source-diff.txt"
             while IFS= read -r path; do
+              if is_restore_input "$path"; then restore_required=true; fi
               if is_runtime_test_fixture "$path"; then
                 echo "Runner image cache: test fixture does not require compilation: $path"
                 continue
@@ -127,6 +151,7 @@ jobs:
               current_hash="$(sha256sum -- "./$path")"
               current_hash="${current_hash%% *}"
               if [[ "${image_hashes[$path]-}" != "$current_hash" ]]; then
+                if is_restore_input "$path"; then restore_required=true; fi
                 echo "Runner image cache miss: $path"
                 touch -- "$path"
                 project_dir="$(dirname "$path")"
@@ -150,6 +175,7 @@ jobs:
               unset "image_hashes[$path]"
             done < <(git ls-files -z)
             for path in "${!image_hashes[@]}"; do
+              if is_restore_input "$path"; then restore_required=true; fi
               if is_runtime_test_fixture "$path"; then
                 echo "Runner image cache: source-only test fixture does not require compilation: $path"
                 continue
@@ -177,14 +203,22 @@ jobs:
               done
             done
           else
-            echo "Runner image source manifest missing"
-            while IFS= read -r path; do
-              if [[ -f "$path" ]]; then touch -- "$path"; fi
-            done < "$RUNNER_TEMP/changed-files.txt"
+            echo "Runner image source baseline unavailable; invalidating tracked compilation inputs."
+            restore_required=true
+            while IFS= read -r -d '' path; do
+              case "$path" in
+                *.cs|*.csproj|*.props|*.targets|*.razor|*.resx|*.json|*.js|*.ts|*.css|*.html|*.razor.css|*.scss|*.sass|*.svg|*.png|*.jpg|*.jpeg|*.webp|*.ico|*.woff|*.woff2|*.ttf|*.wasm|*.xml|Directory.*|global.json|nuget.config|*.slnx|*.sln)
+                  if [[ -f "$path" ]]; then touch -- "$path"; fi
+                  ;;
+                *) ;;
+              esac
+            done < <(git ls-files -z)
             build_required=true
           fi
           printf '%s\n' "$build_required" > "$RUNNER_TEMP/juggling-build-required"
+          printf 'restore_required=%s\n' "$restore_required" >> "$GITHUB_OUTPUT"
           echo "Runner image cache decision: build=$build_required"
+          echo "NuGet restore required: $restore_required"
 
           check_all=false
           changed_csharp_files=()
@@ -213,6 +247,7 @@ jobs:
         with:
           test-project: ${{ (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'pr')) && 'Siteswaps.Test/Siteswaps.Test.csproj' || 'Juggling.slnx' }}
           test-filter: ${{ (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'pr')) && 'FullyQualifiedName~Siteswaps.Test' || 'FullyQualifiedName!~Siteswaps.E2ETests' }}
+          restore-required: ${{ steps.build-cache.outputs.restore_required }}
 
   e2e:
     name: e2e-${{ matrix.shard }}
@@ -241,66 +276,88 @@ jobs:
       - uses: actions/checkout@v7
         with:
           clean: false
-          fetch-depth: 2
+          fetch-depth: 1
           persist-credentials: false
       - name: Preserve incremental build cache for unchanged files
+        id: build-cache
         run: |
-          git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed-files.txt"
-          find . -path './.git' -prune -o \
-            -type d \( -name bin -o -name obj \) -prune -o \
-            -type f -print0 \
-            | xargs -0 -r touch -d '2000-01-01 00:00:00 UTC'
           build_required=false
-          if [[ -f /opt/juggling-source.sha256 ]]; then
-            declare -A image_hashes=()
-            while IFS=' ' read -r hash path; do
-              image_hashes["${path#./}"]="$hash"
-            done < /opt/juggling-source.sha256
+          restore_required=false
+          if [[ -f /opt/juggling-dependency-inputs.sha256 ]]; then
+            current_dependency_hash="$(git ls-files -z -- '*.csproj' 'global.json' 'nuget.config' 'NuGet.Config' 'Directory.Packages.props' 'Directory.Build.props' 'Directory.Build.targets' '*.slnx' '*.sln' 'packages.lock.json' '*/packages.lock.json' | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d ' ' -f 1)"
+            image_dependency_hash="$(cat /opt/juggling-dependency-inputs.sha256)"
+            if [[ "$current_dependency_hash" != "$image_dependency_hash" ]]; then
+              restore_required=true
+              echo "Dependency input hash differs from runner image."
+            fi
+          else
+            restore_required=true
+            echo "Runner image dependency manifest missing; restoring packages."
+          fi
+          image_commit="$(git config --local --get juggling.imageSourceCommit 2>/dev/null || true)"
+          if [[ -n "$image_commit" ]] && git cat-file -e "$image_commit^{commit}" 2>/dev/null; then
+            git diff --name-only --no-renames -z "$image_commit" HEAD > "$RUNNER_TEMP/image-source-diff.txt"
             while IFS= read -r -d '' path; do
               case "$path" in
-                .dockerignore|.gitignore|.vscode/*|.github/runner-image/Dockerfile|Dockerfile*|*/Dockerfile*)
-                  unset "image_hashes[$path]"
+                .dockerignore|.gitignore|.vscode/*|.github/runner-image/Dockerfile|Dockerfile*|*/Dockerfile*|Siteswaps.Design.Tests/Tests/*.verified.*|Siteswaps.Design.Tests/Tests/*.received.*|Siteswaps.Test/*.verified.*|Siteswaps.Test/*.received.*)
                   continue
+                  ;;
+                *.cs|*.csproj|*.props|*.targets|*.razor|*.resx|*.json|*.js|*.ts|*.css|*.html|*.razor.css|*.scss|*.sass|*.svg|*.png|*.jpg|*.jpeg|*.webp|*.ico|*.woff|*.woff2|*.ttf|*.wasm|*.xml|Directory.*|global.json|nuget.config|*.slnx|*.sln)
+                  ;;
+                *)
+                  continue
+                  ;;
+              esac
+
+              echo "Runner image cache diff: $path"
+              case "$path" in
+                *.csproj|global.json|nuget.config|NuGet.Config|Directory.Packages.props|Directory.Build.props|Directory.Build.targets|*.slnx|*.sln|packages.lock.json|*/packages.lock.json)
+                  restore_required=true
                   ;;
                 *)
                   ;;
               esac
-              current_hash="$(sha256sum -- "./$path")"
-              current_hash="${current_hash%% *}"
-              if [[ "${image_hashes[$path]-}" != "$current_hash" ]]; then
-                echo "Runner image cache miss: $path"
+              if [[ -f "$path" ]]; then
                 touch -- "$path"
-                project_dir="$(dirname "$path")"
-                while [[ "$project_dir" != "." ]]; do
-                  for project_file in "$project_dir"/*.csproj; do
-                    if [[ -f "$project_file" ]]; then
-                      build_required=true
-                      break 2
-                    fi
-                  done
-                  project_dir="$(dirname "$project_dir")"
-                done
-                case "$path" in
-                  global.json|nuget.config|Directory.Packages.props|Directory.Build.props|Directory.Build.targets|*.slnx|*.sln)
-                    build_required=true
-                    ;;
-                  *)
-                    ;;
-                esac
               fi
-              unset "image_hashes[$path]"
-            done < <(git ls-files -z)
-            for path in "${!image_hashes[@]}"; do
-              case "$path" in
-                .dockerignore|.gitignore|.vscode/*|.github/runner-image/Dockerfile|Dockerfile*|*/Dockerfile*) continue ;;
-                *) ;;
-              esac
-              echo "Runner image source-only path: $path"
-              if [[ "$path" == *.csproj ]]; then
+              if [[ "$path" == *.csproj && ! -f "$path" ]]; then
                 touch Juggling.slnx
                 build_required=true
                 continue
               fi
+
+              project_dir="$(dirname "$path")"
+              while [[ "$project_dir" != "." ]]; do
+                for project_file in "$project_dir"/*.csproj; do
+                  if [[ -f "$project_file" ]]; then
+                  if [[ ! -f "$path" || "$path" == *.csproj || "$path" == *.props || "$path" == *.targets ]]; then touch -- "$project_file"; fi
+                    build_required=true
+                    break 2
+                  fi
+                done
+                project_dir="$(dirname "$project_dir")"
+              done
+
+              case "$path" in
+                global.json|nuget.config|Directory.Packages.props|Directory.Build.props|Directory.Build.targets|*.slnx|*.sln)
+                  build_required=true
+                  ;;
+                *)
+                  ;;
+              esac
+            done < "$RUNNER_TEMP/image-source-diff.txt"
+          else
+            echo "Runner image source commit is unavailable; invalidating tracked compilation inputs."
+            restore_required=true
+            while IFS= read -r -d '' path; do
+              case "$path" in
+                *.cs|*.csproj|*.props|*.targets|*.razor|*.resx|*.json|*.js|*.ts|*.css|*.html|*.razor.css|*.scss|*.sass|*.svg|*.png|*.jpg|*.jpeg|*.webp|*.ico|*.woff|*.woff2|*.ttf|*.wasm|*.xml|Directory.*|global.json|nuget.config|*.slnx|*.sln)
+                  ;;
+                *)
+                  continue
+                  ;;
+              esac
+              if [[ -f "$path" ]]; then touch -- "$path"; fi
               project_dir="$(dirname "$path")"
               while [[ "$project_dir" != "." ]]; do
                 for project_file in "$project_dir"/*.csproj; do
@@ -312,21 +369,25 @@ jobs:
                 done
                 project_dir="$(dirname "$project_dir")"
               done
-            done
-          else
-            echo "Runner image source manifest missing"
-            while IFS= read -r path; do
-              if [[ -f "$path" ]]; then touch -- "$path"; fi
-            done < "$RUNNER_TEMP/changed-files.txt"
-            build_required=true
+              case "$path" in
+                global.json|nuget.config|Directory.Packages.props|Directory.Build.props|Directory.Build.targets|*.slnx|*.sln)
+                  build_required=true
+                  ;;
+                *)
+                  ;;
+              esac
+            done < <(git ls-files -z)
           fi
           printf '%s\n' "$build_required" > "$RUNNER_TEMP/juggling-build-required"
+          printf 'restore_required=%s\n' "$restore_required" >> "$GITHUB_OUTPUT"
           echo "Runner image cache decision: build=$build_required"
+          echo "NuGet restore required: $restore_required"
         shell: bash
       - uses: ./.github/workflows/steps
         with:
           test-project: Siteswaps.E2ETests/Siteswaps.E2ETests.csproj
           test-filter: ${{ matrix.filter }}
+          restore-required: ${{ steps.build-cache.outputs.restore_required }}
       - name: Upload design screenshot diffs
         if: failure()
         uses: actions/upload-artifact@v7

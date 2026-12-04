@@ -151,6 +151,11 @@ RUN tar -xf /tmp/juggling-source.tar -C /home/runner/_work/Juggling/Juggling \
        fi \
     && git commit --quiet --message "Runner image source snapshot" \
     && git config juggling.imageSourceCommit "$(git rev-parse HEAD)" \
+    && git ls-files -z -- '*.csproj' 'global.json' 'nuget.config' 'NuGet.Config' 'Directory.Packages.props' 'Directory.Build.props' 'Directory.Build.targets' '*.slnx' '*.sln' 'packages.lock.json' '*/packages.lock.json' \
+      | sort -z \
+      | xargs -0 -r sha256sum \
+      | sha256sum \
+      | cut -d ' ' -f 1 > /opt/juggling-dependency-inputs.sha256 \
     && HOME=/home/runner dotnet build Juggling.slnx --no-restore --configuration Debug -m:8 \
     && dotnet publish Webassembly/Webassembly.csproj --no-restore --configuration Release -m:8 \
       --output /opt/juggling-preview-publish -p:GHPages=true -p:GHPagesBase=/ \
