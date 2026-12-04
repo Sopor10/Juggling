@@ -30,15 +30,42 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
-      - name: Publish
+      - name: Reuse the runner image's preview publish
         if: github.event.action != 'closed'
-        run: >
-          dotnet publish Webassembly/Webassembly.csproj
-          -c:Release
-          --no-restore
-          -o:publish
-          -p:GHPages=true
-          -p:GHPagesBase=/pr-preview/${{ github.event.pull_request.head.sha }}/pr-${{ github.event.number }}/
+        run: |
+          cache_hit=true
+          diff_file="$RUNNER_TEMP/preview-image-source-diff.txt"
+          image_commit="$(git config --local --get juggling.imageSourceCommit 2>/dev/null || true)"
+
+          if [[ -z "$image_commit" ]] || ! git cat-file -e "$image_commit^{commit}" 2>/dev/null; then
+            cache_hit=false
+          else
+            git diff --name-only --no-renames "$image_commit" HEAD > "$diff_file"
+            while IFS= read -r path; do
+              case "$path" in
+                Webassembly/*|Generator/Siteswaps.Generator/*|Siteswaps.Components/*|Siteswaps.Design.Fixtures/*|Siteswap.Details/*|Siteswaps.Analyzers/*|Directory.*|global.json|nuget.config|Juggling.slnx)
+                  cache_hit=false
+                  echo "Preview publish cache miss: $path"
+                  break
+                  ;;
+                *) ;;
+              esac
+            done < "$diff_file"
+          fi
+
+          if [[ "$cache_hit" == true ]] && [[ -d /opt/juggling-preview-publish/wwwroot ]]; then
+            mkdir -p publish
+            cp -a /opt/juggling-preview-publish/wwwroot publish/
+            preview_base="/pr-preview/${{ github.event.pull_request.head.sha }}/pr-${{ github.event.number }}/"
+            sed -i "s|<base href=\"/\"|<base href=\"${preview_base}\"|" publish/wwwroot/index.html
+            echo "Reused prepublished WebAssembly output from runner image."
+          else
+            echo "Building preview output from checked-out source."
+            dotnet publish Webassembly/Webassembly.csproj \
+              -c:Release --no-restore -m:8 -o:publish \
+              -p:GHPages=true \
+              -p:GHPagesBase=/pr-preview/${{ github.event.pull_request.head.sha }}/pr-${{ github.event.number }}/
+          fi
 
       # GitHub Pages serves its root 404 page for deep links, which gives a
       # PR preview the production base URL. Add an index at this route so the

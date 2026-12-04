@@ -135,7 +135,9 @@ RUN tar -xf /tmp/juggling-source.tar -C /home/runner/_work/Juggling/Juggling \
     | sort -z \
     | xargs -0 -r sha256sum > /opt/juggling-source.sha256 \
     && dotnet build Juggling.slnx --no-restore --configuration Debug -m:8 \
-    && dotnet build Webassembly/Webassembly.csproj --no-restore --configuration Release -m:8 \
+    && dotnet publish Webassembly/Webassembly.csproj --no-restore --configuration Release -m:8 \
+      --output /opt/juggling-preview-publish -p:GHPages=true -p:GHPagesBase=/ \
+    && chown -R runner:runner /opt/juggling-preview-publish \
     && chown -R runner:runner /home/runner/_work /home/runner/.nuget /ms-playwright
 
 USER runner
