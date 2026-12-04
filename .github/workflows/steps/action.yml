@@ -1,78 +1,105 @@
-﻿name: Reusable steps (AKA composite action)
+name: Reusable steps (AKA composite action)
 description: Demonstrate how to use reusable steps in a workflow
+inputs:
+  test-project:
+    description: Test project or solution to run
+    required: false
+    default: Juggling.slnx
+  test-filter:
+    description: .NET test filter
+    required: false
+    default: ''
 runs:
   using: 'composite'
   steps:
-    - name: Set writable .NET CLI home
+    - name: Start preinstalled Playwright browser server
+      # The full solution includes Siteswaps.Design.Tests, which also needs a
+      # Playwright endpoint. Starting the image-baked server avoids relying on
+      # a Testcontainers browser with a port mapping that cannot be reused
+      # safely across ephemeral sandboxes.
+      if: inputs.test-project != 'Siteswaps.Test/Siteswaps.Test.csproj'
       run: |
-        echo "DOTNET_CLI_HOME=$RUNNER_TEMP/dotnet-cli-home" >> "$GITHUB_ENV"
-        echo "DOTNET_INSTALL_DIR=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
-      shell: bash
-    - name: Setup .NET SDK
-      uses: actions/setup-dotnet@v6
-      with:
-        dotnet-version: 11.0.100
-    - name: Restore tools
-      run: dotnet tool restore
-      shell: bash
-    - name: Csharpier
-      run: dotnet csharpier check .
-      shell: bash
-    - name: Install workload
-      run: dotnet workload install wasm-tools
-      shell: bash
-    - name: Install PowerShell and Playwright prerequisites
-      run: |
-        if ! command -v pwsh >/dev/null; then
-          . /etc/os-release
-          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --output /tmp/packages-microsoft-prod.deb "https://packages.microsoft.com/config/ubuntu/${VERSION_ID}/packages-microsoft-prod.deb"
-          sudo dpkg -i /tmp/packages-microsoft-prod.deb
-        fi
-        sudo apt-get update
-        sudo apt-get install --no-install-recommends -y powershell libatomic1 docker.io
-      shell: bash
-    - name: Install Playwright browsers
-      if: github.ref == 'refs/heads/main'
-      run: |
-        dotnet build
-        pwsh Siteswaps.E2ETests/bin/Debug/net11.0/playwright.ps1 install --with-deps chromium
-      shell: bash
-    - name: Start Docker for container-backed tests
-      run: |
-        sudo dockerd --storage-driver=vfs --host=unix:///var/run/docker.sock --host=tcp://127.0.0.1:2375 >/tmp/microsandbox-dockerd.log 2>&1 &
-        for attempt in $(seq 1 30); do
-          if sudo docker -H tcp://127.0.0.1:2375 info >/dev/null 2>&1; then
-            echo "DOCKER_HOST=tcp://127.0.0.1:2375" >> "$GITHUB_ENV"
-            exit 0
-          fi
-          sleep 2
-        done
-        cat /tmp/microsandbox-dockerd.log >&2
-        exit 1
-      shell: bash
-    - name: Pull Playwright test image
-      run: |
-        version=$(sed -n 's/.*PackageVersion Include="Microsoft.Playwright" Version="\([^"]*\)".*/\1/p' Directory.Packages.props)
-        test -n "$version"
-        sudo docker -H tcp://127.0.0.1:2375 pull "mcr.microsoft.com/playwright:v${version}-jammy"
+        python3 - <<'PY'
+        import os
+        import pathlib
+        import signal
+        import subprocess
+        import sys
+        import time
+
+        temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+        log_path = temp / "playwright-server.log"
+        pid_path = temp / "playwright-server.pid"
+        with log_path.open("wb") as log:
+            server = subprocess.Popen(
+                [
+                    "dotnet",
+                    "/opt/playwright-cli/out/PlaywrightCli.dll",
+                    "run-server",
+                    "--port",
+                    "3000",
+                    "--host",
+                    "127.0.0.1",
+                ],
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
+        pid_path.write_text(f"{server.pid}\n", encoding="ascii")
+        for _ in range(15):
+            if b"Listening on" in log_path.read_bytes():
+                sys.exit(0)
+            if server.poll() is not None:
+                break
+            time.sleep(1)
+        try:
+            os.killpg(server.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        sys.stderr.write(log_path.read_text(encoding="utf-8", errors="replace"))
+        sys.exit("Playwright server did not start within 15 seconds.")
+        PY
+        echo "PLAYWRIGHT_WS=ws://127.0.0.1:3000/" >> "$GITHUB_ENV"
       shell: bash
     - name: Test
       run: |
-        if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-          export JUGGLING_FEEDING_SAMPLE_COUNT=200
-          dotnet test --filter "Category!=Ui&Category!=MainOnly"
-        else
-          export JUGGLING_FEEDING_SAMPLE_COUNT=2000
-          dotnet test
+        test_project="${{ inputs.test-project }}"
+        test_filter="${{ inputs.test-filter }}"
+        test_args=()
+        if [[ -n "$test_filter" ]]; then
+          test_args+=(--filter "$test_filter")
         fi
+        dotnet test "$test_project" "${test_args[@]}"
       shell: bash
-    - name: Upload design screenshot diffs
-      if: github.ref == 'refs/heads/main' && failure()
-      uses: actions/upload-artifact@v7
-      with:
-        name: design-screenshot-diffs
-        path: |
-          Siteswaps.Design.Tests/Tests/**/*.received.*
-          Siteswaps.Design.Tests/Tests/**/*.verified.png
-        if-no-files-found: ignore
-        retention-days: 14
+    - name: Stop preinstalled Playwright browser server
+      if: always() && inputs.test-project != 'Siteswaps.Test/Siteswaps.Test.csproj'
+      run: |
+        python3 - <<'PY'
+        import os
+        import pathlib
+        import signal
+        import time
+
+        pid_path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "playwright-server.pid"
+        if not pid_path.exists():
+            raise SystemExit(0)
+        try:
+            pgid = int(pid_path.read_text(encoding="ascii").strip())
+            os.killpg(pgid, signal.SIGTERM)
+        except (ProcessLookupError, ValueError):
+            raise SystemExit(0)
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            try:
+                os.killpg(pgid, 0)
+            except ProcessLookupError:
+                break
+            time.sleep(0.2)
+        else:
+            try:
+                os.killpg(pgid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        pid_path.unlink(missing_ok=True)
+        PY
+      shell: bash

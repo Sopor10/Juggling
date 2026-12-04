@@ -5,7 +5,11 @@
 name: github pages
 
 on:
-  push:
+  workflow_run:
+    workflows:
+      - PR Validation
+    types:
+      - completed
     branches:
       - main
 
@@ -15,13 +19,18 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: [self-hosted, msb-ephemeral]
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
+    runs-on: [self-hosted, msb-ephemeral-v2]
     timeout-minutes: 30
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/workflows/steps
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          clean: false
+          fetch-depth: 1
+          persist-credentials: false
 
       - name: Publish
         run: >

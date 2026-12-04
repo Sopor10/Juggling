@@ -1,17 +1,79 @@
-﻿# This is ".github/workflows/gh-pages.yml" file.
-# This is an EXAMPLE of "GitHub Actions Workflow file".
-
 name: PR Validation
 
 on:
-  pull_request: 
+  pull_request:
     branches:
       - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Workflow suite to exercise on the self-hosted runner
+        type: choice
+        options:
+          - pr
+          - main
+        default: pr
+        required: true
+
+permissions:
+  contents: read
 
 jobs:
   deploy:
-    runs-on: [self-hosted, msb-ephemeral]
-    timeout-minutes: 90
+    name: lint-and-unit-tests
+    runs-on: [self-hosted, msb-ephemeral-v2]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v7
+        with:
+          clean: false
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Check C# formatting
+        run: csharpier check .
       - uses: ./.github/workflows/steps
+        with:
+          test-project: ${{ (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'pr')) && 'Siteswaps.Test/Siteswaps.Test.csproj' || 'Juggling.slnx' }}
+          test-filter: ${{ (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'pr')) && 'FullyQualifiedName~Siteswaps.Test' || 'FullyQualifiedName!~Siteswaps.E2ETests' }}
+
+  e2e:
+    name: e2e-${{ matrix.shard }}
+    runs-on: [self-hosted, msb-ephemeral-v2]
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.suite == 'main')
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: functional-editor
+            filter: FullyQualifiedName~Siteswaps.E2ETests.Functional.CausalDiagramEditorTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.CausalDiagramArrowDragTests
+          - shard: functional-wizard
+            filter: FullyQualifiedName~Siteswaps.E2ETests.Functional.PwaInstallTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardGenerationTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardNavigationTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardFilterTests|FullyQualifiedName~Siteswaps.E2ETests.Functional.WizardSmokeTests
+          - shard: ux-navigation
+            filter: FullyQualifiedName~Siteswaps.E2ETests.Ux.WizardNavigationUxTests|FullyQualifiedName~Siteswaps.E2ETests.Ux.WizardGenerationUxTests
+          - shard: ux-controls
+            filter: FullyQualifiedName~Siteswaps.E2ETests.Ux.WizardTouchTargetUxTests|FullyQualifiedName~Siteswaps.E2ETests.Ux.WizardFilterSheetUxTests
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          clean: false
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: ./.github/workflows/steps
+        with:
+          test-project: Siteswaps.E2ETests/Siteswaps.E2ETests.csproj
+          test-filter: ${{ matrix.filter }}
+      - name: Upload design screenshot diffs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: design-screenshot-diffs-${{ matrix.shard }}
+          path: |
+            Siteswaps.Design.Tests/Tests/**/*.received.*
+            Siteswaps.Design.Tests/Tests/**/*.verified.png
+          if-no-files-found: ignore
+          retention-days: 14
