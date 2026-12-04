@@ -47,7 +47,7 @@ jobs:
 
           analysis = None
           quality_gate = None
-          for attempt in range(1, 31):
+          for attempt in range(1, 91):
               pull_requests = get_json("project_pull_requests/list", project=project_key)
               analysis = next((item for item in pull_requests.get("pullRequests", [])
                                if item.get("key") == pr_number), None)
@@ -58,8 +58,8 @@ jobs:
                   gate_status = quality_gate.get("projectStatus", {}).get("status")
                   if gate_status in ("OK", "ERROR"):
                       break
-              print(f"Waiting for SonarCloud analysis of {head_sha} (attempt {attempt}/30).", flush=True)
-              time.sleep(30)
+              print(f"Waiting for SonarCloud analysis of {head_sha} (attempt {attempt}/90).", flush=True)
+              time.sleep(10)
 
           if not analysis or analysis.get("commit", {}).get("sha") != head_sha:
               raise SystemExit(f"SonarCloud did not publish an analysis for PR {pr_number} at {head_sha} within 15 minutes.")
