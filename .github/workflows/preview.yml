@@ -34,23 +34,48 @@ jobs:
         if: github.event.action != 'closed'
         run: |
           cache_hit=true
-          diff_file="$RUNNER_TEMP/preview-image-source-diff.txt"
-          image_commit="$(git config --local --get juggling.imageSourceCommit 2>/dev/null || true)"
-
-          if [[ -z "$image_commit" ]] || ! git cat-file -e "$image_commit^{commit}" 2>/dev/null; then
+          if [[ ! -f /opt/juggling-source.sha256 ]]; then
             cache_hit=false
           else
-            git diff --name-only --no-renames "$image_commit" HEAD > "$diff_file"
-            while IFS= read -r path; do
-              case "$path" in
-                Webassembly/*|Generator/Siteswaps.Generator/*|Siteswaps.Components/*|Siteswaps.Design.Fixtures/*|Siteswap.Details/*|Siteswaps.Analyzers/*|Directory.*|global.json|nuget.config|Juggling.slnx)
-                  cache_hit=false
-                  echo "Preview publish cache miss: $path"
-                  break
-                  ;;
-                *) ;;
-              esac
-            done < "$diff_file"
+            declare -A image_hashes=()
+            while IFS=' ' read -r hash path; do
+              image_hashes["${path#./}"]="$hash"
+            done < /opt/juggling-source.sha256
+
+            while IFS= read -r -d '' path; do
+              if [[ -n "${image_hashes[$path]-}" ]]; then
+                current_hash="$(sha256sum -- "./$path")"
+                current_hash="${current_hash%% *}"
+                if [[ "${image_hashes[$path]}" != "$current_hash" ]]; then
+                  case "$path" in
+                    Webassembly/*|Generator/Siteswaps.Generator/*|Siteswaps.Components/*|Siteswaps.Design.Fixtures/*|Siteswap.Details/*|Siteswaps.Analyzers/*|Directory.*|global.json|nuget.config|Juggling.slnx)
+                      cache_hit=false
+                      echo "Preview publish cache miss: $path"
+                      break
+                      ;;
+                    *) ;;
+                  esac
+                fi
+                unset "image_hashes[$path]"
+              elif [[ "$path" == Webassembly/* || "$path" == Generator/Siteswaps.Generator/* || "$path" == Siteswaps.Components/* || "$path" == Siteswaps.Design.Fixtures/* || "$path" == Siteswap.Details/* || "$path" == Siteswaps.Analyzers/* || "$path" == Directory.* || "$path" == global.json || "$path" == nuget.config || "$path" == Juggling.slnx ]]; then
+                cache_hit=false
+                echo "Preview publish cache miss: new file $path"
+                break
+              fi
+            done < <(git ls-files -z)
+
+            if [[ "$cache_hit" == true ]]; then
+              for path in "${!image_hashes[@]}"; do
+                case "$path" in
+                  Webassembly/*|Generator/Siteswaps.Generator/*|Siteswaps.Components/*|Siteswaps.Design.Fixtures/*|Siteswap.Details/*|Siteswaps.Analyzers/*|Directory.*|global.json|nuget.config|Juggling.slnx)
+                    cache_hit=false
+                    echo "Preview publish cache miss: removed file $path"
+                    break
+                    ;;
+                  *) ;;
+                esac
+              done
+            fi
           fi
 
           if [[ "$cache_hit" == true ]] && [[ -d /opt/juggling-preview-publish/wwwroot ]]; then
