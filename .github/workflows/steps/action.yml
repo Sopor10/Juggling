@@ -34,7 +34,6 @@ runs:
     - name: Install Playwright browsers
       if: github.ref == 'refs/heads/main'
       run: |
-        dotnet build
         pwsh Siteswaps.E2ETests/bin/Debug/net11.0/playwright.ps1 install --with-deps chromium
       shell: bash
     - name: Start Docker for container-backed tests
@@ -65,6 +64,9 @@ runs:
           export JUGGLING_FEEDING_SAMPLE_COUNT=2000
           dotnet test
         fi
+      shell: bash
+    - name: Build solution
+      run: dotnet build Juggling.slnx
       shell: bash
     - name: Upload design screenshot diffs
       if: github.ref == 'refs/heads/main' && failure()
