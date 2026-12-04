@@ -10,13 +10,13 @@ sudo chown "$(id -u):$(id -g)" "${HOME}/.nuget" "${HOME}/.nuget/NuGet"
 # Prepare that runtime bundle in the finished container and preserve the
 # executable bit before any AppHost command tries to launch it.
 echo "Preparing Aspire CLI bundle and DCP permissions."
-aspire setup --non-interactive
+sudo env HOME="${HOME}" aspire setup --non-interactive
 dcp_binary="$(find -L /usr/local/share/aspire-cli -type f -path '*/bundle/dcp/dcp' -print -quit)"
 if [[ -z "${dcp_binary}" ]]; then
   echo "Aspire setup did not produce the DCP executable." >&2
   exit 1
 fi
-chmod 0755 "${dcp_binary}"
+sudo chmod 0755 "${dcp_binary}"
 test -x "${dcp_binary}"
 
 for cache_dir in "${NUGET_PACKAGES}" "${NUGET_HTTP_CACHE_PATH}"; do
