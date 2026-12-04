@@ -12,4 +12,7 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+
+  <data name="Allowed throws" xml:space="preserve"><value>זריקות מותרות</value></data>
+  <data name="{0} (height {1})" xml:space="preserve"><value>{0} (גובה {1})</value></data>
 </root>

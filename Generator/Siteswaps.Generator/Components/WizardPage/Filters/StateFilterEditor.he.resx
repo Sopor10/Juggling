@@ -12,4 +12,8 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+
+  <data name="Beat {0}: {1}" xml:space="preserve"><value>פעימה {0}: {1}</value></data>
+  <data name="Tap repeatedly to cycle: don't care, occupied, free." xml:space="preserve"><value>הקש שוב ושוב כדי לעבור בין: לא משנה, תפוסה, פנויה.</value></data>
+  <data name="Which future throws are occupied?" xml:space="preserve"><value>אילו זריקות עתידיות תפוסות?</value></data>
 </root>

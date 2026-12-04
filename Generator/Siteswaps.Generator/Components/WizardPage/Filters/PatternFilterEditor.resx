@@ -4,4 +4,14 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="Pattern" xml:space="preserve"><value>Pattern</value></data>
+  <data name="Pattern sequence: tap a slot, then pick a throw below" xml:space="preserve"><value>Pattern sequence: tap a slot, then pick a throw below</value></data>
+  <data name="Pattern should" xml:space="preserve"><value>Pattern should</value></data>
+  <data name="Reference" xml:space="preserve"><value>Reference</value></data>
+  <data name="Tap a slot, then a throw below." xml:space="preserve"><value>Tap a slot, then a throw below.</value></data>
+  <data name="Throw palette" xml:space="preserve"><value>Throw palette</value></data>
+  <data name="Throws" xml:space="preserve"><value>Throws</value></data>
+  <data name="exclude" xml:space="preserve"><value>exclude</value></data>
+  <data name="include" xml:space="preserve"><value>include</value></data>
 </root>

@@ -4,4 +4,17 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="+ Filter in group" xml:space="preserve"><value>+ Filter in group</value></data>
+  <data name="AND" xml:space="preserve"><value>AND</value></data>
+  <data name="AND – tap for OR" xml:space="preserve"><value>AND – tap for OR</value></data>
+  <data name="Edit: {0}" xml:space="preserve"><value>Edit: {0}</value></data>
+  <data name="Filter group {0}" xml:space="preserve"><value>Filter group {0}</value></data>
+  <data name="Groups can mix AND/OR and nest inside each other." xml:space="preserve"><value>Groups can mix AND/OR and nest inside each other.</value></data>
+  <data name="No filters yet – the pattern is still unrestricted." xml:space="preserve"><value>No filters yet – the pattern is still unrestricted.</value></data>
+  <data name="OR" xml:space="preserve"><value>OR</value></data>
+  <data name="OR – tap for AND" xml:space="preserve"><value>OR – tap for AND</value></data>
+  <data name="Remove: {0}" xml:space="preserve"><value>Remove: {0}</value></data>
+  <data name="Wrap" xml:space="preserve"><value>Wrap</value></data>
+  <data name="Wrap previous and this row" xml:space="preserve"><value>Wrap previous and this row</value></data>
 </root>
