@@ -108,5 +108,6 @@ jobs:
           gateway="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
           devcontainer exec --workspace-folder . \
             --override-config "$DEVCONTAINER_OVERRIDE_CONFIG" \
-            env PLAYWRIGHT_WS="ws://${gateway}:3000/" \
+            env RUNNER_IMAGE_COMPILATION_CACHE_HIT="$RUNNER_IMAGE_COMPILATION_CACHE_HIT" \
+                PLAYWRIGHT_WS="ws://${gateway}:3000/" \
             bash .devcontainer/ci-verify.sh
