@@ -27,4 +27,5 @@ chown -R "${REMOTE_USER}:${REMOTE_GROUP}" "${ASPIRE_TOOL_PATH}"
 # This is the same setup the AppHost build would otherwise perform on every
 # new devcontainer instance.
 HOME="${REMOTE_HOME}" aspire setup --non-interactive
+find "${ASPIRE_TOOL_PATH}" -type f -path '*/bundle/dcp/dcp' -exec chmod 0755 {} +
 chown -R "${REMOTE_USER}:${REMOTE_GROUP}" "${ASPIRE_TOOL_PATH}"
