@@ -9,10 +9,6 @@ inputs:
     description: .NET test filter
     required: false
     default: ''
-  build-max-cpu-count:
-    description: Run a separate parallel MSBuild before testing; keep at 1 for WASM solutions
-    required: false
-    default: '1'
 runs:
   using: 'composite'
   steps:
@@ -70,15 +66,10 @@ runs:
         test_project="${{ inputs.test-project }}"
         test_filter="${{ inputs.test-filter }}"
         test_args=()
-        build_args=()
         if [[ -n "$test_filter" ]]; then
           test_args+=(--filter "$test_filter")
         fi
-        if [[ "${{ inputs.build-max-cpu-count }}" -gt 1 ]]; then
-          dotnet build "$test_project" -m:"${{ inputs.build-max-cpu-count }}" -clp:PerformanceSummary
-          build_args+=(--no-build --no-restore)
-        fi
-        dotnet test "$test_project" "${build_args[@]}" "${test_args[@]}"
+        dotnet test "$test_project" "${test_args[@]}"
       shell: bash
     - name: Stop preinstalled Playwright browser server
       if: always() && inputs.test-project != 'Siteswaps.Test/Siteswaps.Test.csproj'
