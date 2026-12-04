@@ -70,10 +70,12 @@ jobs:
             image_dependency_hash="$(cat /opt/juggling-dependency-inputs.sha256)"
             if [[ "$current_dependency_hash" != "$image_dependency_hash" ]]; then
               restore_required=true
+              build_required=true
               echo "Dependency input hash differs from runner image."
             fi
           else
             restore_required=true
+            build_required=true
             echo "Runner image dependency manifest missing; restoring packages."
           fi
           image_commit="$(git config --local --get juggling.imageSourceCommit 2>/dev/null || true)"
@@ -288,10 +290,12 @@ jobs:
             image_dependency_hash="$(cat /opt/juggling-dependency-inputs.sha256)"
             if [[ "$current_dependency_hash" != "$image_dependency_hash" ]]; then
               restore_required=true
+              build_required=true
               echo "Dependency input hash differs from runner image."
             fi
           else
             restore_required=true
+            build_required=true
             echo "Runner image dependency manifest missing; restoring packages."
           fi
           image_commit="$(git config --local --get juggling.imageSourceCommit 2>/dev/null || true)"
