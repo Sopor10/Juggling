@@ -115,7 +115,8 @@ RUN git init \
     && git config user.name "Juggling runner image" \
     && git config user.email "runner-image@localhost" \
     && git add --all \
-    && git commit --quiet --message "Runner image source snapshot"
+    && git commit --quiet --message "Runner image source snapshot" \
+    && git config juggling.imageSourceCommit "$(git rev-parse HEAD)"
 RUN find . -path './.git' -prune -o \
       -type d \( -name bin -o -name obj \) -prune -o \
       -type f -print0 \

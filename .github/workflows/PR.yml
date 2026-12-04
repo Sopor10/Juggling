@@ -32,7 +32,49 @@ jobs:
             | xargs -0 -r touch -d '2000-01-01 00:00:00 UTC'
           build_required=false
           restore_required=false
-          if [[ -f /opt/juggling-source.sha256 ]]; then
+          image_commit="$(git config --local --get juggling.imageSourceCommit 2>/dev/null || true)"
+          if [[ -n "$image_commit" ]] && git cat-file -e "$image_commit^{commit}" 2>/dev/null; then
+            git diff --name-only --no-renames "$image_commit" HEAD > "$RUNNER_TEMP/image-source-diff.txt"
+            while IFS= read -r path; do
+              case "$path" in
+                .dockerignore|.gitignore|.vscode/*|.github/runner-image/Dockerfile|Dockerfile*|*/Dockerfile*)
+                  continue
+                  ;;
+              esac
+              echo "Runner image cache diff: $path"
+              if [[ -f "$path" ]]; then
+                touch -- "$path"
+              fi
+              if [[ "$path" == *.csproj && ! -f "$path" ]]; then
+                touch Juggling.slnx
+                build_required=true
+                restore_required=true
+                continue
+              fi
+              project_dir="$(dirname "$path")"
+              while [[ "$project_dir" != "." ]]; do
+                for project_file in "$project_dir"/*.csproj; do
+                  if [[ -f "$project_file" ]]; then
+                    if [[ ! -f "$path" ]]; then touch -- "$project_file"; fi
+                    build_required=true
+                    break 2
+                  fi
+                done
+                project_dir="$(dirname "$project_dir")"
+              done
+              case "$path" in
+                global.json|nuget.config|Directory.Packages.props|Directory.Build.props|Directory.Build.targets|*.slnx|*.sln)
+                  build_required=true
+                  restore_required=true
+                  ;;
+              esac
+              case "$path" in
+                *.csproj|*.props|*.targets|nuget.config|global.json|Directory.Packages.props|*.slnx|*.sln)
+                  restore_required=true
+                  ;;
+              esac
+            done < "$RUNNER_TEMP/image-source-diff.txt"
+          elif [[ -f /opt/juggling-source.sha256 ]]; then
             declare -A image_hashes=()
             while IFS=' ' read -r hash path; do
               image_hashes["${path#./}"]="$hash"
