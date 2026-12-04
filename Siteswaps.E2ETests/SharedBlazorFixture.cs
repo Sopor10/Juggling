@@ -6,8 +6,8 @@ using Program = Siteswaps.E2ETests.Server.Program;
 namespace Siteswaps.E2ETests;
 
 /// <summary>
-/// Class fixture that shares one <see cref="BlazorWebassemblyFixture{TEntryPoint}"/> across
-/// parallel test classes. Startup uses <c>Lazy&lt;Task&lt;T&gt;&gt;</c>; teardown is ref-counted.
+/// Class fixture that shares one <see cref="BlazorWebassemblyFixture{TEntryPoint}"/> for the
+/// test process. Startup uses <c>Lazy&lt;Task&lt;T&gt;&gt;</c> so all test classes reuse one host.
 /// </summary>
 public sealed class SharedBlazorFixture : IAsyncLifetime
 {
@@ -20,8 +20,6 @@ public sealed class SharedBlazorFixture : IAsyncLifetime
         Fixture = await Host.Value;
     }
 
-    // Keep the host alive for this test process: class fixtures are disposed
-    // between test classes, but each ephemeral runner executes one assembly.
     public Task DisposeAsync() => Task.CompletedTask;
 
     private static Lazy<Task<BlazorWebassemblyFixture<Program>>> CreateHost() =>
