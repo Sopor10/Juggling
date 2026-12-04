@@ -100,7 +100,8 @@ internal sealed record FeedingPattern(
         state.SetPersonCount(personCount);
         for (var person = 0; person < personCount; person++)
         {
-            var cycles = (zones[person] - state.People[person].TimeZone + personCount) % personCount;
+            var cycles =
+                (zones[person] - state.People[person].TimeZone + personCount) % personCount;
             for (var cycle = 0; cycle < cycles; cycle++)
             {
                 state.CycleTimeZone(person);
