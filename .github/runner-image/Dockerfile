@@ -14,6 +14,7 @@ ENV DOTNET_ROOT=/usr/share/dotnet \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 \
     NUGET_PACKAGES=/home/runner/.nuget/packages \
+    NUGET_HTTP_CACHE_PATH=/home/runner/.local/share/NuGet/http-cache \
     PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 USER root
@@ -44,7 +45,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       --output /tmp/dotnet-install.sh https://dot.net/v1/dotnet-install.sh \
     && bash /tmp/dotnet-install.sh --version 11.0.100 --architecture x64 --install-dir /usr/share/dotnet \
     && rm /tmp/dotnet-install.sh \
-    && mkdir -p /home/runner/.nuget/packages /ms-playwright \
+    && mkdir -p /home/runner/.nuget/packages /home/runner/.local/share/NuGet/http-cache /ms-playwright \
     && chown -R runner:runner /home/runner /ms-playwright
 
 WORKDIR /home/runner/_work/Juggling/Juggling
@@ -154,6 +155,6 @@ RUN tar -xf /tmp/juggling-source.tar -C /home/runner/_work/Juggling/Juggling \
     && dotnet publish Webassembly/Webassembly.csproj --no-restore --configuration Release -m:8 \
       --output /opt/juggling-preview-publish -p:GHPages=true -p:GHPagesBase=/ \
     && chown -R runner:runner /opt/juggling-preview-publish \
-    && chown -R runner:runner /home/runner/_work /home/runner/.nuget /ms-playwright
+    && chown -R runner:runner /home/runner/_work /home/runner/.nuget /home/runner/.local/share/NuGet /ms-playwright
 
 USER runner
