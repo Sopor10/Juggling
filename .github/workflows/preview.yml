@@ -15,7 +15,9 @@ on:
 
 jobs:
   deploy-preview:
-    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, msb-ephemeral-v2]
+    timeout-minutes: 30
     permissions:
       contents: write
       pull-requests: write
@@ -23,16 +25,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      - name: Setup .NET SDK
-        if: github.event.action != 'closed'
-        uses: actions/setup-dotnet@v6
         with:
-          global-json-file: global.json
-
-      - name: Install wasm-tools workload
-        if: github.event.action != 'closed'
-        run: dotnet workload install wasm-tools
+          clean: false
+          fetch-depth: 2
+          persist-credentials: false
 
       - name: Publish
         if: github.event.action != 'closed'
