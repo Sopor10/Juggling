@@ -10,8 +10,8 @@ public sealed class CausalDiagramArrowDragTests(SharedBlazorFixture host)
     [Fact]
     public async Task DraggingArrowOntoOccupiedThrowMovesItAndKeepsTemporaryGraphState()
     {
-        var page = await host.Fixture.Context!.NewPageAsync();
-        page.SetDefaultTimeout(15_000);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
+        var page = session.Page;
         await page.GotoAsync(
             new Uri(E2EBaseUrl.FromFixture(host.Fixture), "causal-diagram-editor").AbsoluteUri
         );
@@ -76,7 +76,6 @@ public sealed class CausalDiagramArrowDragTests(SharedBlazorFixture host)
         await BlazorTestServerProxy.InstallAsync(context, host.Fixture);
         await E2ECulture.InstallAsync(context);
         var page = await context.NewPageAsync();
-        page.SetDefaultTimeout(15_000);
         await page.GotoAsync(
             new Uri(E2EBaseUrl.FromFixture(host.Fixture), "causal-diagram-editor").AbsoluteUri
         );
@@ -186,8 +185,8 @@ public sealed class CausalDiagramArrowDragTests(SharedBlazorFixture host)
     [Fact]
     public async Task ClickingThrowSelectsItWithoutOpeningEditingActions()
     {
-        var page = await host.Fixture.Context!.NewPageAsync();
-        page.SetDefaultTimeout(15_000);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
+        var page = session.Page;
         page.PageError += (_, error) => Console.WriteLine($"PAGE ERROR: {error}");
         page.Console += (_, message) =>
             Console.WriteLine($"BROWSER CONSOLE: {message.Type} {message.Text}");
@@ -207,8 +206,8 @@ public sealed class CausalDiagramArrowDragTests(SharedBlazorFixture host)
     [Fact]
     public async Task AddingJugglerCreatesOneThrowPerRepetition()
     {
-        var page = await host.Fixture.Context!.NewPageAsync();
-        page.SetDefaultTimeout(15_000);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
+        var page = session.Page;
         await page.GotoAsync(
             new Uri(E2EBaseUrl.FromFixture(host.Fixture), "causal-diagram-editor").AbsoluteUri
         );

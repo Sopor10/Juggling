@@ -19,18 +19,19 @@ public sealed class WizardBrowserSession : IAsyncDisposable
 
     public IPage Page { get; }
 
-    public static async Task<WizardBrowserSession> CreateAsync(
-        BlazorWebassemblyFixture<Program> fixture
-    )
+    public static async Task<WizardBrowserSession> CreateAsync(SharedBlazorFixture fixture)
     {
-        var browser = fixture.Context?.Browser
+        var browser = fixture.Fixture.Context?.Browser
             ?? throw new InvalidOperationException("Playwright browser is not available.");
         var context = await browser.NewContextAsync(E2ECulture.NewContextOptions());
-        await BlazorTestServerProxy.InstallAsync(context, fixture);
-        await E2ECulture.InstallAsync(context);
+        await BlazorTestServerProxy.InstallAsync(context, fixture.Fixture);
+        await E2ECulture.InstallAsync(context, resetStorage: true);
         var page = await context.NewPageAsync();
         return new WizardBrowserSession(context, page);
     }
 
-    public ValueTask DisposeAsync() => Context.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await Context.CloseAsync();
+    }
 }

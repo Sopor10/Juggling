@@ -11,7 +11,7 @@ public class WizardSmokeTests(SharedBlazorFixture host) : IClassFixture<SharedBl
     [Fact]
     public async Task Wizard_Page_Loads()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
         await wizard.WaitUntilLoadedAsync();
         await Assertions.Expect(wizard.Root).ToBeVisibleAsync();

@@ -19,7 +19,7 @@ public class WizardNavigationUxTests(SharedBlazorFixture host) : IClassFixture<S
     [Fact]
     public async Task Double_Tap_Weiter_Advances_Only_One_Step()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
@@ -36,7 +36,7 @@ public class WizardNavigationUxTests(SharedBlazorFixture host) : IClassFixture<S
     [Fact]
     public async Task Browser_Back_From_Step2_Stays_On_Wizard_Step1()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
@@ -54,7 +54,7 @@ public class WizardNavigationUxTests(SharedBlazorFixture host) : IClassFixture<S
     [Fact]
     public async Task Browser_Back_From_Results_Restores_Filter_Step()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
@@ -74,7 +74,7 @@ public class WizardNavigationUxTests(SharedBlazorFixture host) : IClassFixture<S
     [Fact]
     public async Task Swipe_Right_On_Results_Restores_Filter_Step()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
@@ -100,7 +100,7 @@ public class WizardNavigationUxTests(SharedBlazorFixture host) : IClassFixture<S
     [Fact]
     public async Task Progress_Dots_Block_Unvisited_Steps_And_Mark_Current()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));

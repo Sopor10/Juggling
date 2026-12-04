@@ -1,65 +1,68 @@
-﻿name: Reusable steps (AKA composite action)
+name: Reusable steps (AKA composite action)
 description: Demonstrate how to use reusable steps in a workflow
+inputs:
+  test-project:
+    description: Test project or solution to run
+    required: false
+    default: Juggling.slnx
+  test-filter:
+    description: .NET test filter
+    required: false
+    default: ''
 runs:
   using: 'composite'
   steps:
-    - name: Setup .NET SDK
-      uses: actions/setup-dotnet@v6
-      with:
-        dotnet-version: 11.0.100
-    - name: Restore tools
-      run: dotnet tool restore
-      shell: bash
-    - name: Csharpier
-      run: dotnet csharpier check .
-      shell: bash
-    - name: Install workload
-      run: dotnet workload install wasm-tools
-      shell: bash
-    - name: Install PowerShell and Playwright prerequisites
+    - name: Start preinstalled Playwright browser server
+      if: inputs.test-project == 'Siteswaps.E2ETests/Siteswaps.E2ETests.csproj'
       run: |
-        if ! command -v pwsh >/dev/null; then
-          . /etc/os-release
-          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --output /tmp/packages-microsoft-prod.deb "https://packages.microsoft.com/config/ubuntu/${VERSION_ID}/packages-microsoft-prod.deb"
-          sudo dpkg -i /tmp/packages-microsoft-prod.deb
-        fi
-        sudo apt-get update
-        sudo apt-get install --no-install-recommends -y powershell libatomic1 docker.io
-      shell: bash
-    - name: Install Playwright browsers
-      run: |
-        dotnet build Siteswaps.E2ETests/Siteswaps.E2ETests.csproj
-        pwsh Siteswaps.E2ETests/bin/Debug/net11.0/playwright.ps1 install --with-deps chromium
-      shell: bash
-    - name: Start Docker for container-backed tests
-      run: |
-        sudo dockerd --storage-driver=vfs --host=unix:///var/run/docker.sock --host=tcp://127.0.0.1:2375 >/tmp/microsandbox-dockerd.log 2>&1 &
-        for attempt in $(seq 1 30); do
-          if sudo docker -H tcp://127.0.0.1:2375 info >/dev/null 2>&1; then
-            echo "DOCKER_HOST=tcp://127.0.0.1:2375" >> "$GITHUB_ENV"
+        log_file="$RUNNER_TEMP/playwright-server.log"
+        nohup dotnet /opt/playwright-cli/out/PlaywrightCli.dll run-server \
+          --port 3000 --host 127.0.0.1 >"$log_file" 2>&1 &
+        for attempt in $(seq 1 15); do
+          if grep -q "Listening on" "$log_file"; then
+            echo "PLAYWRIGHT_WS=ws://127.0.0.1:3000/" >> "$GITHUB_ENV"
             exit 0
           fi
-          sleep 2
+          sleep 1
         done
-        cat /tmp/microsandbox-dockerd.log >&2
+        cat "$log_file" >&2
         exit 1
       shell: bash
-    - name: Pull Playwright test image
+    - name: Restore NuGet dependencies when required
       run: |
-        version=$(sed -n 's/.*PackageVersion Include="Microsoft.Playwright" Version="\([^"]*\)".*/\1/p' Directory.Packages.props)
-        test -n "$version"
-        sudo docker -H tcp://127.0.0.1:2375 pull "mcr.microsoft.com/playwright:v${version}-jammy"
+        if [[ "$(cat "$RUNNER_TEMP/juggling-restore-required")" == true ]]; then
+          dotnet restore "${{ inputs.test-project }}" --configfile nuget.config
+        fi
       shell: bash
     - name: Test
-      run: dotnet test
+      run: |
+        test_project="${{ inputs.test-project }}"
+        test_filter="${{ inputs.test-filter }}"
+        results_dir="$RUNNER_TEMP/test-results"
+        mkdir -p "$results_dir"
+        if [[ "$test_project" != "Juggling.slnx" ]]; then
+          project_dir="$(dirname "$test_project")"
+          project_name="$(basename "$test_project" .csproj)"
+          test_assembly="$project_dir/bin/Debug/net11.0/$project_name.dll"
+          if [[ "$(cat "$RUNNER_TEMP/juggling-build-required")" == true ]]; then
+            dotnet build "$test_project" --no-restore --configuration Debug
+          fi
+          if [[ ! -s "$test_assembly" ]]; then
+            echo "Test assembly is missing: $test_assembly" >&2
+            exit 1
+          fi
+          filter_args=()
+          if [[ -n "$test_filter" ]]; then
+            filter_args+=("--TestCaseFilter:$test_filter")
+          fi
+          dotnet vstest "$test_assembly" "--logger:trx;LogFileName=results.trx" "--ResultsDirectory:$results_dir" "${filter_args[@]}"
+          python3 .github/workflows/steps/assert-trx.py "$results_dir"
+        else
+          if [[ "$(cat "$RUNNER_TEMP/juggling-build-required")" == true ]]; then
+            dotnet test "$test_project" --no-restore --filter "$test_filter"
+          else
+            dotnet test "$test_project" --no-build --no-restore --filter "$test_filter"
+          fi
+        fi
       shell: bash
-    - name: Upload design screenshot diffs
-      if: failure()
-      uses: actions/upload-artifact@v7
-      with:
-        name: design-screenshot-diffs
-        path: |
-          Siteswaps.Design.Tests/Tests/**/*.received.*
-          Siteswaps.Design.Tests/Tests/**/*.verified.png
-        if-no-files-found: ignore
-        retention-days: 14
+

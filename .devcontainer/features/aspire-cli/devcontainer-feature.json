@@ -1,12 +1,12 @@
 {
   "id": "aspire-cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "name": "Aspire CLI",
   "description": "Installs the pinned Aspire CLI after the .NET feature.",
   "options": {
     "version": {
       "type": "string",
-      "default": "13.5.3",
+      "default": "17.0.1",
       "description": "Aspire CLI version"
     }
   },

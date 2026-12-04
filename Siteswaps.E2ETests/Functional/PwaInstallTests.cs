@@ -12,7 +12,7 @@ public sealed class PwaInstallTests(SharedBlazorFixture host) : IClassFixture<Sh
     [Fact]
     public async Task Install_Button_Is_Hidden_Off_Production_Host()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
         await wizard.WaitUntilLoadedAsync();
 

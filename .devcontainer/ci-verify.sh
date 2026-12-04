@@ -49,10 +49,7 @@ echo "==> dotnet restore"
 dotnet restore --disable-parallel -p:AspireUseCliBundle=false
 
 echo "==> dotnet build"
-if ! dotnet build "${APPHOST}" --no-restore; then
-  echo "dotnet build failed." >&2
-  exit 1
-fi
+dotnet build "${APPHOST}" --no-restore
 
 echo "==> dotnet run AppHost"
 run_output="$(mktemp)"

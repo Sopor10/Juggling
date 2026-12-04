@@ -36,6 +36,8 @@ internal static class BlazorTestServerProxy
         var httpClient = factory.CreateClient();
         context.SetDefaultTimeout(60_000);
 
+        await PassistWidgetStub.InstallAsync(context);
+
         var root = fixture.RootUri.AbsoluteUri.TrimEnd('/') + "/";
         await context.RouteAsync(root + "**", async route =>
         {

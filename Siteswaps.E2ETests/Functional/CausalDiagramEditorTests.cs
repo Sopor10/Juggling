@@ -12,7 +12,7 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
     [Fact]
     public async Task CustomFeedingState_PersistsAndRestoresCompleteDeeplink()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var baseUri = E2EBaseUrl.FromFixture(host.Fixture);
         await OpenEditor(session.Page, baseUri);
         await SaveDesignScreenshotAsync(session.Page, "causal-editor-desktop.png");
@@ -111,7 +111,7 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
     [Fact]
     public async Task UnlinkedFeedingThrow_DoesNotDisplayAnIndependentHeight()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         await OpenEditor(session.Page, E2EBaseUrl.FromFixture(host.Fixture));
         await session.Page.Locator(".diagram-options summary").ClickAsync();
         await SelectPresetAsync(session.Page, "custom");
@@ -139,7 +139,7 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
     [Fact]
     public async Task PassistAnimation_UsesMappedEditorStateAndShowsUnavailableForIncompleteGraph()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         await OpenEditor(session.Page, E2EBaseUrl.FromFixture(host.Fixture));
         var animation = session.Page.Locator(".causal-editor-animation");
         await Assertions.Expect(animation).ToBeVisibleAsync();
@@ -173,7 +173,7 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
     [Fact]
     public async Task CausalNodes_RenderVisibleCirclesOnEveryTimelineAtInitialScrollPosition()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         await OpenEditor(session.Page, E2EBaseUrl.FromFixture(host.Fixture));
         await SelectPresetAsync(session.Page, "feeding-7-5");
         await SaveDesignScreenshotAsync(session.Page, "causal-editor-visible-nodes.png");
@@ -436,36 +436,6 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
             if (response.Status >= 400)
                 failedResponses.Add($"{response.Status} {response.Url}");
         };
-        await page.Context.RouteAsync(
-            "https://passist.org/api/animation-widget-standalone.mjs",
-            route =>
-                route.FulfillAsync(
-                    new RouteFulfillOptions
-                    {
-                        Status = 200,
-                        ContentType = "text/javascript",
-                        Headers = new Dictionary<string, string>
-                        {
-                            ["Access-Control-Allow-Origin"] = "*",
-                        },
-                        Body = """
-                        export default class AnimationWidget {
-                          constructor({ target, props }) { this.target = target; this.props = props; this.render(); }
-                          render() {
-                            this.el?.remove();
-                            this.el = document.createElement('div');
-                            this.el.className = 'test-passist-widget';
-                            this.el.dataset.throws = String(this.props.jif.throws?.length ?? 0);
-                            this.el.dataset.timeScale = String(this.props.jif.timeStretchFactor ?? 0);
-                            this.target.appendChild(this.el);
-                          }
-                          $set(props) { this.props = { ...this.props, ...props }; this.render(); }
-                          $destroy() { this.el?.remove(); }
-                        }
-                        """,
-                    }
-                )
-        );
         var response = await page.GotoAsync(
             new Uri(baseUri, "causal-diagram-editor").ToString(),
             new PageGotoOptions { WaitUntil = WaitUntilState.Load }

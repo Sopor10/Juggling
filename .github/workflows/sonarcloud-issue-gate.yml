@@ -20,7 +20,7 @@ concurrency:
 jobs:
   gate:
     name: SonarCloud Issue Gate
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, msb-ephemeral-v2]
     timeout-minutes: 20
     steps:
       - name: Wait for SonarCloud analysis of this commit and enforce the gate
@@ -28,60 +28,105 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PROJECT_KEY: Sopor10_Juggling
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import socket
+          import time
+          import urllib.error
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
 
-          api="https://sonarcloud.io/api"
-          analysis=""
-          quality_gate=""
+          api = "https://sonarcloud.io/api"
+          pr_number = os.environ["PR_NUMBER"]
+          head_sha = os.environ["HEAD_SHA"]
+          project_key = os.environ["PROJECT_KEY"]
+          repository = os.environ["GITHUB_REPOSITORY"]
+          github_token = os.environ["GITHUB_TOKEN"]
 
-          for attempt in $(seq 1 30); do
-            pull_requests=$(curl --fail --silent --show-error \
-              --get "$api/project_pull_requests/list" \
-              --data-urlencode "project=$PROJECT_KEY")
-            analysis=$(jq -c --arg pr "$PR_NUMBER" \
-              '[.pullRequests[] | select(.key == $pr)][0] // empty' <<< "$pull_requests")
-            analyzed_sha=$(jq -r '.commit.sha // empty' <<< "${analysis:-null}")
+          def only_ci_files_changed_since(analysis_sha):
+              url = f"https://api.github.com/repos/{repository}/compare/{analysis_sha}...{head_sha}"
+              request = Request(url, headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {github_token}",
+                  "X-GitHub-Api-Version": "2022-11-28",
+              })
+              try:
+                  with urlopen(request, timeout=10) as response:
+                      comparison = json.load(response)
+              except (TimeoutError, socket.timeout, urllib.error.URLError) as exc:
+                  print(f"Could not compare Sonar analysis revision with PR head: {exc}.", flush=True)
+                  return False
+              files = comparison.get("files", [])
+              if comparison.get("status") not in ("ahead", "identical") or len(files) >= 300:
+                  return False
+              ci_only_paths = (".github/workflows/", ".devcontainer/")
+              return all(file.get("filename", "").startswith(ci_only_paths) for file in files)
 
-            if [[ "$analyzed_sha" == "$HEAD_SHA" ]]; then
-              quality_gate=$(curl --fail --silent --show-error \
-                --get "$api/qualitygates/project_status" \
-                --data-urlencode "projectKey=$PROJECT_KEY" \
-                --data-urlencode "pullRequest=$PR_NUMBER")
-              gate_status=$(jq -r '.projectStatus.status // empty' <<< "$quality_gate")
-              if [[ "$gate_status" == "OK" || "$gate_status" == "ERROR" ]]; then
-                break
-              fi
-            fi
+          def get_json(endpoint, **params):
+              url = f"{api}/{endpoint}?{urlencode(params)}"
+              for attempt in range(1, 4):
+                  try:
+                      with urlopen(url, timeout=10) as response:
+                          return json.load(response)
+                  except (TimeoutError, socket.timeout, urllib.error.URLError) as exc:
+                      if attempt == 3:
+                          print(f"SonarCloud request timed out after 3 tries for {endpoint}; retrying in next poll.", flush=True)
+                          return None
+                      print(f"Transient SonarCloud request error for {endpoint}: {exc}; retry {attempt}/3.", flush=True)
+                      time.sleep(attempt)
 
-            echo "Waiting for SonarCloud analysis of $HEAD_SHA (attempt $attempt/30)."
-            sleep 30
-          done
+          analysis = None
+          quality_gate = None
+          analysis_is_usable = False
+          for attempt in range(1, 91):
+              pull_requests = get_json("project_pull_requests/list", project=project_key)
+              if pull_requests is None:
+                  time.sleep(10)
+                  continue
+              analysis = next((item for item in pull_requests.get("pullRequests", [])
+                               if item.get("key") == pr_number), None)
+              analysis_sha = (analysis or {}).get("commit", {}).get("sha")
+              analysis_is_usable = bool(analysis_sha == head_sha)
+              if analysis_sha and not analysis_is_usable:
+                  analysis_is_usable = only_ci_files_changed_since(analysis_sha)
+                  if analysis_is_usable:
+                      print(f"Reusing SonarCloud analysis {analysis_sha}; PR changes since then are only workflow or Dev Container files.", flush=True)
+              if analysis_is_usable:
+                  quality_gate = get_json(
+                      "qualitygates/project_status", projectKey=project_key, pullRequest=pr_number
+                  )
+                  gate_status = (quality_gate or {}).get("projectStatus", {}).get("status")
+                  if gate_status in ("OK", "ERROR"):
+                      break
+              print(f"Waiting for SonarCloud analysis of {head_sha} (attempt {attempt}/90).", flush=True)
+              time.sleep(10)
 
-          if [[ "$(jq -r '.commit.sha // empty' <<< "${analysis:-null}")" != "$HEAD_SHA" ]]; then
-            echo "SonarCloud did not publish an analysis for PR $PR_NUMBER at $HEAD_SHA within 15 minutes." >&2
-            exit 1
-          fi
+          if not analysis or not analysis_is_usable:
+              raise SystemExit(f"SonarCloud did not publish a usable analysis for PR {pr_number} at {head_sha} within 15 minutes.")
 
-          gate_status=$(jq -r '.projectStatus.status // empty' <<< "${quality_gate:-null}")
-          if [[ "$gate_status" != "OK" ]]; then
-            echo "SonarCloud quality gate status: ${gate_status:-missing}." >&2
-            jq -r '.projectStatus.conditions[]? | "\(.status): \(.metricKey) actual=\(.actualValue // "n/a") threshold=\(.comparator) \(.errorThreshold // "n/a")"' <<< "$quality_gate" >&2
-            exit 1
-          fi
+          project_status = (quality_gate or {}).get("projectStatus", {})
+          gate_status = project_status.get("status")
+          if gate_status != "OK":
+              print(f"SonarCloud quality gate status: {gate_status or 'missing'}.", flush=True)
+              for condition in project_status.get("conditions", []):
+                  print(f"{condition.get('status')}: {condition.get('metricKey')} actual={condition.get('actualValue', 'n/a')} threshold={condition.get('comparator')} {condition.get('errorThreshold', 'n/a')}", flush=True)
+              raise SystemExit(1)
 
-          issues=$(curl --fail --silent --show-error \
-            --get "$api/issues/search" \
-            --data-urlencode "componentKeys=$PROJECT_KEY" \
-            --data-urlencode "pullRequest=$PR_NUMBER" \
-            --data-urlencode "sinceLeakPeriod=true" \
-            --data-urlencode "statuses=OPEN,CONFIRMED" \
-            --data-urlencode "ps=100")
-          issue_count=$(jq -r '.total' <<< "$issues")
-          echo "SonarCloud quality gate: $gate_status. Open or confirmed issues in new code: $issue_count."
-
-          if (( issue_count > 0 )); then
-            jq -r '.issues[] | "\(.severity) \(.rule) \(.component | sub("^[^:]+:"; "")):\(.line // 0) — \(.message)"' <<< "$issues" >&2
-            echo "Resolve all open or confirmed SonarCloud issues in the PR's new code." >&2
-            exit 1
-          fi
+          issues = get_json(
+              "issues/search", componentKeys=project_key, pullRequest=pr_number,
+              sinceLeakPeriod="true", statuses="OPEN,CONFIRMED", ps=100,
+          )
+          if issues is None:
+              raise SystemExit("Could not retrieve SonarCloud issues after transient request failures.")
+          issue_count = issues.get("total", 0)
+          print(f"SonarCloud quality gate: {gate_status}. Open or confirmed issues in new code: {issue_count}.")
+          if issue_count:
+              for issue in issues.get("issues", []):
+                  component = issue.get("component", "").split(":", 1)[-1]
+                  print(f"{issue.get('severity')} {issue.get('rule')} {component}:{issue.get('line', 0)} — {issue.get('message')}")
+              raise SystemExit("Resolve all open or confirmed SonarCloud issues in the PR's new code.")
+          PY

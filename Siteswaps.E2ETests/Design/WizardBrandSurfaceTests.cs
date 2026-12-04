@@ -13,7 +13,7 @@ public class WizardBrandSurfaceTests(SharedBlazorFixture host) : IClassFixture<S
     [Fact]
     public async Task Wizard_CssTokens_MatchPassingZoneBrand()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(host);
 
         DesignColor
             .NormalizeHex(await design.CssVarAsync("--decision-color-text-secondary"))
@@ -41,7 +41,7 @@ public class WizardBrandSurfaceTests(SharedBlazorFixture host) : IClassFixture<S
     [Fact]
     public async Task Wizard_PageBackground_IsLavenderBrandWash()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(host);
         var background = await design.StyleAsync(design.Wizard.Root, "background-color");
         DesignColor
             .EqualsHex(background, DesignColor.BrandLavenderBg)
@@ -53,7 +53,7 @@ public class WizardBrandSurfaceTests(SharedBlazorFixture host) : IClassFixture<S
     [Fact]
     public async Task Wizard_Header_UsesBrandPurpleGradient()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(host);
         var backgroundImage = await design.StyleAsync(design.Header, "background-image");
         var backgroundColor = await design.StyleAsync(design.Header, "background-color");
         var combined = $"{backgroundImage} {backgroundColor}";
@@ -76,7 +76,7 @@ public class WizardBrandSurfaceTests(SharedBlazorFixture host) : IClassFixture<S
     [Fact]
     public async Task Wizard_Fonts_UseBalooDisplayAndNunitoBody()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(host);
 
         var pageFont = await design.StyleAsync(design.Wizard.Root, "font-family");
         pageFont.Should().ContainEquivalentOf("Nunito");
