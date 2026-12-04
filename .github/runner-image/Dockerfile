@@ -1,4 +1,5 @@
-# Juggling's Microsandbox Actions runner image. Build from the repository root.
+# Juggling's Microsandbox Actions runner image. Use create-source-archive.sh
+# before building from the repository root.
 FROM ghcr.io/actions/actions-runner:2.338.2
 
 ENV DOTNET_ROOT=/usr/share/dotnet \
@@ -109,7 +110,11 @@ RUN set -eu; \
 # Precompile the default-branch checkout into the exact Actions workspace.
 # PR checkout uses clean:false so unchanged bin/obj outputs remain incremental
 # build inputs; changed projects are rebuilt before their tests run.
-COPY . .
+# The Ansible build context is an archive of tracked files with secret-like
+# paths excluded, rather than a recursive copy of the runner host's context.
+COPY .github/runner-image/source.tar /tmp/juggling-source.tar
+RUN tar -xf /tmp/juggling-source.tar -C /home/runner/_work/Juggling/Juggling \
+    && rm /tmp/juggling-source.tar
 RUN git init \
     && git remote add origin https://github.com/Sopor10/Juggling \
     && git config user.name "Juggling runner image" \
