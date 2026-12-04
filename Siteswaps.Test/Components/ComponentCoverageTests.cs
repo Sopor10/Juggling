@@ -112,7 +112,7 @@ public sealed class LightweightComponentRenderingTests
         );
 
         Assert.That(cut.FindAll(".sdv-beat"), Has.Count.EqualTo(2));
-        Assert.That(cut.Markup, Does.Contain("Ziel B"));
+        Assert.That(cut.Markup, Does.Contain("Target B"));
         Assert.That(cut.Markup, Does.Contain("Hand R"));
         Assert.That(cut.Markup, Does.Contain("Orbit 1"));
         await DesignFixtureTestSupport.VerifyHtmlAsync(cut.Markup);
