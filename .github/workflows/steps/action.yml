@@ -17,20 +17,53 @@ runs:
   using: 'composite'
   steps:
     - name: Start preinstalled Playwright browser server
-      if: inputs.test-project == 'Siteswaps.E2ETests/Siteswaps.E2ETests.csproj'
+      # The full solution includes Siteswaps.Design.Tests, which also needs a
+      # Playwright endpoint. Starting the image-baked server avoids relying on
+      # a Testcontainers browser with a port mapping that cannot be reused
+      # safely across ephemeral sandboxes.
+      if: inputs.test-project != 'Siteswaps.Test/Siteswaps.Test.csproj'
       run: |
-        log_file="$RUNNER_TEMP/playwright-server.log"
-        nohup dotnet /opt/playwright-cli/out/PlaywrightCli.dll run-server \
-          --port 3000 --host 127.0.0.1 >"$log_file" 2>&1 &
-        for attempt in $(seq 1 15); do
-          if grep -q "Listening on" "$log_file"; then
-            echo "PLAYWRIGHT_WS=ws://127.0.0.1:3000/" >> "$GITHUB_ENV"
-            exit 0
-          fi
-          sleep 1
-        done
-        cat "$log_file" >&2
-        exit 1
+        python3 - <<'PY'
+        import os
+        import pathlib
+        import signal
+        import subprocess
+        import sys
+        import time
+
+        temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+        log_path = temp / "playwright-server.log"
+        pid_path = temp / "playwright-server.pid"
+        with log_path.open("wb") as log:
+            server = subprocess.Popen(
+                [
+                    "dotnet",
+                    "/opt/playwright-cli/out/PlaywrightCli.dll",
+                    "run-server",
+                    "--port",
+                    "3000",
+                    "--host",
+                    "127.0.0.1",
+                ],
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
+        pid_path.write_text(f"{server.pid}\n", encoding="ascii")
+        for _ in range(15):
+            if b"Listening on" in log_path.read_bytes():
+                sys.exit(0)
+            if server.poll() is not None:
+                break
+            time.sleep(1)
+        try:
+            os.killpg(server.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        sys.stderr.write(log_path.read_text(encoding="utf-8", errors="replace"))
+        sys.exit("Playwright server did not start within 15 seconds.")
+        PY
+        echo "PLAYWRIGHT_WS=ws://127.0.0.1:3000/" >> "$GITHUB_ENV"
       shell: bash
     - name: Restore NuGet dependencies
       if: inputs.restore-required != 'false'
@@ -93,5 +126,37 @@ runs:
             dotnet test "$test_project" --no-build --no-restore --filter "$test_filter"
           fi
         fi
+      shell: bash
+    - name: Stop preinstalled Playwright browser server
+      if: always() && inputs.test-project != 'Siteswaps.Test/Siteswaps.Test.csproj'
+      run: |
+        python3 - <<'PY'
+        import os
+        import pathlib
+        import signal
+        import time
+
+        pid_path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "playwright-server.pid"
+        if not pid_path.exists():
+            raise SystemExit(0)
+        try:
+            pgid = int(pid_path.read_text(encoding="ascii").strip())
+            os.killpg(pgid, signal.SIGTERM)
+        except (ProcessLookupError, ValueError):
+            raise SystemExit(0)
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            try:
+                os.killpg(pgid, 0)
+            except ProcessLookupError:
+                break
+            time.sleep(0.2)
+        else:
+            try:
+                os.killpg(pgid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        pid_path.unlink(missing_ok=True)
+        PY
       shell: bash
 
