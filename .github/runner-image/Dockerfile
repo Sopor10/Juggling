@@ -144,6 +144,7 @@ RUN tar -xf /tmp/juggling-source.tar -C /home/runner/_work/Juggling/Juggling \
     && git commit --quiet --message "Runner image source snapshot" \
     && git config juggling.imageSourceCommit "$(git rev-parse HEAD)" \
     && dotnet build Juggling.slnx --no-restore --configuration Debug -m:8 \
+      -p:AspireUseCliBundle=false \
     && dotnet publish Webassembly/Webassembly.csproj --no-restore --configuration Release -m:8 \
       --output /opt/juggling-preview-publish -p:GHPages=true -p:GHPagesBase=/ \
     && chown -R runner:runner /opt/juggling-preview-publish \
