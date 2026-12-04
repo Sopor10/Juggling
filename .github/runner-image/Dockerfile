@@ -126,13 +126,13 @@ RUN tar -xf /tmp/juggling-source.tar -C /home/runner/_work/Juggling/Juggling \
          exit 1; \
        fi \
     && git commit --quiet --message "Runner image source snapshot" \
-    && git config juggling.imageSourceCommit "$(git rev-parse HEAD)"
-RUN find . -path './.git' -prune -o \
+    && git config juggling.imageSourceCommit "$(git rev-parse HEAD)" \
+    && find . -path './.git' -prune -o \
       -type d \( -name bin -o -name obj \) -prune -o \
       -type f -print0 \
     | sort -z \
-    | xargs -0 -r sha256sum > /opt/juggling-source.sha256
-RUN dotnet build Juggling.slnx --no-restore --configuration Debug -m:8 \
+    | xargs -0 -r sha256sum > /opt/juggling-source.sha256 \
+    && dotnet build Juggling.slnx --no-restore --configuration Debug -m:8 \
     && chown -R runner:runner /home/runner/_work /home/runner/.nuget /ms-playwright
 
 USER runner
