@@ -28,9 +28,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       --proto '=https' --proto-redir '=https' \
       --output /tmp/dotnet-install.sh https://dot.net/v1/dotnet-install.sh \
     && bash /tmp/dotnet-install.sh --version 11.0.100 --architecture x64 --install-dir /usr/share/dotnet \
-    && rm /tmp/dotnet-install.sh
-
-RUN mkdir -p /home/runner/.nuget/packages /ms-playwright \
+    && rm /tmp/dotnet-install.sh \
+    && mkdir -p /home/runner/.nuget/packages /ms-playwright \
     && chown -R runner:runner /home/runner /ms-playwright
 
 WORKDIR /home/runner/_work/Juggling/Juggling
@@ -81,15 +80,19 @@ COPY Siteswaps.Test/Siteswaps.Test.csproj Siteswaps.Test/
 COPY Webassembly/Webassembly.csproj Webassembly/
 COPY docs/docs.csproj docs/
 
-RUN csharpier_version="$(sed -n 's/.*\"version\": \"\([^\"]*\)\".*/\1/p' .config/dotnet-tools.json | head -n 1)" \
-    && test -n "$csharpier_version" \
-    && dotnet tool install --tool-path /usr/share/dotnet/tools csharpier --version "$csharpier_version" \
-    && dotnet restore Juggling.slnx
-
 # Build a small Playwright CLI host before copying application sources. This
 # lets browser binaries stay cached when only project source changes.
 RUN set -eu; \
-    version="$(sed -n 's/.*PackageVersion Include="Microsoft.Playwright" Version="\([^"]*\)".*/\1/p' Directory.Packages.props | head -n 1)"; \
+    csharpier_version="$(sed -n 's/.*\"version\": \"\([^\"]*\)\".*/\1/p' .config/dotnet-tools.json | head -n 1)"; \
+    test -n "$csharpier_version"; \
+    dotnet tool install --tool-path /usr/share/dotnet/tools csharpier --version "$csharpier_version"; \
+    dotnet restore Juggling.slnx; \
+    version="$(
+      sed -n \
+        's/.*PackageVersion Include="Microsoft.Playwright" Version="\([^\"]*\)".*/\1/p' \
+        Directory.Packages.props \
+        | head -n 1
+    )"; \
     test -n "$version"; \
     mkdir -p /opt/playwright-cli; \
     printf '%s\n' \
@@ -114,14 +117,17 @@ RUN set -eu; \
 # paths excluded, rather than a recursive copy of the runner host's context.
 COPY .github/runner-image/source.tar /tmp/juggling-source.tar
 RUN tar -xf /tmp/juggling-source.tar -C /home/runner/_work/Juggling/Juggling \
-    && rm /tmp/juggling-source.tar
-RUN git init \
+    && rm /tmp/juggling-source.tar \
+    && git init \
     && git remote add origin https://github.com/Sopor10/Juggling \
     && git config user.name "Juggling runner image" \
     && git config user.email "runner-image@localhost" \
     && printf 'bin/\nobj/\n' > .git/info/exclude \
     && git add --all \
-    && if git ls-files | grep -Eq '(^|/)(bin|obj)/'; then echo 'Build outputs must not be tracked in the runner snapshot' >&2; exit 1; fi \
+    && if git ls-files | grep -Eq '(^|/)(bin|obj)/'; then \
+         echo 'Build outputs must not be tracked in the runner snapshot' >&2; \
+         exit 1; \
+       fi \
     && git commit --quiet --message "Runner image source snapshot" \
     && git config juggling.imageSourceCommit "$(git rev-parse HEAD)"
 RUN find . -path './.git' -prune -o \

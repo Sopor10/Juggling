@@ -54,6 +54,8 @@ runs:
               *.cs)
                 if [[ -f "$path" ]]; then changed_csharp_files+=("$path"); fi
                 ;;
+              *)
+                ;;
             esac
           done < "$RUNNER_TEMP/changed-files.txt"
         fi

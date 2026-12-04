@@ -41,6 +41,8 @@ jobs:
                 .dockerignore|.gitignore|.vscode/*|.github/runner-image/Dockerfile|Dockerfile*|*/Dockerfile*|bin/*|*/bin/*|obj/*|*/obj/*)
                   continue
                   ;;
+                *)
+                  ;;
               esac
               echo "Runner image cache diff: $path"
               if [[ -f "$path" ]]; then
@@ -78,10 +80,14 @@ jobs:
                   build_required=true
                   restore_required=true
                   ;;
+                *)
+                  ;;
               esac
               case "$path" in
                 *.csproj|*.props|*.targets|nuget.config|global.json|Directory.Packages.props|*.slnx|*.sln)
                   restore_required=true
+                  ;;
+                *)
                   ;;
               esac
             done < "$RUNNER_TEMP/image-source-diff.txt"
@@ -95,6 +101,8 @@ jobs:
                 .dockerignore|.gitignore|.vscode/*|.github/runner-image/Dockerfile|Dockerfile*|*/Dockerfile*)
                   unset "image_hashes[$path]"
                   continue
+                  ;;
+                *)
                   ;;
               esac
               current_hash="$(sha256sum -- "./$path")"
@@ -117,10 +125,14 @@ jobs:
                     build_required=true
                     restore_required=true
                     ;;
+                  *)
+                    ;;
                 esac
                 case "$path" in
                   *.csproj|*.props|*.targets|nuget.config|global.json|Directory.Packages.props|*.slnx|*.sln)
                     restore_required=true
+                    ;;
+                  *)
                     ;;
                 esac
               fi
@@ -129,6 +141,7 @@ jobs:
             for path in "${!image_hashes[@]}"; do
               case "$path" in
                 .dockerignore|.gitignore|.vscode/*|.github/runner-image/Dockerfile|Dockerfile*|*/Dockerfile*) continue ;;
+                *) ;;
               esac
               echo "Runner image source-only path: $path"
               if [[ "$path" == *.csproj ]]; then
@@ -218,6 +231,8 @@ jobs:
                   unset "image_hashes[$path]"
                   continue
                   ;;
+                *)
+                  ;;
               esac
               current_hash="$(sha256sum -- "./$path")"
               current_hash="${current_hash%% *}"
@@ -239,10 +254,14 @@ jobs:
                     build_required=true
                     restore_required=true
                     ;;
+                  *)
+                    ;;
                 esac
                 case "$path" in
                   *.csproj|*.props|*.targets|nuget.config|global.json|Directory.Packages.props|*.slnx|*.sln)
                     restore_required=true
+                    ;;
+                  *)
                     ;;
                 esac
               fi
@@ -251,6 +270,7 @@ jobs:
             for path in "${!image_hashes[@]}"; do
               case "$path" in
                 .dockerignore|.gitignore|.vscode/*|.github/runner-image/Dockerfile|Dockerfile*|*/Dockerfile*) continue ;;
+                *) ;;
               esac
               echo "Runner image source-only path: $path"
               if [[ "$path" == *.csproj ]]; then
