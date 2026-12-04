@@ -39,6 +39,7 @@ jobs:
         with:
           test-project: ${{ (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'pr')) && 'Siteswaps.Test/Siteswaps.Test.csproj' || 'Juggling.slnx' }}
           test-filter: ${{ (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'pr')) && 'FullyQualifiedName~Siteswaps.Test' || 'FullyQualifiedName!~Siteswaps.E2ETests' }}
+          msbuild-max-cpu-count: ${{ (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'pr')) && '4' || '1' }}
 
   e2e:
     name: e2e-${{ matrix.shard }}

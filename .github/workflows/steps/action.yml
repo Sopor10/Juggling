@@ -9,6 +9,10 @@ inputs:
     description: .NET test filter
     required: false
     default: ''
+  msbuild-max-cpu-count:
+    description: Maximum MSBuild worker nodes
+    required: false
+    default: '1'
 runs:
   using: 'composite'
   steps:
@@ -69,7 +73,7 @@ runs:
         if [[ -n "$test_filter" ]]; then
           test_args+=(--filter "$test_filter")
         fi
-        dotnet test "$test_project" -clp:PerformanceSummary "${test_args[@]}"
+        dotnet test "$test_project" -m:"${{ inputs.msbuild-max-cpu-count }}" -clp:PerformanceSummary "${test_args[@]}"
       shell: bash
     - name: Stop preinstalled Playwright browser server
       if: always() && inputs.test-project != 'Siteswaps.Test/Siteswaps.Test.csproj'
