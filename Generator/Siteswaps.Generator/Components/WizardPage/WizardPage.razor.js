@@ -274,7 +274,10 @@ export function initHistory(dotnetHelper, step, isResults = false, url = undefin
   );
 
   const onPopState = (event) => {
-    const path = location.pathname.replace(/\/+$/, '').toLowerCase();
+    let path = location.pathname.toLowerCase();
+    while (path.endsWith('/')) {
+      path = path.slice(0, -1);
+    }
     const isWizardPath =
       path === '' ||
       path === '/' ||

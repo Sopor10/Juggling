@@ -24,7 +24,7 @@ public class SiteswapGenerator
 
     public IEnumerable<Siteswap> Generate(CancellationToken token = default)
     {
-        var cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(token);
+        using var cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(token);
         cancellationTokenSource.CancelAfter(Input.StopCriteria.TimeOut);
 
         var results = new List<Siteswap>();
