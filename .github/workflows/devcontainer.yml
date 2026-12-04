@@ -36,7 +36,7 @@ jobs:
       - name: Start Docker daemon for nested Dev Container
         run: |
           set -euo pipefail
-          sudo dockerd --storage-driver=vfs \
+          sudo dockerd --feature containerd-snapshotter=false --storage-driver=vfs \
             --host=unix:///var/run/docker.sock --group=docker \
             > "$RUNNER_TEMP/dockerd.log" 2>&1 &
           for attempt in $(seq 1 20); do

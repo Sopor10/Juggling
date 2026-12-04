@@ -23,29 +23,50 @@ jobs:
       pull-requests: write
       deployments: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          clean: false
-          fetch-depth: 2
-          persist-credentials: false
-
       - name: Check whether preview output can change
         id: preview-scope
         if: github.event.action != 'closed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          set -euo pipefail
-          relevant=false
-          while IFS= read -r path; do
-            case "$path" in
-              Webassembly/*|Generator/Siteswaps.Generator/*|Siteswaps.Components/*|Siteswaps.Design.Fixtures/*|Siteswap.Details/*|Siteswaps.Analyzers/*|Directory.*|global.json|nuget.config|Juggling.slnx)
-                relevant=true
-                echo "Preview output may change: $path"
-                break
-                ;;
-            esac
-          done < <(git diff --name-only HEAD^1 HEAD)
-          echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+          python3 - <<'PY'
+          import fnmatch
+          import json
+          import os
+          from urllib.request import Request, urlopen
+
+          repository = os.environ["GITHUB_REPOSITORY"]
+          pull_number = os.environ["PR_NUMBER"]
+          token = os.environ["GH_TOKEN"]
+          patterns = (
+              "Webassembly/*", "Generator/Siteswaps.Generator/*", "Generator/Siteswaps.Generator.Core/*", "Siteswaps.Components/*",
+              "Siteswaps.Design.Fixtures/*", "Siteswap.Details/*", "Siteswaps.Analyzers/*",
+              "Directory.*", "global.json", "nuget.config", "Juggling.slnx",
+          )
+          relevant = False
+          page = 1
+          while True:
+              url = f"https://api.github.com/repos/{repository}/pulls/{pull_number}/files?per_page=100&page={page}"
+              request = Request(url, headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {token}",
+                  "X-GitHub-Api-Version": "2022-11-28",
+              })
+              with urlopen(request, timeout=10) as response:
+                  files = json.load(response)
+              if any(fnmatch.fnmatchcase(item["filename"], pattern)
+                     for item in files for pattern in patterns):
+                  relevant = True
+                  break
+              if len(files) < 100:
+                  break
+              page += 1
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"relevant={str(relevant).lower()}\n")
+          print(f"Preview output changed: {relevant}")
+          PY
 
       - name: Reuse the runner image's preview publish
         if: github.event.action != 'closed' && steps.preview-scope.outputs.relevant == 'true'
@@ -65,7 +86,7 @@ jobs:
                 current_hash="${current_hash%% *}"
                 if [[ "${image_hashes[$path]}" != "$current_hash" ]]; then
                   case "$path" in
-                    Webassembly/*|Generator/Siteswaps.Generator/*|Siteswaps.Components/*|Siteswaps.Design.Fixtures/*|Siteswap.Details/*|Siteswaps.Analyzers/*|Directory.*|global.json|nuget.config|Juggling.slnx)
+                    Webassembly/*|Generator/Siteswaps.Generator/*|Generator/Siteswaps.Generator.Core/*|Siteswaps.Components/*|Siteswaps.Design.Fixtures/*|Siteswap.Details/*|Siteswaps.Analyzers/*|Directory.*|global.json|nuget.config|Juggling.slnx)
                       cache_hit=false
                       echo "Preview publish cache miss: $path"
                       break
@@ -74,7 +95,7 @@ jobs:
                   esac
                 fi
                 unset "image_hashes[$path]"
-              elif [[ "$path" == Webassembly/* || "$path" == Generator/Siteswaps.Generator/* || "$path" == Siteswaps.Components/* || "$path" == Siteswaps.Design.Fixtures/* || "$path" == Siteswap.Details/* || "$path" == Siteswaps.Analyzers/* || "$path" == Directory.* || "$path" == global.json || "$path" == nuget.config || "$path" == Juggling.slnx ]]; then
+              elif [[ "$path" == Webassembly/* || "$path" == Generator/Siteswaps.Generator/* || "$path" == Generator/Siteswaps.Generator.Core/* || "$path" == Siteswaps.Components/* || "$path" == Siteswaps.Design.Fixtures/* || "$path" == Siteswap.Details/* || "$path" == Siteswaps.Analyzers/* || "$path" == Directory.* || "$path" == global.json || "$path" == nuget.config || "$path" == Juggling.slnx ]]; then
                 cache_hit=false
                 echo "Preview publish cache miss: new file $path"
                 break
@@ -84,7 +105,7 @@ jobs:
             if [[ "$cache_hit" == true ]]; then
               for path in "${!image_hashes[@]}"; do
                 case "$path" in
-                  Webassembly/*|Generator/Siteswaps.Generator/*|Siteswaps.Components/*|Siteswaps.Design.Fixtures/*|Siteswap.Details/*|Siteswaps.Analyzers/*|Directory.*|global.json|nuget.config|Juggling.slnx)
+                  Webassembly/*|Generator/Siteswaps.Generator/*|Generator/Siteswaps.Generator.Core/*|Siteswaps.Components/*|Siteswaps.Design.Fixtures/*|Siteswap.Details/*|Siteswaps.Analyzers/*|Directory.*|global.json|nuget.config|Juggling.slnx)
                     cache_hit=false
                     echo "Preview publish cache miss: removed file $path"
                     break
