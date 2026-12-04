@@ -4,9 +4,6 @@
 <head>
     
     <meta charset="utf-8" />
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-    <meta http-equiv="Pragma" content="no-cache" />
-    <meta http-equiv="Expires" content="0" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Siteswap Helper</title>
     <base href="/" />
@@ -32,14 +29,17 @@
                     : [navigator.language || navigator.userLanguage];
                 for (const lang of langs) {
                     const primary = String(lang || '').split('-')[0].toLowerCase();
-                    if (primary === 'de' || primary === 'en') {
+                    if (primary === 'de' || primary === 'en' || primary === 'he') {
                         return primary;
                     }
                 }
                 return 'en';
             },
             set: (value) => { window.localStorage['BlazorCulture'] = value; },
-            setDocumentLang: (value) => { document.documentElement.lang = value || 'en'; }
+            setDocumentLang: (value) => {
+                document.documentElement.lang = value || 'en';
+                document.documentElement.dir = value === 'he' ? 'rtl' : 'ltr';
+            }
         };
         window.blazorCulture.setDocumentLang(window.blazorCulture.getPreferred());
     </script>
@@ -59,32 +59,8 @@
     </div>
     <script src="pwa-install.js"></script>
     <script src="sw-registrator.js"></script>
-    <script>
-        window.blazorIsLocalDevelopment = ['localhost', '127.0.0.1', '[::1]']
-            .includes(window.location.hostname)
-            || window.location.hostname.endsWith('.ts.net');
-    </script>
     <script src="_framework/blazor.webassembly.js" autostart="false"></script>
-    <script>
-        Blazor.start({
-            loadBootResource: (type, name, defaultUri, integrity) => {
-                if (!defaultUri.startsWith(window.location.origin)) {
-                    return defaultUri;
-                }
-
-                const previewVersion = document.querySelector('meta[name="app-build-version"]')?.content;
-                if (!window.blazorIsLocalDevelopment && !previewVersion) {
-                    return defaultUri;
-                }
-
-                const separator = defaultUri.includes('?') ? '&' : '?';
-                const cacheKey = window.blazorIsLocalDevelopment
-                    ? `dev=${Date.now()}`
-                    : `v=${encodeURIComponent(previewVersion)}`;
-                return `${defaultUri}${separator}${cacheKey}`;
-            }
-        });
-    </script>
+    <script>Blazor.start();</script>
     <script src="js/bootstrap.bundle.min.js"></script>
 </body>
 

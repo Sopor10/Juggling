@@ -120,7 +120,7 @@ public static class CausalDiagramEditorJifAdapter
 
             if (
                 !jugglerIndex.ContainsKey(node.JugglerId)
-                || !jugglerIndex.ContainsKey(targetJugglerId)
+                || !jugglerIndex.TryGetValue(targetJugglerId, out var targetJugglerIndex)
                 || !handIndex.ContainsKey((node.JugglerId, node.Hand))
             )
                 return false;
@@ -131,9 +131,7 @@ public static class CausalDiagramEditorJifAdapter
             if (!handIndex.ContainsKey((target.JugglerId, target.Hand)))
                 return false;
             var targetTime = target.StartTime + edge.CycleOffset * state.CycleLength;
-            var targetBeatDuration =
-                state.CycleLength
-                / state.Throws.Count(candidate => candidate.JugglerId == targetJugglerId);
+            var targetBeatDuration = state.CycleLength / rowCounts[targetJugglerIndex];
             duration = targetTime - node.StartTime + 2m * targetBeatDuration;
             scaleInputs.Add(targetTime);
             if (duration <= 0 || duration > int.MaxValue)

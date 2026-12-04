@@ -1,9 +1,13 @@
-# PR previews use a commit-specific gh-pages path to avoid stale CDN assets.
+# PR previews use one path per PR; Blazor's service worker updates its assets.
 # Follows https://github.com/rossjrw/pr-preview-action setup + full example.
 
 name: Deploy PR previews
 
-concurrency: preview-${{ github.ref }}
+# Each PR updates one preview path. Cancel an older in-progress deployment so
+# it can't overwrite the newer preview after a later commit finishes first.
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 on:
   pull_request:
@@ -12,66 +16,158 @@ on:
       - reopened
       - synchronize
       - closed
+    paths:
+      - Webassembly/**
+      - Generator/Siteswaps.Generator/**
+      - Generator/Siteswaps.Generator.Core/**
+      - Siteswaps.Components/**
+      - Siteswaps.Design.Fixtures/**
+      - Siteswap.Details/**
+      - Siteswaps.Analyzers/**
+      - Directory.*
+      - global.json
+      - nuget.config
+      - Juggling.slnx
+      - .github/runner-image/Dockerfile
+      - .github/workflows/preview.yml
 
 jobs:
   deploy-preview:
-    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, msb-ephemeral-v2, "msb-${{ github.run_id }}-preview"]
+    timeout-minutes: 30
     permissions:
       contents: write
       pull-requests: write
       deployments: read
     steps:
       - name: Checkout
+        if: github.event.action != 'closed'
         uses: actions/checkout@v7
-
-      - name: Setup .NET SDK
-        if: github.event.action != 'closed'
-        uses: actions/setup-dotnet@v6
         with:
-          global-json-file: global.json
+          clean: false
+          fetch-depth: 1
+          persist-credentials: false
 
-      - name: Install wasm-tools workload
+      - name: Check whether preview output can change
+        id: preview-scope
         if: github.event.action != 'closed'
-        run: dotnet workload install wasm-tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 - <<'PY'
+          import fnmatch
+          import json
+          import os
+          from urllib.request import Request, urlopen
 
-      - name: Publish
-        if: github.event.action != 'closed'
-        run: >
-          dotnet publish Webassembly/Webassembly.csproj
-          -c:Release
-          -o:publish
-          -p:GHPages=true
-          -p:GHPagesBase=/pr-preview/pr-${{ github.event.number }}/
+          repository = os.environ["GITHUB_REPOSITORY"]
+          pull_number = os.environ["PR_NUMBER"]
+          token = os.environ["GH_TOKEN"]
+          patterns = (
+              "Webassembly/*", "Generator/Siteswaps.Generator/*", "Generator/Siteswaps.Generator.Core/*", "Siteswaps.Components/*",
+              "Siteswaps.Design.Fixtures/*", "Siteswap.Details/*", "Siteswaps.Analyzers/*",
+              "Directory.*", "global.json", "nuget.config", "Juggling.slnx",
+          )
+          relevant = False
+          page = 1
+          while True:
+              url = f"https://api.github.com/repos/{repository}/pulls/{pull_number}/files?per_page=100&page={page}"
+              request = Request(url, headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {token}",
+                  "X-GitHub-Api-Version": "2022-11-28",
+              })
+              with urlopen(request, timeout=10) as response:
+                  files = json.load(response)
+              if any(fnmatch.fnmatchcase(item["filename"], pattern)
+                     for item in files for pattern in patterns):
+                  relevant = True
+                  break
+              if len(files) < 100:
+                  break
+              page += 1
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"relevant={str(relevant).lower()}\n")
+          print(f"Preview output changed: {relevant}")
+          PY
+
+      - name: Reuse the runner image's preview publish
+        if: github.event.action != 'closed' && steps.preview-scope.outputs.relevant == 'true'
+        run: |
+          cache_hit=true
+          if [[ ! -f /opt/juggling-source.sha256 ]]; then
+            cache_hit=false
+          else
+            declare -A image_hashes=()
+            while IFS=' ' read -r hash path; do
+              image_hashes["${path#./}"]="$hash"
+            done < /opt/juggling-source.sha256
+
+            while IFS= read -r -d '' path; do
+              if [[ -n "${image_hashes[$path]-}" ]]; then
+                current_hash="$(sha256sum -- "./$path")"
+                current_hash="${current_hash%% *}"
+                if [[ "${image_hashes[$path]}" != "$current_hash" ]]; then
+                  case "$path" in
+                    Webassembly/*|Generator/Siteswaps.Generator/*|Generator/Siteswaps.Generator.Core/*|Siteswaps.Components/*|Siteswaps.Design.Fixtures/*|Siteswap.Details/*|Siteswaps.Analyzers/*|Directory.*|global.json|nuget.config|Juggling.slnx)
+                      cache_hit=false
+                      echo "Preview publish cache miss: $path"
+                      break
+                      ;;
+                    *) ;;
+                  esac
+                fi
+                unset "image_hashes[$path]"
+              elif [[ "$path" == Webassembly/* || "$path" == Generator/Siteswaps.Generator/* || "$path" == Generator/Siteswaps.Generator.Core/* || "$path" == Siteswaps.Components/* || "$path" == Siteswaps.Design.Fixtures/* || "$path" == Siteswap.Details/* || "$path" == Siteswaps.Analyzers/* || "$path" == Directory.* || "$path" == global.json || "$path" == nuget.config || "$path" == Juggling.slnx ]]; then
+                cache_hit=false
+                echo "Preview publish cache miss: new file $path"
+                break
+              fi
+            done < <(git ls-files -z)
+
+            if [[ "$cache_hit" == true ]]; then
+              for path in "${!image_hashes[@]}"; do
+                case "$path" in
+                  Webassembly/*|Generator/Siteswaps.Generator/*|Generator/Siteswaps.Generator.Core/*|Siteswaps.Components/*|Siteswaps.Design.Fixtures/*|Siteswap.Details/*|Siteswaps.Analyzers/*|Directory.*|global.json|nuget.config|Juggling.slnx)
+                    cache_hit=false
+                    echo "Preview publish cache miss: removed file $path"
+                    break
+                    ;;
+                  *) ;;
+                esac
+              done
+            fi
+          fi
+
+          if [[ "$cache_hit" == true ]] && [[ -d /opt/juggling-preview-publish/wwwroot ]]; then
+            mkdir -p publish
+            cp -a /opt/juggling-preview-publish/wwwroot publish/
+            preview_base="/pr-preview/pr-${{ github.event.number }}/"
+            sed -i "s|<base href=\"/\"|<base href=\"${preview_base}\"|" publish/wwwroot/index.html
+            echo "Reused prepublished WebAssembly output from runner image."
+          else
+            echo "Building preview output from checked-out source."
+            dotnet publish Webassembly/Webassembly.csproj \
+              -c:Release -m:4 -o:publish \
+              -p:GHPages=true \
+              -p:GHPagesBase=/pr-preview/pr-${{ github.event.number }}/
+          fi
 
       # GitHub Pages serves its root 404 page for deep links, which gives a
       # PR preview the production base URL. Add an index at this route so the
       # Siteswap Lab state can load inside the preview's own base path.
       - name: Add Siteswap Lab preview route
-        if: github.event.action != 'closed'
+        if: github.event.action != 'closed' && steps.preview-scope.outputs.relevant == 'true'
         run: |
           mkdir -p publish/wwwroot/siteswap-lab
           cp publish/wwwroot/index.html publish/wwwroot/siteswap-lab/index.html
 
-          preview_version="${GITHUB_SHA:0:12}"
-          cp publish/wwwroot/sw-registrator.js "publish/wwwroot/sw-registrator-${preview_version}.js"
-          sed -i "s/sw-registrator\.js/sw-registrator-${preview_version}.js/g" \
-            publish/wwwroot/index.html \
-            publish/wwwroot/siteswap-lab/index.html
-
-      # The normal registrator detects /pr-preview/, unregisters any existing root-scoped
-      # worker and avoids registering another one. Remove the published worker assets too.
-      - name: Disable service worker in preview
-        if: github.event.action != 'closed'
-        run: |
-          rm -f publish/wwwroot/service-worker.js \
-                publish/wwwroot/service-worker.js.br \
-                publish/wwwroot/service-worker.js.gz \
-                publish/wwwroot/service-worker-assets.js \
-                publish/wwwroot/service-worker-assets.js.br \
-                publish/wwwroot/service-worker-assets.js.gz
-
       - name: Deploy preview
         uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
+        if: github.event.action == 'closed' || steps.preview-scope.outputs.relevant == 'true'
         with:
           source-dir: ./publish/wwwroot/
           preview-branch: gh-pages

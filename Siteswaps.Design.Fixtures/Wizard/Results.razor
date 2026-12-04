@@ -13,17 +13,24 @@
 
 <SectionContent SectionName="@WizardShellSections.Body">
     <div id="wizard-panel-3" class="wizard-results-panel" aria-labelledby="wizard-step-tab-3">
-        <ResultsView Results="_results" IsGenerating="false" NumberOfJugglers="2" />
+        <ResultsView Results="ResultItems" IsGenerating="IsGenerating" NumberOfJugglers="NumberOfJugglers" />
     </div>
 </SectionContent>
 
 @code {
     private static readonly IReadOnlySet<int> _visited = new HashSet<int> { 0, 1, 2, 3 };
 
-    private readonly List<Siteswap> _results =
+    [Parameter]
+    public List<Siteswap> ResultItems { get; set; } =
     [
         Siteswap.CreateFromCorrect("777"),
         Siteswap.CreateFromCorrect("975"),
         Siteswap.CreateFromCorrect("966"),
     ];
+
+    [Parameter]
+    public bool IsGenerating { get; set; }
+
+    [Parameter]
+    public int NumberOfJugglers { get; set; } = 2;
 }

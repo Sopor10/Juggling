@@ -1,0 +1,2 @@
+﻿<section id="wizard-panel-2" class="wizard-step active" aria-labelledby="wizard-step-tab-2">Current step</section>
+Compact content

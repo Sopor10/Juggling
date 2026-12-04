@@ -3,8 +3,8 @@ name: aspire-cli
 description: >-
   Start, stop, and inspect this repo's local dev services exclusively through
   the .NET Aspire AppHost via the `aspire` CLI, instead of running
-  `dotnet run` directly in individual projects (Webassembly,
-  Siteswaps.Mcp.Server, etc.). Use whenever you need to run/verify the app
+  `dotnet run` directly in individual projects (Webassembly, etc.). Use
+  whenever you need to run/verify the app
   locally, check if a dev server is already running, find service URLs, or
   are about to run `dotnet run` in Webassembly or another orchestrated
   project.
@@ -15,21 +15,17 @@ disable-model-invocation: false
 
 ## Golden rule
 
-Never start `Webassembly`, `Siteswaps.Mcp.Server`, or any other orchestrated
-project with a raw `dotnet run` / `dotnet watch`. Always go through the
+Never start `Webassembly` or any other orchestrated project with a raw
+`dotnet run` / `dotnet watch`. Always go through the
 Aspire AppHost (`Juggling.AppHost`, referenced in `Juggling.slnx`) via the
 `aspire` CLI. Running projects directly bypasses the AppHost, causes port
 collisions, and leaves orphaned `dotnet` processes that corrupt subsequent
 builds.
 
-The AppHost (`Juggling.AppHost/AppHost.cs`) orchestrates exactly two
-resources: **`Webassembly`** (the Blazor WASM client, routes include
-`/cardstack` and `/wizard`) and **`McpServer`** (`Siteswaps.Mcp.Server`).
-Verified working: `aspire run` starts both as `Healthy` and serves
-`Webassembly` on `http://localhost:7021` (routes `/cardstack`, `/wizard`
-both return 200) and `McpServer` on `http://localhost:5000` /
-`https://localhost:5001`. Exact ports are dynamically assigned per run —
-always read them from the dashboard or `aspire describe`, don't hardcode.
+The AppHost (`Juggling.AppHost/AppHost.cs`) orchestrates the
+**`Webassembly`** Blazor WASM client (routes include `/cardstack` and
+`/wizard`). Exact ports are dynamically assigned per run — always read them
+from the dashboard or `aspire describe`, don't hardcode.
 
 ## Before starting: check for an already-running instance
 
@@ -89,7 +85,7 @@ Dashboard:  https://localhost:17244/login?t=...
 ```
 
 Open the dashboard to see every orchestrated resource — listed there as
-`Webassembly` and `McpServer` (dashboard names get a random suffix, e.g.
+`Webassembly` (dashboard names get a random suffix, e.g.
 `Webassembly-gpacbwnm`) — with its live endpoint URLs, logs, traces, and
 state. Individual resource endpoints are also listed in the console right
 after the dashboard link. For the Webassembly client, append the route
@@ -159,7 +155,7 @@ Fix / prevention:
    (`Stop-Process -Id <id> -Force`).
 3. Always start via `aspire run` (optionally `--isolated` if you
    deliberately need a second parallel instance) — never via `dotnet run`
-   in `Webassembly` or `Siteswaps.Mcp.Server` directly.
+   in `Webassembly` directly.
 4. Always stop via `aspire stop` / `Ctrl+C` on the `aspire run` terminal,
    not by killing the process ad hoc, so child resources shut down
    gracefully.

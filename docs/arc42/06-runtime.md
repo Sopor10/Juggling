@@ -38,41 +38,7 @@ sequenceDiagram
 6. Complete valid patterns are yielded incrementally
 7. UI displays patterns as they arrive
 
-## Scenario 2: Analyze Pattern via MCP
-
-```mermaid
-sequenceDiagram
-    actor AI as AI Assistant
-    participant MCP as MCP Server
-    participant Tool as AnalyzeTool
-    participant Domain as Siteswap
-
-    AI->>MCP: AnalyzeSiteswap("531")
-    MCP->>Tool: AnalyzeSiteswap("531")
-    Tool->>Domain: Siteswap.TryCreate("531")
-    Domain-->>Tool: siteswap instance
-    
-    Tool->>Domain: GetOrbits()
-    Domain-->>Tool: orbit list
-    
-    Tool->>Domain: State, NumberOfObjects, etc.
-    Domain-->>Tool: properties
-    
-    Tool->>MCP: analysis result (JSON)
-    MCP->>AI: formatted response
-```
-
-### Steps
-
-1. AI assistant calls MCP tool with siteswap string
-2. MCP server routes to `AnalyzeSiteswapTool`
-3. Tool parses and validates siteswap
-4. Tool queries domain model for properties
-5. Tool calculates orbits, states, transitions
-6. Results serialized to JSON
-7. AI receives structured analysis data
-
-## Scenario 3: Calculate Transitions
+## Scenario 2: Calculate Transitions
 
 ```mermaid
 sequenceDiagram

@@ -11,7 +11,7 @@ This repository adapts the official [.NET `microbenchmarking` skill](https://git
 ## Rules
 
 1. Benchmark real generation, not factory construction or an unconsumed lazy sequence.
-2. Run Release builds inside the Devcontainer.
+2. Run Release builds on the benchmark host.
 3. Keep input scenarios deterministic and shared by QuickBench and BenchmarkDotNet.
 4. Return or consume benchmark results so dead-code elimination cannot remove work.
 5. Keep setup outside the timed method (`GlobalSetup`); do not add manual loops to BDN methods.

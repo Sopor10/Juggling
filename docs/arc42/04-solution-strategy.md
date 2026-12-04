@@ -9,7 +9,6 @@ The system uses a clean separation between core logic, generation, and presentat
 - **Core Domain** (`Siteswap.Details`): Pure domain logic, no dependencies
 - **Generation** (`Generator.Core`): Backtracking algorithm with filters
 - **Presentation** (`Components`, `WebAssembly`): Blazor UI components
-- **Integration** (`Mcp.Server`): External API layer
 
 **Rationale**: Enables reuse, testability, and independent evolution of layers.
 
@@ -38,8 +37,7 @@ Filters implement a common interface and can be combined with AND/OR logic.
 | **Language** | C# 13 | Strong typing, modern features, performance |
 | **Web UI** | Blazor WebAssembly | Share code with backend, .NET ecosystem |
 | **Visualization** | Mermaid/SVG | Standard formats, lightweight |
-| **AI Integration** | MCP Protocol | Standardized LLM tool interface |
-| **Testing** | xUnit + Playwright | Unit and E2E coverage |
+| **Testing** | NUnit + Microsoft Testing Platform + Playwright | Unit, component, E2E, and design screenshot coverage |
 
 ## Quality Approach
 

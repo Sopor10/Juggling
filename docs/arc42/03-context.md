@@ -5,17 +5,14 @@
 ```mermaid
 graph TB
     Juggler[Juggler/User]
-    AI[AI Assistant]
     Browser[Web Browser]
     
     System[Siteswap System]
     
     Juggler -->|generates patterns| System
     Juggler -->|analyzes patterns| System
-    AI -->|MCP protocol| System
     System -->|visualizations| Browser
     System -->|pattern data| Juggler
-    System -->|analysis results| AI
 ```
 
 ### External Entities
@@ -23,7 +20,6 @@ graph TB
 | Entity | Interface | Purpose |
 |--------|-----------|---------|
 | **Juggler** | Web UI | Explore and learn patterns, plan routines |
-| **AI Assistant** | MCP Server | Generate patterns via natural language, analyze specific patterns |
 | **Web Browser** | HTTP/WebAssembly | Render UI, run client-side logic |
 
 ## Technical Context
@@ -36,7 +32,6 @@ graph TB
     end
     
     subgraph "Server Side"
-        MCP[MCP Server]
         WebHost[Web Host]
     end
     
@@ -51,8 +46,6 @@ graph TB
     Components --> Details
     Components --> Generator
     
-    MCP --> Details
-    MCP --> Generator
     
     WebHost --> WASM
 ```
@@ -62,6 +55,5 @@ graph TB
 | Interface | Technology | Data Format |
 |-----------|------------|-------------|
 | **Web UI** | Blazor WebAssembly + HTTP | HTML/CSS/JS, JSON |
-| **MCP Server** | stdio/HTTP | JSON-RPC |
 | **Library API** | .NET assemblies | In-memory objects |
 

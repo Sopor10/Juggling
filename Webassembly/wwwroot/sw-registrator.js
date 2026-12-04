@@ -28,59 +28,16 @@
     }
 
     function shouldRegisterServiceWorker() {
-        const baseHref = document.querySelector('base')?.href || `${window.location.origin}/`;
-        const basePath = new URL(baseHref).pathname;
         const host = window.location.hostname;
         const isLocalHost = host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
         const isTailscaleHost = host.endsWith('.ts.net');
         const isEmbeddedIdeBrowser = /Electron|Cursor\//i.test(navigator.userAgent || '');
-        return !basePath.includes('/pr-preview/') && !isLocalHost && !isTailscaleHost && !isEmbeddedIdeBrowser;
-    }
-
-    async function unregisterAll() {
-        const regs = await navigator.serviceWorker.getRegistrations?.() ?? [];
-        await Promise.all(regs.map(r => r.unregister()));
+        return !isLocalHost && !isTailscaleHost && !isEmbeddedIdeBrowser;
     }
 
     function getBaseHref() {
         const href = document.querySelector('base')?.href || `${window.location.origin}/`;
         return href.endsWith('/') ? href : `${href}/`;
-    }
-
-    function getAssetsManifestUrl() {
-        const url = new URL('service-worker-assets.js', getBaseHref());
-        url.searchParams.set('_', Date.now().toString());
-        return url;
-    }
-
-    async function fetchBootFingerprint() {
-        const response = await fetch(getAssetsManifestUrl(), { cache: 'no-store' });
-        if (!response.ok) {
-            throw new Error(`service-worker-assets.js fetch failed: ${response.status}`);
-        }
-
-        const text = await response.text();
-        const versionMatch = text.match(/"version"\s*:\s*"([^"]+)"/);
-        if (versionMatch) {
-            return versionMatch[1];
-        }
-
-        throw new Error('service-worker-assets.js missing version fingerprint');
-    }
-
-    async function captureCurrentBootFingerprint() {
-        const existing = sessionStorage.getItem('appBootFingerprint');
-        if (existing) {
-            return existing;
-        }
-
-        try {
-            const fingerprint = await fetchBootFingerprint();
-            sessionStorage.setItem('appBootFingerprint', fingerprint);
-            return fingerprint;
-        } catch {
-            return null;
-        }
     }
 
     function trackWorker(reg, worker) {
@@ -111,7 +68,6 @@
 
     async function initServiceWorker() {
         if (!isServiceWorkerSupported() || !shouldRegisterServiceWorker()) {
-            await unregisterAll().catch(() => { });
             return null;
         }
 
@@ -129,7 +85,6 @@
             }
         });
 
-        await captureCurrentBootFingerprint();
         return reg;
     }
 
@@ -139,11 +94,6 @@
         }
 
         return initServiceWorker();
-    }
-
-    async function clearAllCaches() {
-        const cacheKeys = await caches.keys();
-        await Promise.all(cacheKeys.map(key => caches.delete(key)));
     }
 
     window.appUpdate = {
@@ -165,19 +115,7 @@
                 return { status: 'UpdateAvailable' };
             }
 
-            try {
-                const currentFingerprint = sessionStorage.getItem('appBootFingerprint');
-                const remoteFingerprint = await fetchBootFingerprint();
-
-                if (currentFingerprint && remoteFingerprint !== currentFingerprint) {
-                    setUpdateAvailable(true);
-                    return { status: 'UpdateAvailable' };
-                }
-
-                return { status: 'UpToDate' };
-            } catch (error) {
-                return { status: 'CheckFailed', message: String(error) };
-            }
+            return { status: reg.waiting ? 'UpdateAvailable' : 'UpToDate' };
         },
 
         async applyUpdate() {
@@ -188,10 +126,6 @@
                 reg.waiting.postMessage({ type: 'SKIP_WAITING' });
                 return;
             }
-
-            await clearAllCaches();
-            await unregisterAll().catch(() => { });
-            sessionStorage.removeItem('appBootFingerprint');
             window.location.reload();
         },
 
