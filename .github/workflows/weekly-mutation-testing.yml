@@ -4,42 +4,49 @@ on:
   schedule:
     - cron: '0 3 * * 1'
   workflow_dispatch:
+    inputs:
+      target:
+        description: Mutation target to run
+        type: choice
+        options:
+          - all
+          - Siteswap.Details
+          - Siteswaps.Jif.Components
+          - Siteswaps.Components
+          - Generator/Siteswaps.Generator.Core
+          - Generator/Siteswaps.Generator
+        default: all
+        required: true
 
 permissions:
   contents: read
 
 jobs:
   mutation-tests:
-    name: Stryker on main
-    runs-on: ubuntu-latest
-    timeout-minutes: 180
+    name: Stryker on main (${{ matrix.target }})
+    runs-on: [self-hosted, msb-ephemeral-v2, "msb-${{ github.run_id }}-mutation-${{ strategy.job-index }}"]
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON((inputs.target == '' || inputs.target == 'all') && '["Siteswap.Details","Siteswaps.Jif.Components","Siteswaps.Components","Generator/Siteswaps.Generator.Core","Generator/Siteswaps.Generator"]' || format('["{0}"]', inputs.target)) }}
     steps:
       - name: Checkout main
         uses: actions/checkout@v7
         with:
           ref: main
+          clean: false
+          fetch-depth: 1
+          persist-credentials: false
 
-      - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 11.0.100
+      - name: Run Stryker against the PR test suite
+        run: ./scripts/run-pr-mutation-tests.sh '${{ matrix.target }}'
 
-      - name: Restore tools
-        run: dotnet tool restore
-
-      - name: Restore mutation test projects
-        run: |
-          dotnet restore Generator/Siteswaps.Generator.Test/Siteswaps.Generator.Test.csproj
-          dotnet restore Siteswaps.Test/Siteswaps.Test.csproj
-
-      - name: Run Stryker against PR test suite
-        run: ./scripts/run-pr-mutation-tests.sh
-
-      - name: Upload Stryker reports
+      - name: Upload Stryker report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: stryker-main-${{ github.run_number }}
+          name: stryker-${{ strategy.job-index }}-${{ github.run_number }}
           path: '**/StrykerOutput/**/reports/mutation-report.html'
           if-no-files-found: error
           retention-days: 90
