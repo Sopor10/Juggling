@@ -95,6 +95,13 @@ RUN set -eu; \
       Directory.Packages.props | head -n 1)"; \
     test -n "$aspire_version"; \
     HOME=/home/runner dotnet tool restore; \
+    for tool_id in csharpier verify.tool dotnet-stryker; do \
+      tool_version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["tools"][sys.argv[2]]["version"])' .config/dotnet-tools.json "$tool_id")"; \
+      dotnet tool install --tool-path /home/runner/.dotnet/tools "$tool_id" --version "$tool_version"; \
+    done; \
+    test -x /home/runner/.dotnet/tools/csharpier; \
+    test -x /home/runner/.dotnet/tools/dotnet-verify; \
+    test -x /home/runner/.dotnet/tools/dotnet-stryker; \
     dotnet tool install --tool-path /usr/local/share/aspire-cli Aspire.Cli --version "$aspire_version"; \
     ln -sfn /usr/local/share/aspire-cli/aspire /usr/local/bin/aspire; \
     HOME=/home/runner aspire setup --non-interactive; \
