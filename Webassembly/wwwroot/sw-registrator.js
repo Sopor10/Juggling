@@ -157,5 +157,7 @@
         window.appUpdate.subscribe(wrapper);
     };
 
-    initServiceWorker();
+    void initServiceWorker().catch(error => {
+        console.error('Service worker initialization failed.', error);
+    });
 })();

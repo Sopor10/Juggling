@@ -543,7 +543,10 @@
     border: 0;
     background: transparent;
     color: var(--decision-color-brand-accent);
-    font: 800 .72rem/1 inherit;
+    font-family: inherit;
+    font-size: .72rem;
+    font-weight: 800;
+    line-height: 1;
     cursor: pointer;
 }
 
@@ -837,7 +840,10 @@
     border-radius: 9px;
     background: var(--decision-color-white);
     color: var(--decision-color-text-strong);
-    font: 900 1rem/1 inherit;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 900;
+    line-height: 1;
     text-align: center;
 }
 
@@ -889,7 +895,10 @@
     border-radius: 9px;
     background: var(--decision-color-white);
     color: var(--decision-color-text-strong);
-    font: 800 .82rem/1.35 inherit;
+    font-family: inherit;
+    font-size: .82rem;
+    font-weight: 800;
+    line-height: 1.35;
 }
 
 .lab-incoming-list {

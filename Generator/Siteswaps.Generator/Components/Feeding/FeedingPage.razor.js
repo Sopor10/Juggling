@@ -7,7 +7,10 @@ export function initHistory(dotnetHelper, phase) {
   );
 
   const onPopState = (event) => {
-    const path = location.pathname.replace(/\/+$/, '').toLowerCase();
+    let path = location.pathname.toLowerCase();
+    while (path.endsWith('/')) {
+      path = path.slice(0, -1);
+    }
     if (!path.endsWith('/feeding')) {
       return;
     }

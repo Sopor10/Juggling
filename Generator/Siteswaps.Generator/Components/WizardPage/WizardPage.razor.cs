@@ -268,7 +268,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
     [JSInvokable]
     public async Task OnBrowserPopState(int step, bool isResults, string url)
     {
-        State.GenerationCancellation?.Cancel();
+        await CancelGenerationAsync();
         _isStartingGeneration = false;
         var restored = RestoreUrlState(url);
         if (!restored)
@@ -464,7 +464,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
         if (State.Phase != WizardPhase.Editing)
         {
-            State.GenerationCancellation?.Cancel();
+            await CancelGenerationAsync();
             State.Phase = WizardPhase.Editing;
             State.CurrentStep = step;
             State.MarkVisited(step);
@@ -558,7 +558,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
         }
 
         _isStartingGeneration = true;
-        State.GenerationCancellation?.Cancel();
+        await CancelGenerationAsync();
         var cts = new CancellationTokenSource();
         State.GenerationCancellation = cts;
 
@@ -742,11 +742,19 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
         }
     }
 
-    private void CancelGeneration() => State.GenerationCancellation?.Cancel();
+    private Task CancelGeneration() => CancelGenerationAsync();
+
+    private async Task CancelGenerationAsync()
+    {
+        if (State.GenerationCancellation is not null)
+        {
+            await State.GenerationCancellation.CancelAsync();
+        }
+    }
 
     private async Task BackToEditing()
     {
-        State.GenerationCancellation?.Cancel();
+        await CancelGenerationAsync();
         if (_loadedResultsDeepLink)
         {
             State.Phase = WizardPhase.Editing;
@@ -897,7 +905,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         Navigation.LocationChanged -= OnLocationChanged;
-        State.GenerationCancellation?.Cancel();
+        await CancelGenerationAsync();
 
         try
         {
