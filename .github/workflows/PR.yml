@@ -24,7 +24,9 @@ permissions:
 jobs:
   deploy:
     name: lint-and-unit-tests
-    runs-on: [self-hosted, msb-ephemeral-v2]
+    # JIT runners share the base labels. A per-run label prevents GitHub from
+    # assigning this job to a different job's sandbox while several are queued.
+    runs-on: [self-hosted, msb-ephemeral-v2, "msb-${{ github.run_id }}-pr-validation"]
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 55
     steps:
@@ -43,7 +45,7 @@ jobs:
 
   e2e:
     name: e2e-${{ matrix.shard }}
-    runs-on: [self-hosted, msb-ephemeral-v2]
+    runs-on: [self-hosted, msb-ephemeral-v2, "msb-${{ github.run_id }}-e2e-${{ matrix.shard }}"]
     if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.suite == 'main')
     timeout-minutes: 55
     strategy:
@@ -85,7 +87,7 @@ jobs:
     needs:
       - deploy
       - e2e
-    runs-on: [self-hosted, msb-ephemeral-v2]
+    runs-on: [self-hosted, msb-ephemeral-v2, "msb-${{ github.run_id }}-publish-pages"]
     timeout-minutes: 30
     concurrency:
       group: pages-production

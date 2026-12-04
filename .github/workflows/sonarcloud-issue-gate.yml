@@ -21,7 +21,7 @@ jobs:
   gate:
     name: SonarCloud Issue Gate
     if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, msb-ephemeral-v2]
+    runs-on: [self-hosted, msb-ephemeral-v2, "msb-${{ github.run_id }}-sonar-gate"]
     timeout-minutes: 20
     steps:
       - name: Wait for SonarCloud analysis of this commit and enforce the gate

@@ -30,7 +30,7 @@ on:
 jobs:
   deploy-preview:
     if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, msb-ephemeral-v2]
+    runs-on: [self-hosted, msb-ephemeral-v2, "msb-${{ github.run_id }}-preview"]
     timeout-minutes: 30
     permissions:
       contents: write

@@ -24,7 +24,7 @@ permissions:
 jobs:
   mutation-tests:
     name: Stryker on main (${{ matrix.target }})
-    runs-on: [self-hosted, msb-ephemeral-v2]
+    runs-on: [self-hosted, msb-ephemeral-v2, "msb-${{ github.run_id }}-mutation-${{ strategy.job-index }}"]
     timeout-minutes: 55
     strategy:
       fail-fast: false
