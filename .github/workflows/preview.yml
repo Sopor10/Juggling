@@ -3,7 +3,9 @@
 
 name: Deploy PR previews
 
-concurrency: preview-${{ github.ref }}
+# Each commit publishes to a distinct preview path, so a stale stuck job from an
+# older commit cannot block the preview for the current PR head.
+concurrency: preview-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
 
 on:
   pull_request:
