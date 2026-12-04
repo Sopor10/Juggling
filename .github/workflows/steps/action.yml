@@ -69,7 +69,7 @@ runs:
         if [[ -n "$test_filter" ]]; then
           test_args+=(--filter "$test_filter")
         fi
-        dotnet test "$test_project" -m:4 "${test_args[@]}"
+        dotnet test "$test_project" "${test_args[@]}"
       shell: bash
     - name: Stop preinstalled Playwright browser server
       if: always() && inputs.test-project != 'Siteswaps.Test/Siteswaps.Test.csproj'
