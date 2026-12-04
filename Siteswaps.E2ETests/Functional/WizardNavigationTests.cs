@@ -13,7 +13,7 @@ public class WizardNavigationTests(SharedBlazorFixture host) : IClassFixture<Sha
     [Fact]
     public async Task Jugglers_And_Period_Survive_Step_Navigation()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
         var page = session.Page;
         await wizard.WaitUntilLoadedAsync();
@@ -35,7 +35,7 @@ public class WizardNavigationTests(SharedBlazorFixture host) : IClassFixture<Sha
     [Fact]
     public async Task Reload_Restores_Editing_Deep_Link()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
         var page = session.Page;
         await wizard.WaitUntilLoadedAsync();

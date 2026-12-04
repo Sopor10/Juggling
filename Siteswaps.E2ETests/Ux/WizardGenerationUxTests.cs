@@ -13,7 +13,7 @@ public class WizardGenerationUxTests(SharedBlazorFixture host) : IClassFixture<S
     [Fact]
     public async Task Generate_Reaches_Results_Without_Repeat_Generate_Cta()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
@@ -31,7 +31,7 @@ public class WizardGenerationUxTests(SharedBlazorFixture host) : IClassFixture<S
     [Fact]
     public async Task Extreme_Period_Input_Provides_Clamp_Feedback()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
@@ -48,7 +48,7 @@ public class WizardGenerationUxTests(SharedBlazorFixture host) : IClassFixture<S
     [Fact]
     public async Task Extreme_Juggler_Input_Provides_Clamp_Feedback()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
@@ -65,7 +65,7 @@ public class WizardGenerationUxTests(SharedBlazorFixture host) : IClassFixture<S
     [Fact]
     public async Task Zero_Results_Shows_Helpful_Empty_State()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
@@ -89,7 +89,7 @@ public class WizardGenerationUxTests(SharedBlazorFixture host) : IClassFixture<S
     [Fact]
     public async Task Results_Footer_Does_Not_Cover_Last_Card()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
@@ -108,7 +108,7 @@ public class WizardGenerationUxTests(SharedBlazorFixture host) : IClassFixture<S
     [Fact]
     public async Task Result_Card_Detail_Link_Is_Base_Relative()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
@@ -127,7 +127,7 @@ public class WizardGenerationUxTests(SharedBlazorFixture host) : IClassFixture<S
     [Fact]
     public async Task Dense_Mode_Hides_Juggler_Preview()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));

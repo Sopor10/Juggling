@@ -13,7 +13,7 @@ public class WizardChromeTouchTests(SharedBlazorFixture host) : IClassFixture<Sh
     [Fact]
     public async Task Wizard_StepSheet_HasLargeRoundedTopOverHeader()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(host);
         var topLeft = DesignColor.ParseCssPx(
             await design.StyleAsync(design.StepSheet, "border-top-left-radius")
         );
@@ -29,7 +29,7 @@ public class WizardChromeTouchTests(SharedBlazorFixture host) : IClassFixture<Sh
     [Fact]
     public async Task Wizard_ActiveProgressDot_IsBrandOrange()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(host);
         var background = await design.StyleAsync(design.ActiveProgressDot, "background-color");
         DesignColor
             .EqualsHex(background, DesignColor.BrandOrange)
@@ -41,7 +41,7 @@ public class WizardChromeTouchTests(SharedBlazorFixture host) : IClassFixture<Sh
     [Fact]
     public async Task Wizard_StepperValue_UsesBalooDisplayFont()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(host);
         var input = design.DisplaySample;
         await Assertions.Expect(input).ToBeVisibleAsync();
 
@@ -54,7 +54,7 @@ public class WizardChromeTouchTests(SharedBlazorFixture host) : IClassFixture<Sh
     [Fact]
     public async Task Wizard_PrimaryCtaAndProgressDots_MeetBrandTouchSizes()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(host);
 
         var ctaBox = await design.PrimaryForwardButton.BoundingBoxAsync();
         ctaBox.Should().NotBeNull();
@@ -69,7 +69,7 @@ public class WizardChromeTouchTests(SharedBlazorFixture host) : IClassFixture<Sh
     [Fact]
     public async Task Wizard_FilterBottomSheet_HasRoundedTopCorners()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(host);
         await design.Wizard.ClickNextAsync();
         await design.Wizard.ClickNextAsync();
         await design.Wizard.OpenAddFilterSheetAsync();
@@ -91,7 +91,7 @@ public class WizardChromeTouchTests(SharedBlazorFixture host) : IClassFixture<Sh
     [Fact]
     public async Task Wizard_PrimaryCta_UsesPillRadius()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(host);
         var box = await design.PrimaryForwardButton.BoundingBoxAsync();
         box.Should().NotBeNull();
         var radius = DesignColor.ParseCssPx(
@@ -104,7 +104,7 @@ public class WizardChromeTouchTests(SharedBlazorFixture host) : IClassFixture<Sh
     [Fact]
     public async Task Wizard_SwipeHint_IsHighContrastOnHeader()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(host);
         var color = await design.StyleAsync(design.SwipeHint, "color");
         var opacity = await design.StyleAsync(design.SwipeHint, "opacity");
 

@@ -13,7 +13,7 @@ public class WizardFilterTests(SharedBlazorFixture host) : IClassFixture<SharedB
     [Fact]
     public async Task Number_Filter_Can_Be_Added_And_Removed()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
         await wizard.WaitUntilLoadedAsync();
         await wizard.AdvanceToFiltersAsync();
@@ -33,7 +33,7 @@ public class WizardFilterTests(SharedBlazorFixture host) : IClassFixture<SharedB
     [Fact]
     public async Task State_Filter_Cycles_To_DontCare()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
         var page = session.Page;
         await wizard.WaitUntilLoadedAsync();

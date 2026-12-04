@@ -13,7 +13,7 @@ public class WizardGenerationTests(SharedBlazorFixture host) : IClassFixture<Sha
     [Fact]
     public async Task Default_Params_Generate_Produces_Results()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
         await wizard.WaitUntilLoadedAsync();
 
@@ -28,7 +28,7 @@ public class WizardGenerationTests(SharedBlazorFixture host) : IClassFixture<Sha
     [Fact]
     public async Task Impossible_Number_Filter_Yields_Zero_Results()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
         await wizard.WaitUntilLoadedAsync();
         await wizard.AdvanceToFiltersAsync();
@@ -45,7 +45,7 @@ public class WizardGenerationTests(SharedBlazorFixture host) : IClassFixture<Sha
     [Fact]
     public async Task Clubs_Range_Is_Reflected_In_Result_Cards()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var wizard = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
         await wizard.WaitUntilLoadedAsync();
 

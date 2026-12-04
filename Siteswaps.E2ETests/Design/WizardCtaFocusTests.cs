@@ -13,7 +13,7 @@ public class WizardCtaFocusTests(SharedBlazorFixture host) : IClassFixture<Share
     [Fact]
     public async Task Wizard_ForwardCta_UsesBrandOrangeNotPurpleFill()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(host);
         var button = design.PrimaryForwardButton;
         await Assertions.Expect(button).ToBeVisibleAsync();
 
@@ -50,7 +50,7 @@ public class WizardCtaFocusTests(SharedBlazorFixture host) : IClassFixture<Share
     [Fact]
     public async Task Wizard_GenerateCta_UsesOrangeGradientWithDarkPurpleText()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(host);
         await design.Wizard.ClickNextAsync();
         await design.Wizard.ClickNextAsync();
         await Assertions.Expect(design.GenerateButton).ToBeVisibleAsync();
@@ -79,7 +79,7 @@ public class WizardCtaFocusTests(SharedBlazorFixture host) : IClassFixture<Share
     [Fact]
     public async Task Wizard_FocusVisible_UsesBrandCyanOutline()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(host);
         var button = design.PrimaryForwardButton;
         await design.FocusVisibleAsync(button);
 
@@ -99,7 +99,7 @@ public class WizardCtaFocusTests(SharedBlazorFixture host) : IClassFixture<Share
     [Fact]
     public async Task Wizard_GhostBack_UsesLavenderPurpleNotGray()
     {
-        await using var design = await WizardDesignPage.OpenAsync(host.Fixture);
+        await using var design = await WizardDesignPage.OpenAsync(host);
         await design.Wizard.ClickNextAsync();
         await Assertions.Expect(design.GhostBackButton).ToBeVisibleAsync();
 

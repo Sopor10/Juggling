@@ -10,7 +10,8 @@ public sealed class CausalDiagramArrowDragTests(SharedBlazorFixture host)
     [Fact]
     public async Task DraggingArrowOntoOccupiedThrowMovesItAndKeepsTemporaryGraphState()
     {
-        var page = await host.Fixture.Context!.NewPageAsync();
+        await using var session = await WizardBrowserSession.CreateAsync(host);
+        var page = session.Page;
         page.SetDefaultTimeout(15_000);
         await page.GotoAsync(
             new Uri(E2EBaseUrl.FromFixture(host.Fixture), "causal-diagram-editor").AbsoluteUri
@@ -186,7 +187,8 @@ public sealed class CausalDiagramArrowDragTests(SharedBlazorFixture host)
     [Fact]
     public async Task ClickingThrowSelectsItWithoutOpeningEditingActions()
     {
-        var page = await host.Fixture.Context!.NewPageAsync();
+        await using var session = await WizardBrowserSession.CreateAsync(host);
+        var page = session.Page;
         page.SetDefaultTimeout(15_000);
         page.PageError += (_, error) => Console.WriteLine($"PAGE ERROR: {error}");
         page.Console += (_, message) =>
@@ -207,7 +209,8 @@ public sealed class CausalDiagramArrowDragTests(SharedBlazorFixture host)
     [Fact]
     public async Task AddingJugglerCreatesOneThrowPerRepetition()
     {
-        var page = await host.Fixture.Context!.NewPageAsync();
+        await using var session = await WizardBrowserSession.CreateAsync(host);
+        var page = session.Page;
         page.SetDefaultTimeout(15_000);
         await page.GotoAsync(
             new Uri(E2EBaseUrl.FromFixture(host.Fixture), "causal-diagram-editor").AbsoluteUri

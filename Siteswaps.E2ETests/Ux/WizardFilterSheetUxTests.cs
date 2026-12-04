@@ -13,7 +13,7 @@ public class WizardFilterSheetUxTests(SharedBlazorFixture host) : IClassFixture<
     [Fact]
     public async Task Filter_Sheet_Traps_Keyboard_Focus()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
@@ -42,7 +42,7 @@ public class WizardFilterSheetUxTests(SharedBlazorFixture host) : IClassFixture<
     [Fact]
     public async Task Filter_Sheet_Dismisses_With_Escape_And_Backdrop()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));

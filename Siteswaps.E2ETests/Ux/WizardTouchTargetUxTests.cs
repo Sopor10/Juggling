@@ -13,7 +13,7 @@ public class WizardTouchTargetUxTests(SharedBlazorFixture host) : IClassFixture<
     [Fact]
     public async Task Period_Stepper_Buttons_Meet_Minimum_Touch_Target()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
@@ -34,7 +34,7 @@ public class WizardTouchTargetUxTests(SharedBlazorFixture host) : IClassFixture<
     [Fact]
     public async Task Juggler_Stepper_Buttons_Meet_Minimum_Touch_Target()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
@@ -55,7 +55,7 @@ public class WizardTouchTargetUxTests(SharedBlazorFixture host) : IClassFixture<
     [Fact]
     public async Task Clubs_DualRange_Thumbs_Meet_Minimum_Touch_Target()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
@@ -76,7 +76,7 @@ public class WizardTouchTargetUxTests(SharedBlazorFixture host) : IClassFixture<
     [Fact]
     public async Task Clubs_DualRange_Default_Is_Inclusive_Five_To_Seven()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));
@@ -121,7 +121,7 @@ public class WizardTouchTargetUxTests(SharedBlazorFixture host) : IClassFixture<
     [Fact]
     public async Task Throw_Chips_Are_Not_Covered_By_Sticky_Nav()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(host);
         var page = session.Page;
         await WizardUxGeometry.EnsureMobileViewportAsync(page);
         var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(host.Fixture));

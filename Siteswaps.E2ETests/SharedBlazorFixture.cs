@@ -15,12 +15,19 @@ public sealed class SharedBlazorFixture : IAsyncLifetime
 
     public BlazorWebassemblyFixture<Program> Fixture { get; private set; } = null!;
 
+    public IBrowserContext Context { get; private set; } = null!;
+
     public async Task InitializeAsync()
     {
         Fixture = await Host.Value;
+        var browser = Fixture.Context?.Browser
+            ?? throw new InvalidOperationException("Playwright browser is not available.");
+        Context = await browser.NewContextAsync(E2ECulture.NewContextOptions());
+        await BlazorTestServerProxy.InstallAsync(Context, Fixture);
+        await E2ECulture.InstallAsync(Context, resetStorage: true);
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public async Task DisposeAsync() => await Context.DisposeAsync();
 
     private static Lazy<Task<BlazorWebassemblyFixture<Program>>> CreateHost() =>
         new(

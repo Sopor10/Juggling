@@ -1,19 +1,17 @@
 using Microsoft.Playwright;
-using PlaywrightTesting.Infrastructure;
-using Program = Siteswaps.E2ETests.Server.Program;
 
 namespace Siteswaps.E2ETests.Design;
 
 /// <summary>Design-focused locators and computed-style reads for the /wizard Passing Zone UI.</summary>
 public sealed class WizardDesignPage : IAsyncDisposable
 {
-    private readonly IBrowserContext _context;
+    private readonly WizardBrowserSession _session;
     private readonly IPage _page;
 
-    private WizardDesignPage(IBrowserContext context, IPage page, WizardPageObject wizard)
+    private WizardDesignPage(WizardBrowserSession session, WizardPageObject wizard)
     {
-        _context = context;
-        _page = page;
+        _session = session;
+        _page = session.Page;
         Wizard = wizard;
     }
 
@@ -46,12 +44,12 @@ public sealed class WizardDesignPage : IAsyncDisposable
 
     public ILocator BottomSheet => _page.Locator(".wizard-bottom-sheet");
 
-    public static async Task<WizardDesignPage> OpenAsync(BlazorWebassemblyFixture<Program> fixture)
+    public static async Task<WizardDesignPage> OpenAsync(SharedBlazorFixture fixture)
     {
         var session = await WizardBrowserSession.CreateAsync(fixture);
-        var wizardPage = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(fixture));
+        var wizardPage = await session.Page.OpenWizardAsync(E2EBaseUrl.FromFixture(fixture.Fixture));
         await wizardPage.WaitUntilLoadedAsync();
-        return new WizardDesignPage(session.Context, session.Page, wizardPage);
+        return new WizardDesignPage(session, wizardPage);
     }
 
     public async Task<string> CssVarAsync(string name) =>
@@ -73,5 +71,5 @@ public sealed class WizardDesignPage : IAsyncDisposable
         await locator.EvaluateAsync("el => el.focus({ focusVisible: true })");
     }
 
-    public ValueTask DisposeAsync() => _context.DisposeAsync();
+    public ValueTask DisposeAsync() => _session.DisposeAsync();
 }
