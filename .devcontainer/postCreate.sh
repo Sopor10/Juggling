@@ -5,6 +5,10 @@ if ! mkdir -p "${HOME}/.nuget/NuGet" 2>/dev/null; then
   sudo mkdir -p "${HOME}/.nuget/NuGet"
 fi
 sudo chown "$(id -u):$(id -g)" "${HOME}/.nuget" "${HOME}/.nuget/NuGet"
+if [[ -f "${HOME}/.nuget/NuGet/NuGet.Config" ]]; then
+  sudo chown "$(id -u):$(id -g)" "${HOME}/.nuget/NuGet/NuGet.Config"
+  sudo chmod u+rw "${HOME}/.nuget/NuGet/NuGet.Config"
+fi
 
 # The Aspire AppHost can extract its DCP bundle again after feature install.
 # Prepare that runtime bundle in the finished container and preserve the
