@@ -51,7 +51,8 @@ jobs:
                           return json.load(response)
                   except (TimeoutError, socket.timeout, urllib.error.URLError) as exc:
                       if attempt == 3:
-                          raise
+                          print(f"SonarCloud request timed out after 3 tries for {endpoint}; retrying in next poll.", flush=True)
+                          return None
                       print(f"Transient SonarCloud request error for {endpoint}: {exc}; retry {attempt}/3.", flush=True)
                       time.sleep(attempt)
 
@@ -59,13 +60,16 @@ jobs:
           quality_gate = None
           for attempt in range(1, 91):
               pull_requests = get_json("project_pull_requests/list", project=project_key)
+              if pull_requests is None:
+                  time.sleep(10)
+                  continue
               analysis = next((item for item in pull_requests.get("pullRequests", [])
                                if item.get("key") == pr_number), None)
               if analysis and analysis.get("commit", {}).get("sha") == head_sha:
                   quality_gate = get_json(
                       "qualitygates/project_status", projectKey=project_key, pullRequest=pr_number
                   )
-                  gate_status = quality_gate.get("projectStatus", {}).get("status")
+                  gate_status = (quality_gate or {}).get("projectStatus", {}).get("status")
                   if gate_status in ("OK", "ERROR"):
                       break
               print(f"Waiting for SonarCloud analysis of {head_sha} (attempt {attempt}/90).", flush=True)
@@ -86,6 +90,8 @@ jobs:
               "issues/search", componentKeys=project_key, pullRequest=pr_number,
               sinceLeakPeriod="true", statuses="OPEN,CONFIRMED", ps=100,
           )
+          if issues is None:
+              raise SystemExit("Could not retrieve SonarCloud issues after transient request failures.")
           issue_count = issues.get("total", 0)
           print(f"SonarCloud quality gate: {gate_status}. Open or confirmed issues in new code: {issue_count}.")
           if issue_count:
