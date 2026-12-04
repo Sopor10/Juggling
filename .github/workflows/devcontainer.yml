@@ -1,6 +1,9 @@
 name: Dev Container
 
 on:
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 concurrency:
@@ -16,8 +19,6 @@ jobs:
     name: Dev Container Verify
     runs-on: [self-hosted, msb-ephemeral-v2, msb-docker-cache]
     timeout-minutes: 60
-    # Keep manual diagnostics available while sandboxes replace this path.
-    if: github.event_name == 'workflow_dispatch'
 
     steps:
       - name: Checkout
