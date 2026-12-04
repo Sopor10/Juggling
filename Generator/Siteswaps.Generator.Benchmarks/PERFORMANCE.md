@@ -2,7 +2,7 @@
 
 ## Reproduction
 
-Run inside the repository Devcontainer with .NET 10:
+Run on an Ubuntu 24.04 host with .NET 10:
 
 ```bash
 dotnet run -c Release --no-restore \
@@ -119,7 +119,7 @@ This covers every concrete `ISiteswapFilter` implementation in `Generator/Sitesw
 
 ## BenchmarkDotNet comparison
 
-Values are the mean per generator operation. The baseline is `origin/main` with the same shared scenario harness and a fresh generator per operation. The current ShortRun run used .NET 10.0.11 in the Devcontainer.
+Values are the mean per generator operation. The baseline is `origin/main` with the same shared scenario harness and a fresh generator per operation. The current ShortRun run used .NET 10.0.11 on the benchmark host.
 
 | Scenario | Baseline time | Current time | Speedup | Baseline allocated | Current allocated |
 |---|---:|---:|---:|---:|---:|
