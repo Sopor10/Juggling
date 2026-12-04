@@ -80,14 +80,18 @@ jobs:
           import sys
 
           workspace = os.environ["GITHUB_WORKSPACE"]
-          override = {
-              "workspaceMount": f"source={workspace},target={workspace},type=bind,consistency=cached",
-              "workspaceFolder": workspace,
-              "containerEnv": {"NUGET_PACKAGES": "/home/runner/.nuget/packages"},
-              "mounts": [
-                  "source=/home/runner/.nuget/packages,target=/home/runner/.nuget/packages,type=bind,readonly"
-              ],
-          }
+          with open(".devcontainer/devcontainer.json", encoding="utf-8") as file:
+              override = json.load(file)
+          override["workspaceMount"] = (
+              f"source={workspace},target={workspace},type=bind,consistency=cached"
+          )
+          override["workspaceFolder"] = workspace
+          override.setdefault("containerEnv", {})["NUGET_PACKAGES"] = (
+              "/home/runner/.nuget/packages"
+          )
+          override.setdefault("mounts", []).append(
+              "source=/home/runner/.nuget/packages,target=/home/runner/.nuget/packages,type=bind,readonly"
+          )
           with open(sys.argv[1], "w", encoding="utf-8") as file:
               json.dump(override, file)
           PY
