@@ -4,7 +4,7 @@ This project-local guide adapts the MIT-licensed [official .NET microbenchmarkin
 
 ## Required workflow
 
-1. Use the Devcontainer and a Release build.
+1. Use .NET 10 and a Release build.
 2. Keep one deterministic scenario catalog shared by QuickBench and BenchmarkDotNet.
 3. Measure real `Generate()` consumption and Siteswap materialization.
 4. Keep result counts stable; at most one scenario may intentionally be empty.
