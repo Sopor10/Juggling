@@ -20,7 +20,7 @@ concurrency:
 jobs:
   gate:
     name: SonarCloud Issue Gate
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, msb-ephemeral-v2]
     timeout-minutes: 20
     steps:
       - name: Wait for SonarCloud analysis of this commit and enforce the gate
@@ -29,59 +29,58 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PROJECT_KEY: Sopor10_Juggling
         run: |
-          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import time
+          from urllib.parse import urlencode
+          from urllib.request import urlopen
 
-          api="https://sonarcloud.io/api"
-          analysis=""
-          quality_gate=""
+          api = "https://sonarcloud.io/api"
+          pr_number = os.environ["PR_NUMBER"]
+          head_sha = os.environ["HEAD_SHA"]
+          project_key = os.environ["PROJECT_KEY"]
 
-          for attempt in $(seq 1 30); do
-            pull_requests=$(curl --fail --silent --show-error \
-              --get "$api/project_pull_requests/list" \
-              --data-urlencode "project=$PROJECT_KEY")
-            analysis=$(jq -c --arg pr "$PR_NUMBER" \
-              '[.pullRequests[] | select(.key == $pr)][0] // empty' <<< "$pull_requests")
-            analyzed_sha=$(jq -r '.commit.sha // empty' <<< "${analysis:-null}")
+          def get_json(endpoint, **params):
+              with urlopen(f"{api}/{endpoint}?{urlencode(params)}", timeout=10) as response:
+                  return json.load(response)
 
-            if [[ "$analyzed_sha" == "$HEAD_SHA" ]]; then
-              quality_gate=$(curl --fail --silent --show-error \
-                --get "$api/qualitygates/project_status" \
-                --data-urlencode "projectKey=$PROJECT_KEY" \
-                --data-urlencode "pullRequest=$PR_NUMBER")
-              gate_status=$(jq -r '.projectStatus.status // empty' <<< "$quality_gate")
-              if [[ "$gate_status" == "OK" || "$gate_status" == "ERROR" ]]; then
-                break
-              fi
-            fi
+          analysis = None
+          quality_gate = None
+          for attempt in range(1, 31):
+              pull_requests = get_json("project_pull_requests/list", project=project_key)
+              analysis = next((item for item in pull_requests.get("pullRequests", [])
+                               if item.get("key") == pr_number), None)
+              if analysis and analysis.get("commit", {}).get("sha") == head_sha:
+                  quality_gate = get_json(
+                      "qualitygates/project_status", projectKey=project_key, pullRequest=pr_number
+                  )
+                  gate_status = quality_gate.get("projectStatus", {}).get("status")
+                  if gate_status in ("OK", "ERROR"):
+                      break
+              print(f"Waiting for SonarCloud analysis of {head_sha} (attempt {attempt}/30).", flush=True)
+              time.sleep(30)
 
-            echo "Waiting for SonarCloud analysis of $HEAD_SHA (attempt $attempt/30)."
-            sleep 30
-          done
+          if not analysis or analysis.get("commit", {}).get("sha") != head_sha:
+              raise SystemExit(f"SonarCloud did not publish an analysis for PR {pr_number} at {head_sha} within 15 minutes.")
 
-          if [[ "$(jq -r '.commit.sha // empty' <<< "${analysis:-null}")" != "$HEAD_SHA" ]]; then
-            echo "SonarCloud did not publish an analysis for PR $PR_NUMBER at $HEAD_SHA within 15 minutes." >&2
-            exit 1
-          fi
+          project_status = (quality_gate or {}).get("projectStatus", {})
+          gate_status = project_status.get("status")
+          if gate_status != "OK":
+              print(f"SonarCloud quality gate status: {gate_status or 'missing'}.", flush=True)
+              for condition in project_status.get("conditions", []):
+                  print(f"{condition.get('status')}: {condition.get('metricKey')} actual={condition.get('actualValue', 'n/a')} threshold={condition.get('comparator')} {condition.get('errorThreshold', 'n/a')}", flush=True)
+              raise SystemExit(1)
 
-          gate_status=$(jq -r '.projectStatus.status // empty' <<< "${quality_gate:-null}")
-          if [[ "$gate_status" != "OK" ]]; then
-            echo "SonarCloud quality gate status: ${gate_status:-missing}." >&2
-            jq -r '.projectStatus.conditions[]? | "\(.status): \(.metricKey) actual=\(.actualValue // "n/a") threshold=\(.comparator) \(.errorThreshold // "n/a")"' <<< "$quality_gate" >&2
-            exit 1
-          fi
-
-          issues=$(curl --fail --silent --show-error \
-            --get "$api/issues/search" \
-            --data-urlencode "componentKeys=$PROJECT_KEY" \
-            --data-urlencode "pullRequest=$PR_NUMBER" \
-            --data-urlencode "sinceLeakPeriod=true" \
-            --data-urlencode "statuses=OPEN,CONFIRMED" \
-            --data-urlencode "ps=100")
-          issue_count=$(jq -r '.total' <<< "$issues")
-          echo "SonarCloud quality gate: $gate_status. Open or confirmed issues in new code: $issue_count."
-
-          if (( issue_count > 0 )); then
-            jq -r '.issues[] | "\(.severity) \(.rule) \(.component | sub("^[^:]+:"; "")):\(.line // 0) — \(.message)"' <<< "$issues" >&2
-            echo "Resolve all open or confirmed SonarCloud issues in the PR's new code." >&2
-            exit 1
-          fi
+          issues = get_json(
+              "issues/search", componentKeys=project_key, pullRequest=pr_number,
+              sinceLeakPeriod="true", statuses="OPEN,CONFIRMED", ps=100,
+          )
+          issue_count = issues.get("total", 0)
+          print(f"SonarCloud quality gate: {gate_status}. Open or confirmed issues in new code: {issue_count}.")
+          if issue_count:
+              for issue in issues.get("issues", []):
+                  component = issue.get("component", "").split(":", 1)[-1]
+                  print(f"{issue.get('severity')} {issue.get('rule')} {component}:{issue.get('line', 0)} — {issue.get('message')}")
+              raise SystemExit("Resolve all open or confirmed SonarCloud issues in the PR's new code.")
+          PY
