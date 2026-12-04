@@ -26,20 +26,6 @@ on:
       - Juggling.slnx
       - .github/runner-image/Dockerfile
       - .github/workflows/preview.yml
-    paths:
-      - Webassembly/**
-      - Generator/Siteswaps.Generator/**
-      - Generator/Siteswaps.Generator.Core/**
-      - Siteswaps.Components/**
-      - Siteswaps.Design.Fixtures/**
-      - Siteswap.Details/**
-      - Siteswaps.Analyzers/**
-      - Directory.*
-      - global.json
-      - nuget.config
-      - Juggling.slnx
-      - .github/runner-image/Dockerfile
-      - .github/workflows/preview.yml
 
 jobs:
   deploy-preview:
