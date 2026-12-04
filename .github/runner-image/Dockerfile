@@ -20,6 +20,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       curl \
       git \
       libatomic1 \
+      python3 \
       rsync \
       unzip \
       zip \
@@ -86,6 +87,7 @@ RUN set -eu; \
     csharpier_version="$(sed -n 's/.*\"version\": \"\([^\"]*\)\".*/\1/p' .config/dotnet-tools.json | head -n 1)"; \
     test -n "$csharpier_version"; \
     dotnet tool install --tool-path /usr/share/dotnet/tools csharpier --version "$csharpier_version"; \
+    dotnet workload install wasm-tools --skip-manifest-update; \
     dotnet restore Juggling.slnx; \
     playwright_package_line="$(grep -m1 'PackageVersion Include="Microsoft.Playwright"' Directory.Packages.props)"; \
     version="${playwright_package_line#*Version=\"}"; \
@@ -133,6 +135,7 @@ RUN tar -xf /tmp/juggling-source.tar -C /home/runner/_work/Juggling/Juggling \
     | sort -z \
     | xargs -0 -r sha256sum > /opt/juggling-source.sha256 \
     && dotnet build Juggling.slnx --no-restore --configuration Debug -m:8 \
+    && dotnet build Webassembly/Webassembly.csproj --no-restore --configuration Release -m:8 \
     && chown -R runner:runner /home/runner/_work /home/runner/.nuget /ms-playwright
 
 USER runner
