@@ -6,7 +6,7 @@
   "options": {
     "version": {
       "type": "string",
-      "default": "13.5.3",
+      "default": "17.0.1",
       "description": "Aspire CLI version"
     }
   },

@@ -100,7 +100,12 @@ COPY docs/docs.csproj docs/
 RUN set -eu; \
     csharpier_version="$(sed -n 's/.*\"version\": \"\([^\"]*\)\".*/\1/p' .config/dotnet-tools.json | head -n 1)"; \
     test -n "$csharpier_version"; \
+    aspire_version="$(sed -n 's/.*PackageVersion Include=\"Aspire.Hosting.AppHost\" Version=\"\([^\"]*\)\".*/\1/p' Directory.Packages.props | head -n 1)"; \
+    test -n "$aspire_version"; \
     dotnet tool install --tool-path /usr/share/dotnet/tools csharpier --version "$csharpier_version"; \
+    dotnet tool install --tool-path /usr/local/share/aspire-cli Aspire.Cli --version "$aspire_version"; \
+    ln -sfn /usr/local/share/aspire-cli/aspire /usr/local/bin/aspire; \
+    HOME=/home/runner aspire setup --non-interactive; \
     dotnet workload install wasm-tools --skip-manifest-update; \
     dotnet restore Juggling.slnx -p:AspireUseCliBundle=false; \
     playwright_package_line="$(grep -m1 'PackageVersion Include="Microsoft.Playwright"' Directory.Packages.props)"; \
@@ -143,7 +148,7 @@ RUN tar -xf /tmp/juggling-source.tar -C /home/runner/_work/Juggling/Juggling \
        fi \
     && git commit --quiet --message "Runner image source snapshot" \
     && git config juggling.imageSourceCommit "$(git rev-parse HEAD)" \
-    && dotnet build Juggling.slnx --no-restore --configuration Debug -m:8 \
+    && HOME=/home/runner dotnet build Juggling.slnx --no-restore --configuration Debug -m:8 \
     && dotnet publish Webassembly/Webassembly.csproj --no-restore --configuration Release -m:8 \
       --output /opt/juggling-preview-publish -p:GHPages=true -p:GHPagesBase=/ \
     && chown -R runner:runner /opt/juggling-preview-publish \

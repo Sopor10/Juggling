@@ -12,7 +12,9 @@
       "moby": true,
       "dockerDashComposeVersion": "v2"
     },
-    "./features/aspire-cli": {},
+    "./features/aspire-cli": {
+      "version": "17.0.1"
+    },
     "./features/pi-coding-agent": {},
     "ghcr.io/devcontainers/features/powershell:2": {}
   },
