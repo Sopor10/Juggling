@@ -30,7 +30,7 @@
             <RowTemplate Context="tableRow">
                 @{ var juggler = Model.Jugglers.First(row => row.Label == tableRow.Label); }
                 @{ var chips = juggler.Throws.Select(item => item.ForMode(_mode)).ToList(); }
-                <ThrowChipRow Chips="chips" ColorOrbits="ColorOrbits" ShowPassDestinations="_showPassDestinations" ShowHands="_showHands" AriaLabel="@L["Throws {0}", juggler.Label]" />
+                <ThrowChipRow Chips="chips" ColorOrbits="ColorOrbits" ShowPassDestinations="_showPassDestinations" ShowHands="_showHands" AriaLabel="@($"Throws {juggler.Label}")" />
             </RowTemplate>
             <Legend>
                 <div class="sdv-hero-footer">
@@ -41,15 +41,15 @@
                             {
                                 @foreach (var orbit in OrbitIndexes)
                                 {
-                                    <span class="sdv-orbit-legend-item"><span class="sdv-orbit-legend-swatch" style="background:@OrbitColorPalette.For(orbit)" aria-hidden="true"></span><span class="sdv-muted">@L["Orbit"] @(orbit + 1)</span></span>
+                                    <span class="sdv-orbit-legend-item"><span class="sdv-orbit-legend-swatch" style="background:@OrbitColorPalette.For(orbit)" aria-hidden="true"></span><span class="sdv-muted">Orbit @(orbit + 1)</span></span>
                                 }
                             }
                             else
                             {
                                 <span class="sdv-start-props sdv-start-props-legend" aria-hidden="true"><span class="sdv-start-props-hand">L</span><span class="sdv-start-props-hand">R</span></span>
                                 <span class="sdv-muted">@L["Start clubs"]</span>
-                                <span class="sdv-beat pass"><span class="sdv-beat-throw">·</span></span><span class="sdv-muted">@L["Pass"]</span>
-                                <span class="sdv-beat self"><span class="sdv-beat-throw">·</span></span><span class="sdv-muted">@L["Self"]</span>
+                                <span class="sdv-beat pass"><span class="sdv-beat-throw">·</span></span><span class="sdv-muted">Pass</span>
+                                <span class="sdv-beat self"><span class="sdv-beat-throw">·</span></span><span class="sdv-muted">Self</span>
                             }
                         </div>
                     }
@@ -57,14 +57,14 @@
                     {
                         <span></span>
                     }
-                    <div class="sdv-throw-mode" role="radiogroup" aria-label="@L["Throw display"]">
-                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Local)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Local)" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Local)">@L["Local"]</button>
-                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Global)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Global)" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Global)">@L["Global"]</button>
-                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Name)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Name)" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Name)">@L["Names"]</button>
+                    <div class="sdv-throw-mode" role="radiogroup" aria-label="Wurf-Anzeige">
+                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Local)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Local)" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Local)">Lokal</button>
+                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Global)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Global)" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Global)">Global</button>
+                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Name)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Name)" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Name)">Namen</button>
                     </div>
-                    <div class="sdv-throw-details-toggle" role="group" aria-label="@L["Additional throw details"]">
-                        <button type="button" aria-pressed="@_showPassDestinations" class="@(_showPassDestinations ? "active" : null)" @onclick="TogglePassDestinationsAsync">@L["Pass destinations"]</button>
-                        <button type="button" aria-pressed="@_showHands" class="@(_showHands ? "active" : null)" @onclick="ToggleHandsAsync">@L["Hands"]</button>
+                    <div class="sdv-throw-details-toggle" role="group" aria-label="Zusatzinformationen">
+                        <button type="button" aria-pressed="@_showPassDestinations" class="@(_showPassDestinations ? "active" : null)" @onclick="TogglePassDestinationsAsync">Pass-Ziele</button>
+                        <button type="button" aria-pressed="@_showHands" class="@(_showHands ? "active" : null)" @onclick="ToggleHandsAsync">Hände</button>
                     </div>
                 </div>
             </Legend>
@@ -89,9 +89,7 @@
             Model.NumberOfJugglers,
             LeftClubs: start?.Left,
             RightClubs: start?.Right,
-            StartClubsAriaLabel: start is null
-                ? null
-                : L["Start clubs {0}: left {1}, right {2}", juggler.Label, start.Left, start.Right].Value
+            StartClubsAriaLabel: start is null ? null : $"Start clubs {juggler.Label}: left {start.Left}, right {start.Right}"
         );
     }).ToList();
 

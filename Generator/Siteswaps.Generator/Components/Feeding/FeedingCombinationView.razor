@@ -13,7 +13,7 @@
 
     @if (PassingPattern is { } passing)
     {
-        <section class="feeding-combination-visuals" aria-label="@L["Passist and causal diagram"]">
+        <section class="feeding-combination-visuals" aria-label="Passist und Kausaldiagramm">
             <PassistAnimation Jif="@(new JifInput.Json(passing.JifJson))"
                               TimeZones="@(new[] { Session.Topology.A.TimeZone, Session.Topology.B1.TimeZone, Session.Topology.B2.TimeZone })"
                               EnableSettings="true"

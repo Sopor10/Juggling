@@ -4,23 +4,4 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Throw colors" xml:space="preserve"><value>Throw colors</value></data>
-  <data name="Orbits" xml:space="preserve"><value>Orbits</value></data>
-  <data name="Pass / Self" xml:space="preserve"><value>Pass / Self</value></data>
-  <data name="Siteswap rotation" xml:space="preserve"><value>Siteswap rotation</value></data>
-  <data name="Rotate siteswap left" xml:space="preserve"><value>Rotate siteswap left</value></data>
-  <data name="Rotate siteswap right" xml:space="preserve"><value>Rotate siteswap right</value></data>
-  <data name="Jugglers and clubs" xml:space="preserve"><value>Jugglers and clubs</value></data>
-  <data name="Number of jugglers" xml:space="preserve"><value>Number of jugglers</value></data>
-  <data name="Fewer jugglers" xml:space="preserve"><value>Fewer jugglers</value></data>
-  <data name="More jugglers" xml:space="preserve"><value>More jugglers</value></data>
-  <data name="{0} jugglers" xml:space="preserve"><value>{0} jugglers</value></data>
-  <data name="{0} clubs" xml:space="preserve"><value>{0} clubs</value></data>
-  <data name="Invalid siteswap" xml:space="preserve"><value>Invalid siteswap</value></data>
-  <data name="Open a siteswap from the wizard or set ?s= and optionally &amp;n=." xml:space="preserve"><value>Open a siteswap from the wizard or set ?s= and optionally &amp;n=.</value></data>
-  <data name="Detail variants" xml:space="preserve"><value>Detail variants</value></data>
-  <data name="Overview" xml:space="preserve"><value>Overview</value></data>
-  <data name="Analysis" xml:space="preserve"><value>Analysis</value></data>
-  <data name="Transitions" xml:space="preserve"><value>Transitions</value></data>
-  <data name="Diagrams" xml:space="preserve"><value>Diagrams</value></data>
 </root>

@@ -1,6 +1,5 @@
 @namespace Siteswaps.Components.Details
 @using Siteswap.Details
-@inject IStringLocalizer<ThrowChipRow> L
 
 @if (Chips is null || Chips.Count == 0)
 {
@@ -14,7 +13,7 @@
         var kindTitle = chip.Kind == PassOrSelf.Pass ? "Pass" : "Self";
         var orbitColor = ColorOrbits && chip.OrbitIndex >= 0 ? OrbitColorPalette.For(chip.OrbitIndex) : null;
         var destination = ShowPassDestinations && chip.Kind == PassOrSelf.Pass ? chip.Destination : null;
-        var accessibleLabel = $"{chip.Display} {kindTitle}{(destination is null ? "" : $", {L["Target"]} {destination}")}{(ShowHands && chip.Hand is not null ? $", {L["Hand"]} {chip.Hand}" : "")}{(orbitColor is null ? "" : $", Orbit {chip.OrbitIndex + 1}")}";
+        var accessibleLabel = $"{chip.Display} {kindTitle}{(destination is null ? "" : $", Ziel {destination}")}{(ShowHands && chip.Hand is not null ? $", Hand {chip.Hand}" : "")}{(orbitColor is null ? "" : $", Orbit {chip.OrbitIndex + 1}")}";
         <div class="sdv-beat @kindClass @(orbitColor is null ? null : "orbit-colored")"
              style="@(orbitColor is null ? null : $"--orbit-color:{orbitColor}")"
              title="@(orbitColor is null ? kindTitle : $"{kindTitle}, Orbit {chip.OrbitIndex + 1}")"

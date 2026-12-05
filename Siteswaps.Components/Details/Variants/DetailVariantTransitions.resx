@@ -4,18 +4,4 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Transitions" xml:space="preserve"><value>Transitions</value></data>
-  <data name="From this siteswap to another — choose the length of transition throws." xml:space="preserve"><value>From this siteswap to another — choose the length of transition throws.</value></data>
-  <data name="From" xml:space="preserve"><value>From</value></data>
-  <data name="To" xml:space="preserve"><value>To</value></data>
-  <data name="e.g. 97522" xml:space="preserve"><value>e.g. 97522</value></data>
-  <data name="Max. length" xml:space="preserve"><value>Max. length</value></data>
-  <data name="Generate" xml:space="preserve"><value>Generate</value></data>
-  <data name="Please enter a target siteswap under “To”." xml:space="preserve"><value>Please enter a target siteswap under “To”.</value></data>
-  <data name="“{0}” is not a valid siteswap." xml:space="preserve"><value>“{0}” is not a valid siteswap.</value></data>
-  <data name="{0} has {1} objects, {2} has {3}." xml:space="preserve"><value>{0} has {1} objects, {2} has {3}.</value></data>
-  <data name="Length must be at least 1." xml:space="preserve"><value>Length must be at least 1.</value></data>
-  <data name="No transitions found." xml:space="preserve"><value>No transitions found.</value></data>
-  <data name="Calculation failed: {0}" xml:space="preserve"><value>Calculation failed: {0}</value></data>
-  <data name="Show" xml:space="preserve"><value>Show</value></data>
 </root>
