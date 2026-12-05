@@ -15,11 +15,4 @@
   <data name="Period" xml:space="preserve"><value>Periode</value></data>
   <data name="Throw display" xml:space="preserve"><value>Wurf-Anzeige</value></data>
   <data name="Throws" xml:space="preserve"><value>Würfe</value></data>
-  <data name="Max" xml:space="preserve"><value>Maximum</value></data>
-  <data name="State" xml:space="preserve"><value>Zustand</value></data>
-  <data name="Interface" xml:space="preserve"><value>Interface</value></data>
-  <data name="Pass" xml:space="preserve"><value>Pass</value></data>
-  <data name="Self" xml:space="preserve"><value>Self</value></data>
-  <data name="Orbits" xml:space="preserve"><value>Orbits</value></data>
-  <data name="Orbit" xml:space="preserve"><value>Orbit</value></data>
 </root>
