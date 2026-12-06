@@ -69,6 +69,7 @@ jobs:
               "Webassembly/*", "Generator/Siteswaps.Generator/*", "Generator/Siteswaps.Generator.Core/*", "Siteswaps.Components/*",
               "Siteswaps.Design.Fixtures/*", "Siteswap.Details/*", "Siteswaps.Analyzers/*",
               "Directory.*", "global.json", "nuget.config", "Juggling.slnx",
+              ".github/workflows/preview.yml",
           )
           relevant = False
           page = 1
@@ -166,6 +167,7 @@ jobs:
           cp publish/wwwroot/index.html publish/wwwroot/siteswap-lab/index.html
 
       - name: Deploy preview
+        id: preview-deployment
         uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         if: github.event.action == 'closed' || steps.preview-scope.outputs.relevant == 'true'
         with:
@@ -173,8 +175,28 @@ jobs:
           preview-branch: gh-pages
           umbrella-dir: pr-preview
           pages-base-url: siteswaps.passing.zone
-          action: auto
+          # Avoid the action's auto-detection path, which requires jq in the
+          # runner image and otherwise silently resolves to no action.
+          action: ${{ github.event.action == 'closed' && 'remove' || 'deploy' }}
           comment: true
           qr-code: true
           # Pages build polling is flaky with custom domains / concurrent gh-pages pushes.
           wait-for-pages-deployment: false
+
+      - name: Verify the preview deployment action ran
+        if: github.event.action == 'closed' || steps.preview-scope.outputs.relevant == 'true'
+        env:
+          EXPECTED_ACTION: ${{ github.event.action == 'closed' && 'remove' || 'deploy' }}
+          ACTUAL_ACTION: ${{ steps.preview-deployment.outputs.deployment-action }}
+          DEPLOYED_COMMIT_SHA: ${{ steps.preview-deployment.outputs.deployed-commit-sha }}
+          REMOVED_COMMIT_SHA: ${{ steps.preview-deployment.outputs.removed-commit-sha }}
+        run: |
+          if [[ "$EXPECTED_ACTION" == "deploy" ]]; then
+            test "$ACTUAL_ACTION" = "deploy"
+            test -n "$DEPLOYED_COMMIT_SHA"
+            echo "Preview deployed in commit $DEPLOYED_COMMIT_SHA"
+          else
+            test "$ACTUAL_ACTION" = "remove"
+            test -n "$REMOVED_COMMIT_SHA"
+            echo "Preview removed in commit $REMOVED_COMMIT_SHA"
+          fi
