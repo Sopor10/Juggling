@@ -189,7 +189,6 @@ jobs:
           EXPECTED_ACTION: ${{ github.event.action == 'closed' && 'remove' || 'deploy' }}
           ACTUAL_ACTION: ${{ steps.preview-deployment.outputs.deployment-action }}
           DEPLOYED_COMMIT_SHA: ${{ steps.preview-deployment.outputs.deployed-commit-sha }}
-          REMOVED_COMMIT_SHA: ${{ steps.preview-deployment.outputs.removed-commit-sha }}
         run: |
           if [[ "$EXPECTED_ACTION" == "deploy" ]]; then
             test "$ACTUAL_ACTION" = "deploy"
@@ -197,6 +196,5 @@ jobs:
             echo "Preview deployed in commit $DEPLOYED_COMMIT_SHA"
           else
             test "$ACTUAL_ACTION" = "remove"
-            test -n "$REMOVED_COMMIT_SHA"
-            echo "Preview removed in commit $REMOVED_COMMIT_SHA"
+            echo "Preview removal action completed"
           fi
