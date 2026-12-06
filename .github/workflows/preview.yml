@@ -69,7 +69,7 @@ jobs:
               "Webassembly/*", "Generator/Siteswaps.Generator/*", "Generator/Siteswaps.Generator.Core/*", "Siteswaps.Components/*",
               "Siteswaps.Design.Fixtures/*", "Siteswap.Details/*", "Siteswaps.Analyzers/*",
               "Directory.*", "global.json", "nuget.config", "Juggling.slnx",
-          ".github/workflows/preview.yml",
+              ".github/workflows/preview.yml",
           )
           relevant = False
           page = 1
