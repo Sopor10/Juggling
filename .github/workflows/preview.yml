@@ -173,7 +173,9 @@ jobs:
           preview-branch: gh-pages
           umbrella-dir: pr-preview
           pages-base-url: siteswaps.passing.zone
-          action: auto
+          # Avoid the action's auto-detection path, which requires jq in the
+          # runner image and otherwise silently resolves to no action.
+          action: ${{ github.event.action == 'closed' && 'remove' || 'deploy' }}
           comment: true
           qr-code: true
           # Pages build polling is flaky with custom domains / concurrent gh-pages pushes.
