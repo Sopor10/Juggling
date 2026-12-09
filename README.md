@@ -32,6 +32,7 @@ flowchart TD
     Tests --> GeneratorCore
     Tests --> GeneratorUI
     Tests --> SharedComponents
+    Tests --> JifUI
     Tests --> Web
     Benchmarks --> GeneratorCore
 ```

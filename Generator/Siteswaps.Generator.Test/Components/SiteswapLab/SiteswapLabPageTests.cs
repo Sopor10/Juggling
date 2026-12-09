@@ -129,7 +129,7 @@ public class SiteswapLabPageTests
         page.Should().Contain("<PatternTable Rows=\"LabTableRows\"");
         page.Should().Contain("private IReadOnlyList<PatternTable.PatternRow> LabTableRows");
         page.Should().Contain("CausalStartProps");
-        page.Should().Contain("GetItemAsync<SettingsDto>(\"settings\")");
+        page.Should().Contain("GeneratorStorageJsonContext.Default.SettingsDto");
         page.Should().Contain("is-editing-throw");
         page.Should().Contain("lab-overview-meta");
         page.Should().Contain("HeightIncreaseRequested=");

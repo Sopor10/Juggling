@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using Blazored.LocalStorage;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Siteswaps.Jif.Components.Storage;
 
 namespace Siteswaps.Test.Design;
 
@@ -59,7 +59,7 @@ internal static class DesignFixtureTestSupport
     {
         var context = new BunitContext();
         context.Services.AddLocalization();
-        context.Services.AddBlazoredLocalStorage();
+        context.Services.AddScoped<IBrowserLocalStorage, BrowserLocalStorage>();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         return context;
     }

@@ -375,14 +375,6 @@
     private bool OrbitColorsEnabled { get; set; } = true;
     private bool _showTable;
     private string _animationUnavailable = "Für dieses Diagramm ist keine Passist-Animation verfügbar.";
-    private sealed record SetupJugglerSettings(
-        string Id,
-        string Name,
-        int BeatCount,
-        string HandOrder,
-        decimal PhaseOffset
-    );
-    private sealed record SetupDraft(string PresetId, SetupJugglerSettings[] Jugglers);
     private sealed record SavedEditorPreset(string Id, string Name, string StateToken);
     private static string EditorBuildVersion =>
         typeof(CausalDiagramEditorView)
@@ -994,7 +986,7 @@
         offset.ToString("0.##", CultureInfo.InvariantCulture);
 
     private static string EncodeSetupDraft(SetupDraft draft) =>
-        Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(draft))
+        Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(draft, ComponentsJsonContext.Default.SetupDraft))
             .TrimEnd('=')
             .Replace('+', '-')
             .Replace('/', '_');
@@ -1009,7 +1001,7 @@
         {
             var base64 = token.Replace('-', '+').Replace('_', '/');
             base64 = base64.PadRight(base64.Length + (4 - base64.Length % 4) % 4, '=');
-            var decoded = JsonSerializer.Deserialize<SetupDraft>(Convert.FromBase64String(base64));
+            var decoded = JsonSerializer.Deserialize(Convert.FromBase64String(base64), ComponentsJsonContext.Default.SetupDraft);
             if (
                 decoded is null
                 || !CausalDiagramEditorPresets.IsKnownId(decoded.PresetId)

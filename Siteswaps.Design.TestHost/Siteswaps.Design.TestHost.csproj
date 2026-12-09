@@ -3,7 +3,4 @@
     <ProjectReference Include="..\Siteswaps.Design.Fixtures\Siteswaps.Design.Fixtures.csproj" />
     <ProjectReference Include="..\Generator\Siteswaps.Generator\Siteswaps.Generator.csproj" />
   </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="Blazored.LocalStorage" />
-  </ItemGroup>
 </Project>

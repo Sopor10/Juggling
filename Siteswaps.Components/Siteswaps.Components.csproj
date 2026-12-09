@@ -1,15 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
   <ItemGroup>
     <SupportedPlatform Include="browser" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Blazored.LocalStorage" />
-    <PackageReference Include="Fluxor" />
-    <PackageReference Include="Fluxor.Blazor.Web" />
     <PackageReference Include="Microsoft.AspNetCore.Components" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
     <PackageReference Include="Microsoft.Extensions.Localization" />
-    <PackageReference Include="System.Linq.Dynamic.Core" />
     <PackageReference Include="VisNetwork.Blazor" />
   </ItemGroup>
   <ItemGroup>
@@ -21,6 +20,5 @@
     <_ContentIncludedByDefault Remove="Generator\Filter\NumberFilter.razor" />
     <_ContentIncludedByDefault Remove="Generator\Filter\PatternFilter.razor" />
     <_ContentIncludedByDefault Remove="Generator\GeneratorView.razor" />
-    <_ContentIncludedByDefault Remove="Generator\GeneratorViewFluxor.razor" />
   </ItemGroup>
 </Project>

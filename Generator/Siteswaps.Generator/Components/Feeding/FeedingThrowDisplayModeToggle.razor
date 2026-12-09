@@ -1,6 +1,5 @@
 @namespace Siteswaps.Generator.Components.Feeding
-@using Blazored.LocalStorage
-@inject ILocalStorageService LocalStorage
+@inject IBrowserLocalStorage LocalStorage
 @inject IStringLocalizer<FeedingThrowDisplayModeToggle> L
 
 <div class="feeding-throw-mode" role="radiogroup" aria-label="@L["Throw display"]">
@@ -38,7 +37,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var settings = await LocalStorage.GetItemAsync<SettingsDto>("settings");
+        var settings = await LocalStorage.GetItemAsync("settings", GeneratorStorageJsonContext.Default.SettingsDto);
         _mode = FeedingThrowDisplay.ParseMode(settings?.ThrowDisplayMode);
         if (_mode != Mode)
         {
@@ -61,9 +60,9 @@
         _mode = mode;
         await ModeChanged.InvokeAsync(mode);
 
-        var settings = await LocalStorage.GetItemAsync<SettingsDto>("settings") ?? new SettingsDto();
+        var settings = await LocalStorage.GetItemAsync("settings", GeneratorStorageJsonContext.Default.SettingsDto) ?? new SettingsDto();
         settings.ThrowDisplayMode = mode.ToString();
-        await LocalStorage.SetItemAsync("settings", settings);
+        await LocalStorage.SetItemAsync("settings", settings, GeneratorStorageJsonContext.Default.SettingsDto);
     }
 
     private string? ModeClass(FeedingThrowDisplay.Mode mode) =>

@@ -1,7 +1,6 @@
-﻿@page "/Settings"
-@using Blazored.LocalStorage
+@page "/Settings"
 @using Microsoft.JSInterop
-@inject ILocalStorageService LocalStorage
+@inject IBrowserLocalStorage LocalStorage
 @inject IJSRuntime JsRuntime
 @inject NavigationManager Navigation
 @using Siteswaps.Generator.Services
@@ -143,7 +142,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var settings = await LocalStorage.GetItemAsync<SettingsDto>("settings");
+        var settings = await LocalStorage.GetItemAsync("settings", GeneratorStorageJsonContext.Default.SettingsDto);
         if (settings != null)
         {
             Value = settings;
@@ -164,7 +163,7 @@
     {
         Value.Culture = AppCultures.Normalize(Value.Culture);
         Value.MaxHeight = SettingsDto.ClampMaxHeight(Value.MaxHeight);
-        await LocalStorage.SetItemAsync("settings", Value);
+        await LocalStorage.SetItemAsync("settings", Value, GeneratorStorageJsonContext.Default.SettingsDto);
         await JsRuntime.InvokeVoidAsync("blazorCulture.set", Value.Culture);
 
         if (!string.Equals(_cultureWhenOpened, Value.Culture, StringComparison.Ordinal))

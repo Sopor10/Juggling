@@ -1,7 +1,6 @@
 @namespace Siteswaps.Components.Details
-@using Blazored.LocalStorage
 @using Siteswap.Details
-@inject ILocalStorageService LocalStorage
+@inject IBrowserLocalStorage LocalStorage
 @inject IStringLocalizer<JugglerBeatRows> L
 
 @if (Model is null || Model.Jugglers.Count == 0)
@@ -105,7 +104,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var settings = await LocalStorage.GetItemAsync<PersistedSettings>(PersistedSettings.StorageKey);
+        var settings = await LocalStorage.GetItemAsync(PersistedSettings.StorageKey, ComponentsStorageJsonContext.Default.PersistedSettings);
         _mode = PersistedSettings.ParseThrowDisplayMode(settings?.ThrowDisplayMode);
         _showPassDestinations = settings?.ShowPassDestinations ?? false;
         _showHands = settings?.ShowThrowingHands ?? false;
@@ -119,10 +118,10 @@
         }
 
         _mode = mode;
-        var settings = await LocalStorage.GetItemAsync<PersistedSettings>(PersistedSettings.StorageKey)
+        var settings = await LocalStorage.GetItemAsync(PersistedSettings.StorageKey, ComponentsStorageJsonContext.Default.PersistedSettings)
                        ?? new PersistedSettings();
         settings.ThrowDisplayMode = mode.ToString();
-        await LocalStorage.SetItemAsync(PersistedSettings.StorageKey, settings);
+        await LocalStorage.SetItemAsync(PersistedSettings.StorageKey, settings, ComponentsStorageJsonContext.Default.PersistedSettings);
     }
 
     private Task TogglePassDestinationsAsync() => SaveToggleAsync(showPassDestinations: !_showPassDestinations);
@@ -133,11 +132,11 @@
     {
         if (showPassDestinations is bool destinations) _showPassDestinations = destinations;
         if (showHands is bool hands) _showHands = hands;
-        var settings = await LocalStorage.GetItemAsync<PersistedSettings>(PersistedSettings.StorageKey)
+        var settings = await LocalStorage.GetItemAsync(PersistedSettings.StorageKey, ComponentsStorageJsonContext.Default.PersistedSettings)
                        ?? new PersistedSettings();
         settings.ShowPassDestinations = _showPassDestinations;
         settings.ShowThrowingHands = _showHands;
-        await LocalStorage.SetItemAsync(PersistedSettings.StorageKey, settings);
+        await LocalStorage.SetItemAsync(PersistedSettings.StorageKey, settings, ComponentsStorageJsonContext.Default.PersistedSettings);
     }
 
     private string? ModeClass(DetailViewModel.ThrowDisplayMode mode) =>

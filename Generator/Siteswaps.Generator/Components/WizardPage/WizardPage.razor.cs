@@ -1,9 +1,9 @@
-using Blazored.LocalStorage;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Localization;
 using Microsoft.JSInterop;
+using Siteswaps.Generator;
 using Siteswaps.Generator.Components;
 using Siteswaps.Generator.Components.GenerationWorkflow;
 using Siteswaps.Generator.Components.State;
@@ -12,13 +12,14 @@ using Siteswaps.Generator.Components.WizardPage.Filters;
 using Siteswaps.Generator.Components.WizardPage.Results;
 using Siteswaps.Generator.Core.Generator;
 using Siteswaps.Jif.Components.Navigation;
+using Siteswaps.Jif.Components.Storage;
 
 namespace Siteswaps.Generator.Components.WizardPage;
 
 /// <summary>
 /// Code-behind for the mobile-first, guided siteswap-generator wizard.
 /// All page state (current step, inputs, flat filter list, generation results) lives in a
-/// single plain <see cref="WizardState"/> instance here - no Fluxor store. Child
+/// single plain <see cref="WizardState"/> instance here. Child
 /// components communicate with this page through parameters and EventCallbacks only.
 /// </summary>
 public partial class WizardPage : ComponentBase, IAsyncDisposable
@@ -64,9 +65,9 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
         InjectedJsRuntime ?? throw new InvalidOperationException("IJSRuntime was not injected.");
 
     [Inject]
-    private ILocalStorageService? InjectedLocalStorage { get; set; }
+    private IBrowserLocalStorage? InjectedLocalStorage { get; set; }
 
-    private ILocalStorageService LocalStorage =>
+    private IBrowserLocalStorage LocalStorage =>
         InjectedLocalStorage
         ?? throw new InvalidOperationException("Local storage was not injected.");
 
@@ -184,7 +185,10 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
     protected override async Task OnInitializedAsync()
     {
-        var settings = await LocalStorage.GetItemAsync<SettingsDto>("settings");
+        var settings = await LocalStorage.GetItemAsync(
+            "settings",
+            GeneratorStorageJsonContext.Default.SettingsDto
+        );
         State.ApplyMaxThrowHeight(settings?.MaxHeight ?? new SettingsDto().MaxHeight);
         if (settings is not null)
         {
@@ -693,7 +697,10 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
     {
         try
         {
-            var cached = await LocalStorage.GetItemAsync<WizardGenerationCacheEntry>(cacheKey);
+            var cached = await LocalStorage.GetItemAsync(
+                cacheKey,
+                GeneratorStorageJsonContext.Default.WizardGenerationCacheEntry
+            );
             if (cached is null)
             {
                 return false;
@@ -733,7 +740,8 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
         {
             await LocalStorage.SetItemAsync(
                 cacheKey,
-                WizardGenerationCacheEntry.FromResults(results)
+                WizardGenerationCacheEntry.FromResults(results),
+                GeneratorStorageJsonContext.Default.WizardGenerationCacheEntry
             );
         }
         catch (Exception)
