@@ -15,7 +15,10 @@ public class Program
         DynamicallyAccessedMemberTypes.All,
         typeof(Siteswaps.Generator.Components.WizardPage.WizardPage)
     )]
-    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(Siteswaps.Generator.Components.Settings))]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.All,
+        typeof(Siteswaps.Generator.Components.Settings)
+    )]
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.All,
         typeof(Siteswaps.Generator.Components.SiteswapLab.SiteswapLabPage)
