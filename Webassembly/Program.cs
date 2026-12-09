@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.JSInterop;
@@ -10,6 +11,35 @@ namespace Webassembly;
 
 public class Program
 {
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.All,
+        typeof(Siteswaps.Generator.Components.WizardPage.WizardPage)
+    )]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(Siteswaps.Generator.Components.Settings))]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.All,
+        typeof(Siteswaps.Generator.Components.SiteswapLab.SiteswapLabPage)
+    )]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.All,
+        typeof(Siteswaps.Generator.Components.Feeding.FeedingPage)
+    )]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.All,
+        typeof(Siteswaps.Components.CausalDiagram.CausalDiagramEditor)
+    )]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.All,
+        typeof(Siteswaps.Components.Details.DetailPage)
+    )]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.All,
+        typeof(Siteswaps.Components.Diagram.TransitionGraphView)
+    )]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.All,
+        typeof(Webassembly.Components.DesignTests.TestPage)
+    )]
     public static async Task Main(string[] args)
     {
         var builder = WebAssemblyHostBuilder.CreateDefault(args);

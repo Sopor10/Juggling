@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Siteswaps.Generator.Services;
 
-[JsonConverter(typeof(JsonStringEnumConverter))]
+[JsonConverter(typeof(JsonStringEnumConverter<AppUpdateStatus>))]
 public enum AppUpdateStatus
 {
     Unsupported,

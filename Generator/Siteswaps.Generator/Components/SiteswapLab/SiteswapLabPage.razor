@@ -1,5 +1,4 @@
 @page "/siteswap-lab"
-@using Blazored.LocalStorage
 @using Microsoft.AspNetCore.Components.Sections
 @using Microsoft.AspNetCore.Components.Web
 @using Siteswaps.Generator.Components.Feeding
@@ -11,8 +10,9 @@
 @using Siteswaps.Components.Details
 @using Siteswaps.Jif.Components
 @using System.Text.Json
+@using System.Text.Json.Serialization
 @inject IStringLocalizer<SiteswapLabPage> L
-@inject ILocalStorageService LocalStorage
+@inject IBrowserLocalStorage LocalStorage
 @inject UrlStateNavigation UrlStateNavigation
 
 <PageTitle>@L["Siteswap lab"]</PageTitle>
@@ -359,7 +359,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var settings = await LocalStorage.GetItemAsync<SettingsDto>("settings");
+        var settings = await LocalStorage.GetItemAsync("settings", GeneratorStorageJsonContext.Default.SettingsDto);
         _direct = new PassingEditorState(maxThrowHeight: settings?.MaxHeight);
         _throwDisplayMode = FeedingThrowDisplay.ParseMode(settings?.ThrowDisplayMode);
         _showPassDestinations = settings?.ShowPassDestinations ?? false;
@@ -685,9 +685,9 @@
     private async Task TogglePassDestinationsAsync()
     {
         _showPassDestinations = !_showPassDestinations;
-        var settings = await LocalStorage.GetItemAsync<SettingsDto>("settings") ?? new SettingsDto();
+        var settings = await LocalStorage.GetItemAsync("settings", GeneratorStorageJsonContext.Default.SettingsDto) ?? new SettingsDto();
         settings.ShowPassDestinations = _showPassDestinations;
-        await LocalStorage.SetItemAsync("settings", settings);
+        await LocalStorage.SetItemAsync("settings", settings, GeneratorStorageJsonContext.Default.SettingsDto);
     }
 
     private int? LandingBeatFor(int person) =>
@@ -925,7 +925,7 @@
             _layoutPreset,
             _layoutPoses
         );
-        var json = JsonSerializer.Serialize(snapshot);
+        var json = JsonSerializer.Serialize(snapshot, LabJsonContext.Default.LabDeepLinkState);
         var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json))
             .TrimEnd('=')
             .Replace('+', '-')
@@ -946,7 +946,7 @@
             var base64 = encoded.Replace('-', '+').Replace('_', '/');
             base64 += new string('=', (4 - base64.Length % 4) % 4);
             var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(base64));
-            var state = JsonSerializer.Deserialize<LabDeepLinkState>(json);
+            var state = JsonSerializer.Deserialize(json, LabJsonContext.Default.LabDeepLinkState);
             if (state is null || state.Version != 1 || state.TimeZones is null || state.Heights is null || state.Targets is null)
             {
                 return false;
@@ -1068,5 +1068,8 @@
         string? LayoutPreset = null,
         JugglerLayoutPose[]? LayoutPoses = null
     );
+
+    [JsonSerializable(typeof(LabDeepLinkState))]
+    private sealed partial class LabJsonContext : JsonSerializerContext { }
 
 }

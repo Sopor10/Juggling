@@ -1,5 +1,7 @@
 @page "/test"
 @layout DesignTestLayout
+@using Webassembly.Components.DesignTests.Home
+@using Webassembly.Components.DesignTests.Wizard
 
 <style>
     /* Stabilize visual snapshots: no motion between Docker Chromium runs. */
@@ -13,9 +15,23 @@
 </style>
 
 <div usedForTest="true" class="design-test-host">
-    @if (ComponentType is not null)
+    @switch (TypeName)
     {
-        <DynamicComponent Type="ComponentType" />
+        case "Webassembly.Components.DesignTests.Home.BrandMark":
+            <BrandMark />
+            break;
+        case "Webassembly.Components.DesignTests.Wizard.HeaderChrome":
+            <HeaderChrome />
+            break;
+        case "Webassembly.Components.DesignTests.Wizard.StepJugglersPeriod":
+            <StepJugglersPeriod />
+            break;
+        case "Webassembly.Components.DesignTests.Wizard.StepClubsThrows":
+            <StepClubsThrows />
+            break;
+        case "Webassembly.Components.DesignTests.Wizard.Results":
+            <Results />
+            break;
     }
 </div>
 
@@ -23,6 +39,4 @@
     [SupplyParameterFromQuery(Name = "type")]
     public string TypeName { get; set; } = "";
 
-    private Type? ComponentType =>
-        typeof(DesignTestComponentAttribute).Assembly.GetType(TypeName);
 }

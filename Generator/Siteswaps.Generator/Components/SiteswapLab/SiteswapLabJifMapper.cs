@@ -8,8 +8,6 @@ namespace Siteswaps.Generator.Components.SiteswapLab;
 
 public static class SiteswapLabJifMapper
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
-
     public static ImmutableDictionary<
         string,
         JifDetails::Siteswap.Details.CausalDiagram.StartProps
@@ -65,6 +63,9 @@ public static class SiteswapLabJifMapper
         );
 
         jif = JugglerLayoutPresets.ApplyToJif(jif, layout);
-        return JsonSerializer.Serialize(jif, JsonOptions);
+        return JsonSerializer.Serialize(
+            jif,
+            global::Siteswaps.Jif.Components.JifJsonContext.Default.JifPattern
+        );
     }
 }

@@ -376,7 +376,7 @@ public partial class FeedingPage : ComponentBase, IAsyncDisposable
         using var output = new MemoryStream();
         using (var gzip = new GZipStream(output, CompressionLevel.Fastest, leaveOpen: true))
         {
-            JsonSerializer.Serialize(gzip, state);
+            JsonSerializer.Serialize(gzip, state, FeedingJsonContext.Default.FeedingUrlState);
         }
 
         return Convert
@@ -410,7 +410,10 @@ public partial class FeedingPage : ComponentBase, IAsyncDisposable
                 }
                 output.Write(buffer, 0, read);
             }
-            return JsonSerializer.Deserialize<FeedingUrlState>(output.ToArray());
+            return JsonSerializer.Deserialize(
+                output.ToArray(),
+                FeedingJsonContext.Default.FeedingUrlState
+            );
         }
         catch (Exception ex)
             when (ex is FormatException or InvalidDataException or JsonException or IOException)
@@ -508,6 +511,9 @@ public partial class FeedingPage : ComponentBase, IAsyncDisposable
         [JsonPropertyName("w")]
         public string? WorkflowSnapshot { get; set; }
     }
+
+    [JsonSerializable(typeof(FeedingUrlState))]
+    private sealed partial class FeedingJsonContext : JsonSerializerContext { }
 
     private async Task AssignPass(int beatIndex, string partner)
     {
