@@ -6,7 +6,8 @@
 }
 
 .sdv-hero-jugglers-body {
-    width: max-content;
+    width: 100%;
+    min-width: 0;
     max-width: 100%;
 }
 
@@ -134,7 +135,12 @@
 }
 
 .sdv-hero-jugglers ::deep .sdv-hero-throws {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
     margin-left: calc(var(--sdv-stagger, 0) * (44px + 8px) / var(--sdv-jugglers, 2));
+    -webkit-overflow-scrolling: touch;
 }
 
 .sdv-hero-throws ::deep .sdv-beat-row {
