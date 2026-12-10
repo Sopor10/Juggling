@@ -70,6 +70,7 @@ runs:
           test_args+=(--filter "$test_filter")
         fi
         dotnet test "$test_project" \
+          --max-parallel-test-modules 1 \
           -p:ContinuousIntegrationBuild=true \
           -p:SuppressImplicitGitSourceLink=true \
           -p:EnableSourceLink=false \
