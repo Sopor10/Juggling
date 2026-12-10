@@ -42,11 +42,40 @@ jobs:
           test-project: ${{ (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'pr')) && 'Siteswaps.Test/Siteswaps.Test.csproj' || 'Juggling.slnx' }}
           test-filter: ${{ (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'pr')) && 'FullyQualifiedName~Siteswaps.Test' || '' }}
 
+  build-pages:
+    name: prepare-github-pages
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'main')
+    runs-on: [self-hosted, msb-ephemeral-v2, "msb-${{ github.run_id }}-publish-build"]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          clean: false
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Publish site
+        run: >
+          dotnet publish Webassembly/Webassembly.csproj
+          -c:Release
+          -o:publish
+          -p:GHPages=true
+          -p:GHPagesBase=https://siteswaps.passing.zone
+
+      - name: Upload published site
+        uses: actions/upload-artifact@v7
+        with:
+          name: github-pages-site
+          path: publish/wwwroot
+          if-no-files-found: error
+          retention-days: 1
+
   publish-pages:
     name: publish-github-pages
     if: github.event_name == 'push'
     needs:
       - deploy
+      - build-pages
     runs-on: [self-hosted, msb-ephemeral-v2, "msb-${{ github.run_id }}-publish-pages"]
     timeout-minutes: 30
     concurrency:
@@ -55,19 +84,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - name: Download published site
+        uses: actions/download-artifact@v7
         with:
-          clean: false
-          fetch-depth: 1
-          persist-credentials: false
-
-      - name: Publish
-        run: >
-          dotnet publish Webassembly/Webassembly.csproj
-          -c:Release
-          -o:publish
-          -p:GHPages=true
-          -p:GHPagesBase=https://siteswaps.passing.zone
+          name: github-pages-site
+          path: publish/wwwroot
 
       - name: Deploy
         uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
