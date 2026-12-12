@@ -21,6 +21,7 @@ docker run --rm --name bombadil-proxy --add-host=host.docker.internal:host-gatew
 In a third terminal, run Bombadil:
 
 ```powershell
+$repo = (Get-Location).Path
 docker run --rm --network container:bombadil-proxy --mount "type=bind,source=$repo/bombadil,target=/tests" antithesishq/bombadil@sha256:e9c12dd57a2e06f3d4f920b848c74cdbb7eb9faaedd7ca334462aecd22d80260 browser test --headless --no-sandbox http://localhost/wizard /tests/specification.ts --time-limit=2m --output-path=/tests/output/trace --exit-on-violation --output-path-overwrite
 ```
 
@@ -58,6 +59,7 @@ For focused exploration of Siteswap Lab, start at its route and constrain
 navigation to that route so random links do not spend the run elsewhere:
 
 ```powershell
+$repo = (Get-Location).Path
 docker run --rm --network container:bombadil-proxy --mount "type=bind,source=$repo/bombadil,target=/tests" antithesishq/bombadil@sha256:e9c12dd57a2e06f3d4f920b848c74cdbb7eb9faaedd7ca334462aecd22d80260 browser test --headless --no-sandbox --allow-url '*://localhost/siteswap-lab*' http://localhost/siteswap-lab /tests/specification.ts --time-limit=2m --output-path=/tests/output/lab-trace --exit-on-violation --output-path-overwrite
 ```
 
@@ -70,6 +72,7 @@ To replay a trace, run the same `browser test` command and replace
 replay. To inspect it in a browser, run:
 
 ```powershell
+$repo = (Get-Location).Path
 docker run --rm -p 1073:1073 --mount "type=bind,source=$repo/bombadil,target=/tests" antithesishq/bombadil@sha256:e9c12dd57a2e06f3d4f920b848c74cdbb7eb9faaedd7ca334462aecd22d80260 browser inspect --no-open --port 1073 /tests/output/trace
 ```
 
