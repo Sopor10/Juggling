@@ -201,6 +201,8 @@ public sealed class DetailPageRenderingTests
 
         Assert.That(cut.Find(".sdv-hero"), Is.Not.Null);
         Assert.That(cut.Markup, Does.Contain("531"));
+        Assert.That(cut.FindAll("[role='tab'][aria-selected='true']"), Has.Count.EqualTo(1));
+        Assert.That(cut.FindAll("[role='tab'][aria-selected='True']"), Is.Empty);
         await cut.FindAll("button.sd-rotate")[0].ClickAsync();
         Assert.That(navigation.Uri, Does.Contain("s=153"));
         await cut.FindAll("button.sd-rotate")[1].ClickAsync();
