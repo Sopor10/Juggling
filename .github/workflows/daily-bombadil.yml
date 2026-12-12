@@ -34,7 +34,6 @@ jobs:
       - name: Prepare output directory
         run: |
           mkdir -p bombadil/output
-          chmod 777 bombadil/output
 
       - name: Start Aspire application
         id: aspire
@@ -102,6 +101,7 @@ jobs:
         continue-on-error: true
         run: |
           docker run --rm --network container:bombadil-proxy \
+            --user "$(id -u):$(id -g)" --env HOME=/tmp \
             --mount "type=bind,source=$GITHUB_WORKSPACE/bombadil,target=/tests" \
             antithesishq/bombadil@sha256:e9c12dd57a2e06f3d4f920b848c74cdbb7eb9faaedd7ca334462aecd22d80260 \
             browser test --headless --no-sandbox http://localhost/wizard \
