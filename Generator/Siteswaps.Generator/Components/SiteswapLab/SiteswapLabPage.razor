@@ -117,6 +117,8 @@
         </WizardStepPanel>
 
         <WizardStepPanel StepIndex="1" IsActive="@IsStepActive(1)">
+            @if (_cellsStep == 1)
+            {
             <div class="wizard-measure">
                     <div class="lab-passing-overview" @ref="_dragScope" style="@($"--lab-period:{_direct.Period}")">
                         <PatternTable Rows="LabTableRows" Class="lab-pattern-table" RowClass="lab-overview-row"
@@ -180,11 +182,11 @@
                             </RowTemplate>
                             <Legend>
                                 <div class="lab-pattern-footer">
-                                    <button type="button" class="lab-legend-toggle" aria-expanded="@_showThrowLegend" @onclick="() => _showThrowLegend = !_showThrowLegend">
+                                    <button type="button" class="lab-legend-toggle" aria-expanded="@(_showThrowLegend ? "true" : "false")" @onclick="() => _showThrowLegend = !_showThrowLegend">
                                         @(_showThrowLegend ? "Legende ausblenden" : "Legende einblenden")
                                     </button>
                                     <button type="button" class="lab-destination-toggle @(_showPassDestinations ? "active" : null)"
-                                            aria-pressed="@_showPassDestinations" @onclick="TogglePassDestinationsAsync">
+                                            aria-pressed="@(_showPassDestinations ? "true" : "false")" @onclick="TogglePassDestinationsAsync">
                                         @L["Pass destinations"]
                                     </button>
                                     <FeedingThrowDisplayModeToggle Mode="_throwDisplayMode" ModeChanged="OnThrowDisplayModeChanged" />
@@ -205,25 +207,54 @@
                             </Legend>
                         </PatternTable>
                     </div>
-                    @if (_direct.ThrowsInitialized)
-                    {
-                        var jifJson = PassingJifJson;
-                        <section class="lab-jif" aria-label="JIF animation">
+                    <section class="lab-visualizations" aria-label="@L["Pattern visualizations"]">
+                        <div class="lab-visualization-actions">
+                            <button type="button"
+                                        class="wizard-btn-ghost lab-visualization-toggle"
+                                        aria-expanded="@(_showPassingAnimation ? "true" : "false")"
+                                        aria-controls="lab-jif-animation"
+                                        @onclick="TogglePassingAnimation">
+                                    @L[_showPassingAnimation ? "Hide JIF animation" : "Show JIF animation"]
+                            </button>
+                            <button type="button"
+                                        class="wizard-btn-ghost lab-visualization-toggle"
+                                        aria-expanded="@(_showCausalDiagram ? "true" : "false")"
+                                        aria-controls="lab-causal-diagram"
+                                        @onclick="ToggleCausalDiagram">
+                                    @L[_showCausalDiagram ? "Hide causal diagram" : "Show causal diagram"]
+                            </button>
+                        </div>
+                    </section>
+                    <section id="lab-jif-animation" class="lab-jif" aria-label="JIF animation" hidden="@(!_showPassingAnimation)">
+                        @if (_showPassingAnimation)
+                        {
+                            var jifJson = PassingJifJson;
                             <h3>JIF-Animation</h3>
                             @if (_passingJifError is null)
                             {
                                 <PassistAnimation Jif="@(new JifInput.Json(jifJson))"
-                                                  ShowSpeedLabel="false"
-                                                  JugglerNames="@(_direct.People.Select(person => person.Name).ToArray())"
-                                                  TimeZones="@(_direct.People.Select(person => person.TimeZone).ToArray())"
-                                                  LayoutPoses="_layoutPoses"
-                                                  LayoutPreset="_layoutPreset"
-                                                  LayoutChanged="OnLayoutChanged" />
+                                                      ShowSpeedLabel="false"
+                                                      JugglerNames="@(_direct.People.Select(person => person.Name).ToArray())"
+                                                      TimeZones="@(_direct.People.Select(person => person.TimeZone).ToArray())"
+                                                      LayoutPoses="_layoutPoses"
+                                                      LayoutPreset="_layoutPreset"
+                                                      LayoutChanged="OnLayoutChanged" />
                                 <JifCopyButton JifJson="jifJson" />
-                                <section class="jif-causal-diagram" aria-label="Kausales Diagramm">
-                                    <h3 class="sdv-section-title">Kausales Diagramm</h3>
-                                    <CausalDiagramEditorView Embedded="true"
-                                                              ExternalState="@PassingDiagramState"
+                            }
+                            else
+                            {
+                                <p role="alert">Dieses Muster hat keinen periodisch darstellbaren JIF-Prop-Fluss: @_passingJifError</p>
+                            }
+                        }
+                    </section>
+                    <section id="lab-causal-diagram" class="jif-causal-diagram" aria-label="Kausales Diagramm" hidden="@(!_showCausalDiagram)">
+                        @if (_showCausalDiagram)
+                        {
+                            <h3 class="sdv-section-title">Kausales Diagramm</h3>
+                            @if (_cachedPassingDiagramState is not null)
+                            {
+                                <CausalDiagramEditorView Embedded="true"
+                                                              ExternalState="@_cachedPassingDiagramState"
                                                               ShowOptions="false"
                                                               ShowAnimation="false"
                                                               AllowNodeMove="false"
@@ -231,15 +262,15 @@
                                                               AllowJugglerActions="false"
                                                               AllowArrowEditing="false"
                                                               ShowConnectionIssues="false" />
-                                </section>
                             }
                             else
                             {
-                                <p role="alert">Dieses Muster hat keinen periodisch darstellbaren JIF-Prop-Fluss: @_passingJifError</p>
+                                <p role="alert">@L["The causal diagram is unavailable for this pattern."]</p>
                             }
-                        </section>
-                    }
+                        }
+                    </section>
             </div>
+            }
         </WizardStepPanel>
     </div>
 </SectionContent>
@@ -283,71 +314,156 @@
     private int? _dragSourceBeat;
     private int? _dropTargetPerson;
     private int? _dropTargetBeat;
-    private string? _passingJifError;
     private bool _showThrowLegend;
     private bool _showPassDestinations;
+    private bool _showPassingAnimation;
+    private bool _showCausalDiagram;
     private bool _stateInitialized;
     private string? _lastAppliedState;
+    private bool _patternDataIsCurrent;
+    private bool _passingJifIsCurrent;
+    private string _cachedPassingJifJson = "{}";
+    private CausalDiagramEditorState? _cachedPassingDiagramState;
+    private IReadOnlyList<PatternTable.PatternRow> _cachedLabTableRows = [];
+    private string? _cachedPassingJifError;
 
     private string PassingJifJson
     {
         get
         {
-            try
-            {
-                _passingJifError = null;
-                return SiteswapLabJifMapper.MapViaCausalDiagram(
-                    _direct.People.Select(person => person.TimeZone).ToArray(),
-                    _direct.People.Select(person => (IReadOnlyList<int>)person.Cells.Select(cell => cell.Height).ToArray()).ToArray(),
-                    _direct.People.Select((person, index) => (IReadOnlyList<int>)person.Cells.Select(cell => cell.TargetPerson ?? index).ToArray()).ToArray(),
-                    propType: "club",
-                    layout: _layoutPoses
-                );
-            }
-            catch (ArgumentException exception)
-            {
-                _passingJifError = exception.Message;
-            }
-            catch (InvalidOperationException exception)
-            {
-                _passingJifError = exception.Message;
-            }
-
-            return "{}";
+            EnsurePassingJif();
+            return _cachedPassingJifJson;
         }
     }
 
-    private CausalDiagramEditorState PassingDiagramState => CausalDiagramEditorState.CreatePassingPattern(
-        _direct.People.Select(person => person.TimeZone).ToArray(),
-        _direct.People.Select(person => (IReadOnlyList<int>)person.Cells.Select(cell => cell.Height).ToArray()).ToArray(),
-        _direct.People.Select((person, index) => (IReadOnlyList<int>)person.Cells.Select(cell => cell.TargetPerson ?? index).ToArray()).ToArray()
-    );
+    private string? _passingJifError => _cachedPassingJifError;
 
     private IReadOnlyList<PatternTable.PatternRow> LabTableRows
     {
         get
         {
-            var causalStarts = SiteswapLabJifMapper.CalculateCausalStartProps(
-                _direct.People.Select(person => person.TimeZone).ToArray(),
-                _direct.People.Select(person => (IReadOnlyList<int>)person.Cells.Select(cell => cell.Height).ToArray()).ToArray(),
-                _direct.People.Select((person, index) =>
-                    (IReadOnlyList<int>)person.Cells.Select(cell => cell.TargetPerson ?? index).ToArray()).ToArray()
+            EnsureDerivedData();
+            return _cachedLabTableRows;
+        }
+    }
+
+    private void EnsureDerivedData()
+    {
+        if (_patternDataIsCurrent)
+        {
+            return;
+        }
+
+        var people = _direct.People;
+        var timeZones = people.Select(person => person.TimeZone).ToArray();
+        IReadOnlyList<IReadOnlyList<int>> heights = people
+            .Select(person => (IReadOnlyList<int>)person.Cells.Select(cell => cell.Height).ToArray())
+            .ToArray();
+        IReadOnlyList<IReadOnlyList<int>> targets = people
+            .Select((person, index) =>
+                (IReadOnlyList<int>)person.Cells.Select(cell => cell.TargetPerson ?? index).ToArray()
+            )
+            .ToArray();
+
+        _cachedPassingDiagramState = null;
+        try
+        {
+            _cachedPassingDiagramState = CausalDiagramEditorState.CreatePassingPattern(
+                timeZones,
+                heights,
+                targets
             );
-            return _direct.People.Select((person, index) =>
-            {
-                causalStarts.TryGetValue(person.Name, out var clubs);
-                return new PatternTable.PatternRow(
-                    person.Name,
-                    Phase: _direct.TimelinePhaseFor(index),
-                    PhaseCount: _direct.ActiveTimeZoneCount,
-                    LeftClubs: clubs?.Left,
-                    RightClubs: clubs?.Right,
-                    TimeZone: person.TimeZone,
-                    StartClubsAriaLabel: clubs is null
-                        ? null
-                        : L["Start clubs {0}: left {1}, right {2}", person.Name, clubs.Left, clubs.Right].Value
-                );
-            }).ToList();
+        }
+        catch (ArgumentException exception)
+        {
+            _cachedPassingJifError = exception.Message;
+        }
+        catch (InvalidOperationException exception)
+        {
+            _cachedPassingJifError = exception.Message;
+        }
+
+        var causalStarts = SiteswapLabJifMapper.CalculateCausalStartProps(
+            timeZones,
+            heights,
+            targets
+        );
+        _cachedLabTableRows = people.Select((person, index) =>
+        {
+            causalStarts.TryGetValue(person.Name, out var clubs);
+            return new PatternTable.PatternRow(
+                person.Name,
+                Phase: _direct.TimelinePhaseFor(index),
+                PhaseCount: _direct.ActiveTimeZoneCount,
+                LeftClubs: clubs?.Left,
+                RightClubs: clubs?.Right,
+                TimeZone: person.TimeZone,
+                StartClubsAriaLabel: clubs is null
+                    ? null
+                    : L["Start clubs {0}: left {1}, right {2}", person.Name, clubs.Left, clubs.Right].Value
+            );
+        }).ToList();
+        _patternDataIsCurrent = true;
+    }
+
+    private void EnsurePassingJif()
+    {
+        if (_passingJifIsCurrent)
+        {
+            return;
+        }
+
+        var people = _direct.People;
+        var timeZones = people.Select(person => person.TimeZone).ToArray();
+        IReadOnlyList<IReadOnlyList<int>> heights = people
+            .Select(person => (IReadOnlyList<int>)person.Cells.Select(cell => cell.Height).ToArray())
+            .ToArray();
+        IReadOnlyList<IReadOnlyList<int>> targets = people
+            .Select((person, index) =>
+                (IReadOnlyList<int>)person.Cells.Select(cell => cell.TargetPerson ?? index).ToArray()
+            )
+            .ToArray();
+
+        _cachedPassingJifJson = "{}";
+        _cachedPassingJifError = null;
+        try
+        {
+            _cachedPassingJifJson = SiteswapLabJifMapper.MapViaCausalDiagram(
+                timeZones,
+                heights,
+                targets,
+                propType: "club",
+                layout: _layoutPoses
+            );
+        }
+        catch (ArgumentException exception)
+        {
+            _cachedPassingJifError = exception.Message;
+        }
+        catch (InvalidOperationException exception)
+        {
+            _cachedPassingJifError = exception.Message;
+        }
+
+        _passingJifIsCurrent = true;
+    }
+
+    private void InvalidatePatternData()
+    {
+        _patternDataIsCurrent = false;
+        _passingJifIsCurrent = false;
+    }
+
+    private void InvalidatePassingJif() => _passingJifIsCurrent = false;
+
+    private void TogglePassingAnimation() => _showPassingAnimation = !_showPassingAnimation;
+
+    private void ToggleCausalDiagram()
+    {
+        _showCausalDiagram = !_showCausalDiagram;
+        if (_showCausalDiagram)
+        {
+            EnsureDerivedData();
         }
     }
 
@@ -387,11 +503,13 @@
         }
 
         TryRestoreState(StateQuery, _direct.MaxThrowHeight);
+        InvalidatePatternData();
     }
     private void SetPersonCount(int count)
     {
         _direct.SetPersonCount(count);
         RebuildLayoutForCurrentPreset();
+        InvalidatePatternData();
         SaveStateToUrl();
     }
 
@@ -399,12 +517,14 @@
     {
         _direct.CycleTimeZone(person);
         RebuildLayoutForCurrentPreset();
+        InvalidatePatternData();
         SaveStateToUrl();
     }
 
     private void Rotate(int steps)
     {
         _direct.Rotate(steps);
+        InvalidatePatternData();
         SaveStateToUrl();
     }
 
@@ -426,6 +546,7 @@
             _direct.RemoveBeat();
         }
 
+        InvalidatePatternData();
         SaveStateToUrl();
     }
 
@@ -456,6 +577,7 @@
 
         _direct.InitializeThrowsForFirstEntry();
         _direct.SelectCell(0, 0);
+        InvalidatePatternData();
         _visitedCellsSteps.Add(1);
         _cellsStep = 1;
         SaveStateToUrl();
@@ -555,6 +677,7 @@
         }
 
         _direct.ApplyChipDrop(sourcePerson, sourceBeat, person, beat);
+        InvalidatePatternData();
         ClearDragState();
         SaveStateToUrl();
     }
@@ -608,6 +731,7 @@
     private void OnSelectedTargetPersonChanged(int target)
     {
         _direct.SetTarget(_direct.SelectedPerson, _direct.SelectedBeat, target);
+        InvalidatePatternData();
         SaveStateToUrl();
     }
 
@@ -661,6 +785,7 @@
             _direct.SelectedBeat,
             SelectedPassingCell.Height + delta
         );
+        InvalidatePatternData();
         SaveStateToUrl();
     }
 
@@ -837,6 +962,7 @@
         {
             _direct.CycleTimeZone(personIndex);
             RebuildLayoutForCurrentPreset();
+            InvalidatePatternData();
             SaveStateToUrl();
         }
     }
@@ -849,6 +975,7 @@
     {
         _layoutPreset = preset is "circle" or "w-v" ? preset : "w-v";
         _layoutPoses = CreateLayoutPoses(_layoutPreset, _direct.People.Select(person => person.TimeZone).ToArray());
+        InvalidatePassingJif();
         if (save)
         {
             SaveStateToUrl();
@@ -895,6 +1022,7 @@
     {
         _layoutPreset = change.Preset;
         _layoutPoses = change.Poses.ToArray();
+        InvalidatePassingJif();
         if (change.Commit)
         {
             SaveStateToUrl();
@@ -908,6 +1036,7 @@
         {
             return;
         }
+
 
         var snapshot = new LabDeepLinkState(
             1,

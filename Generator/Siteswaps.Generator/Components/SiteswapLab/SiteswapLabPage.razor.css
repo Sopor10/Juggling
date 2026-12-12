@@ -43,6 +43,21 @@
     touch-action: none;
 }
 
+.lab-visualizations {
+    width: min(100%, 48rem);
+    margin: 12px 0;
+}
+
+.lab-visualization-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.lab-visualization-toggle {
+    min-height: 44px;
+}
+
 ::deep .feeding-beat-row {
     display: flex;
     gap: var(--lab-chip-gap, 10px);

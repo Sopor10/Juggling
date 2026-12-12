@@ -1,0 +1,186 @@
+export * from "@antithesishq/bombadil/browser/defaults";
+
+import { actions, always, eventually, extract, now } from "@antithesishq/bombadil";
+
+// Keep this observation based on common browser semantics so it remains useful
+// as pages and component implementations evolve.
+const page = extract(({ document }) => {
+  const body = document.body;
+  if (!body) return null;
+
+  // The default console property preserves only each entry's first message.
+  // Keep the remaining arguments too: Blazor sends the exception as an extra
+  // console argument, which is essential when a renderer error is found.
+  const view = document.defaultView as (Window & {
+    __bombadilConsoleDetails?: string[][];
+    __bombadilConsoleWrapped?: boolean;
+  }) | null;
+  if (view && !view.__bombadilConsoleWrapped) {
+    const originalError = view.console.error.bind(view.console);
+    view.__bombadilConsoleDetails = [];
+    view.console.error = (...args: unknown[]) => {
+      const details = args.map((argument) => {
+        if (typeof argument === "string") return argument;
+        try { return JSON.stringify(argument); } catch { return String(argument); }
+      });
+      view.__bombadilConsoleDetails?.push(details);
+      // Persist diagnostics on the document too, so state snapshots retain
+      // exception arguments even if the browser runner only stores the first
+      // console message in its own console property.
+      const root = view.document.documentElement;
+      if (root) root.dataset.bombadilConsoleDetails = JSON.stringify(view.__bombadilConsoleDetails);
+      originalError(...args);
+    };
+    view.__bombadilConsoleWrapped = true;
+  }
+
+  const visible = (element: Element) => {
+    if (!element.isConnected) return false;
+    const style = getComputedStyle(element);
+    return (
+      style.display !== "none" &&
+      style.visibility !== "hidden" &&
+      element.getClientRects().length > 0
+    );
+  };
+
+  const visibleRoles = (selector: string) =>
+    Array.from(body.querySelectorAll(selector)).filter(visible);
+
+  const tabs = visibleRoles('[role="tab"]');
+  const tabLists = visibleRoles('[role="tablist"]');
+  const invalidTabListCount = tabLists.filter((tabList) => {
+    const tabCount = Array.from(tabList.querySelectorAll('[role="tab"]')).filter(visible).length;
+    const selectedCount = Array.from(
+      tabList.querySelectorAll('[role="tab"][aria-selected="true"]'),
+    ).filter(visible).length;
+    return tabCount > 0 && selectedCount !== 1;
+  }).length;
+  const radioGroups = visibleRoles('[role="radiogroup"]');
+  const invalidRadioGroups = radioGroups.flatMap((group) => {
+    const radios = Array.from(group.querySelectorAll('[role="radio"]')).filter(visible);
+    const checkedCount = radios.filter((radio) => radio.getAttribute("aria-checked") === "true").length;
+    return radios.length > 0 && checkedCount !== 1
+      ? [{ label: group.getAttribute("aria-label"), checkedCount, radioCount: radios.length }]
+      : [];
+  });
+  const invalidAriaStates = visibleRoles("[aria-expanded], [aria-pressed]").flatMap((element) => {
+    const expanded = element.getAttribute("aria-expanded");
+    const pressed = element.getAttribute("aria-pressed");
+    return (expanded !== null && expanded !== "true" && expanded !== "false") ||
+      (pressed !== null && pressed !== "true" && pressed !== "false" && pressed !== "mixed")
+      ? [{ tag: element.tagName.toLowerCase(), expanded, pressed, label: element.getAttribute("aria-label") ?? element.textContent?.trim().slice(0, 60) }]
+      : [];
+  });
+
+  const controls = visibleRoles(
+    'button, input, select, textarea, a[href], [role="button"], [role="radio"], [role="checkbox"], [role="switch"]',
+  );
+  const unnamedControlCount = controls.filter((element) => {
+    if (element.getAttribute("aria-hidden") === "true") return false;
+    if (element instanceof HTMLInputElement && ["hidden", "submit", "reset", "image"].includes(element.type)) return false;
+    const inputLabel =
+      element instanceof HTMLInputElement ||
+      element instanceof HTMLSelectElement ||
+      element instanceof HTMLTextAreaElement
+        ? element.labels?.length
+        : 0;
+    const hasName =
+      Boolean(element.getAttribute("aria-label")?.trim()) ||
+      Boolean(element.getAttribute("aria-labelledby")) ||
+      Boolean(element.getAttribute("title")?.trim()) ||
+      Boolean(element.getAttribute("alt")?.trim()) ||
+      Boolean(inputLabel) ||
+      Boolean(element.textContent?.trim());
+    return !hasName;
+  }).length;
+
+  const invalidNumericBounds = visibleRoles('input[type="number"]').filter((element) => {
+    const input = element as HTMLInputElement;
+    const min = input.min === "" ? Number.NEGATIVE_INFINITY : Number(input.min);
+    const max = input.max === "" ? Number.POSITIVE_INFINITY : Number(input.max);
+    return Number.isNaN(min) || Number.isNaN(max) || min > max;
+  }).length;
+
+  const invalidRangeValues = visibleRoles('input[type="range"]').filter((element) => {
+    const input = element as HTMLInputElement;
+    return !input.validity.valid;
+  }).length;
+
+  const visibleHeadingCount = visibleRoles("h1, h2, h3, h4, h5, h6").length;
+  const interactiveCount = controls.length;
+  const bodyTextLength = body.innerText.trim().length;
+  // Error documents can have a title and heading but are not an application
+  // state. Leave them to Bombadil's HTTP status property instead of treating
+  // them as a fully rendered UI.
+  const hasRenderedContent = bodyTextLength > 0 && interactiveCount > 0;
+
+  return {
+    ready: hasRenderedContent,
+    visibleInteractiveCount: interactiveCount,
+    visibleHeadingCount,
+    invalidTabListCount,
+    invalidRadioGroups,
+    invalidAriaStates,
+    unnamedControlCount,
+    invalidNumericBounds,
+    invalidRangeValues,
+    pageTitle: document.title,
+    consoleDetails: view?.__bombadilConsoleDetails ?? [],
+    persistedConsoleDetails: body.ownerDocument.documentElement.dataset.bombadilConsoleDetails ?? "[]",
+    bodyTextLength: body.innerText.trim().length,
+    activeElementIsConnected:
+      document.activeElement === null || document.activeElement === document.body || document.activeElement.isConnected,
+    focusTargetIsVisible:
+      document.activeElement === null ||
+      document.activeElement === document.body ||
+      !document.activeElement.matches("[aria-hidden='true']") &&
+        document.activeElement.closest("[aria-hidden='true']") === null,
+  };
+});
+
+export const waitForApplicationToRender = actions(() =>
+  page.current === null || !page.current.ready ? ["Wait"] : [],
+);
+
+export const renderedContentEventuallyAppears = always(
+  now(() => page.current !== null && !page.current.ready).implies(
+    eventually(() => page.current?.ready === true).within(10, "seconds"),
+  ),
+);
+
+export const renderedPageHasContent = always(
+  () => page.current === null || !page.current.ready || page.current.pageTitle.length > 0,
+);
+
+export const renderedPageOffersInteraction = always(
+  () => page.current === null || !page.current.ready || page.current.visibleInteractiveCount > 0,
+);
+
+export const visibleTabListsHaveOneSelectedTab = always(
+  () => page.current === null || page.current.invalidTabListCount === 0,
+);
+
+export const visibleRadioGroupsHaveOneCheckedOption = always(
+  () => page.current === null || page.current.invalidRadioGroups.length === 0,
+);
+
+export const interactiveAriaStatesUseValidValues = always(
+  () => page.current === null || page.current.invalidAriaStates.length === 0,
+);
+
+export const visibleFormControlsHaveCoherentConstraints = always(
+  () => page.current === null || page.current.invalidNumericBounds === 0 && page.current.invalidRangeValues === 0,
+);
+
+export const visibleControlsHaveAccessibleNames = always(
+  () => page.current === null || page.current.unnamedControlCount === 0,
+);
+
+export const consoleErrorsDoNotCarryUnhandledDetails = always(
+  () => page.current === null || page.current.consoleDetails.length === 0,
+);
+
+export const focusRemainsWithinTheRenderedDocument = always(
+  () => page.current === null || page.current.activeElementIsConnected && page.current.focusTargetIsVisible,
+);

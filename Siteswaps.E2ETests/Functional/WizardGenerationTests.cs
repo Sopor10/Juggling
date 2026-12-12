@@ -65,4 +65,41 @@ public class WizardGenerationTests : E2ETestBase
             .Expect(wizard.Page.Locator(".pz-siteswap-card-clubs-value:not(:text-is(\"6\"))"))
             .ToHaveCountAsync(0);
     }
+
+    /// <summary>Leaving during a large search cancels work before the renderer is disposed.</summary>
+    [Test]
+    public async Task Navigating_Away_During_Generation_Does_Not_Log_Renderer_Error()
+    {
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        var page = session.Page;
+        var rendererErrors = new List<string>();
+        page.Console += (_, message) =>
+        {
+            if (
+                message.Type == "error"
+                && message.Text.Contains("WebAssembly.Rendering.WebAssemblyRenderer")
+            )
+            {
+                rendererErrors.Add(message.Text);
+            }
+        };
+
+        var baseUri = E2EBaseUrl.FromFixture(Host.Fixture);
+        var wizard = await page.OpenWizardAsync(baseUri);
+        await wizard.WaitUntilLoadedAsync();
+        await wizard.SetExactJugglersAsync(20);
+        await wizard.SetPeriodAsync(30);
+        await wizard.AdvanceToFiltersAsync();
+        await wizard.ClickGenerateAsync();
+        await Assertions.Expect(wizard.GeneratingSpinner).ToBeVisibleAsync();
+
+        await page.GotoAsync(
+            new Uri(baseUri, "siteswap-lab").AbsoluteUri,
+            new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded }
+        );
+        await Assertions.Expect(page.Locator(".lab-config")).ToBeVisibleAsync();
+        await page.WaitForTimeoutAsync(250);
+
+        Assert.That(rendererErrors, Is.Empty);
+    }
 }

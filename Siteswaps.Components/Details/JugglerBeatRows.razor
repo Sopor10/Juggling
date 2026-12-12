@@ -57,13 +57,13 @@
                         <span></span>
                     }
                     <div class="sdv-throw-mode" role="radiogroup" aria-label="Wurf-Anzeige">
-                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Local)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Local)" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Local)">Lokal</button>
-                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Global)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Global)" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Global)">Global</button>
-                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Name)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Name)" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Name)">Namen</button>
+                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Local)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Local ? "true" : "false")" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Local)">Lokal</button>
+                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Global)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Global ? "true" : "false")" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Global)">Global</button>
+                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Name)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Name ? "true" : "false")" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Name)">Namen</button>
                     </div>
                     <div class="sdv-throw-details-toggle" role="group" aria-label="Zusatzinformationen">
-                        <button type="button" aria-pressed="@_showPassDestinations" class="@(_showPassDestinations ? "active" : null)" @onclick="TogglePassDestinationsAsync">Pass-Ziele</button>
-                        <button type="button" aria-pressed="@_showHands" class="@(_showHands ? "active" : null)" @onclick="ToggleHandsAsync">Hände</button>
+                        <button type="button" aria-pressed="@(_showPassDestinations ? "true" : "false")" class="@(_showPassDestinations ? "active" : null)" @onclick="TogglePassDestinationsAsync">Pass-Ziele</button>
+                        <button type="button" aria-pressed="@(_showHands ? "true" : "false")" class="@(_showHands ? "active" : null)" @onclick="ToggleHandsAsync">Hände</button>
                     </div>
                 </div>
             </Legend>

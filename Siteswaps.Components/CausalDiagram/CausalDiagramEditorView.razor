@@ -31,15 +31,15 @@
               <span>Diagrammvorlage</span>
               <div class="editor-preset-list" role="group" aria-label="Vorlagen auswählen">
                 <h3>Asynchron</h3>
-                <button type="button" data-preset-id="custom" class="editor-preset-option @(IsPresetSelected("custom") ? "selected" : null)" aria-pressed="@IsPresetSelected("custom")" @onclick='() => LoadSetupPreset("custom")'>Eigenes Diagramm</button>
+                <button type="button" data-preset-id="custom" class="editor-preset-option @(IsPresetSelected("custom") ? "selected" : null)" aria-pressed="@(IsPresetSelected("custom") ? "true" : "false")" @onclick='() => LoadSetupPreset("custom")'>Eigenes Diagramm</button>
                 @foreach (var preset in CausalDiagramEditorPresets.VisibleAsynchronous)
                 {
-                  <button type="button" data-preset-id="@preset.Id" class="editor-preset-option @(IsPresetSelected(preset.Id) ? "selected" : null)" aria-pressed="@IsPresetSelected(preset.Id)" @onclick="() => LoadSetupPreset(preset.Id)">@preset.Label</button>
+                  <button type="button" data-preset-id="@preset.Id" class="editor-preset-option @(IsPresetSelected(preset.Id) ? "selected" : null)" aria-pressed="@(IsPresetSelected(preset.Id) ? "true" : "false")" @onclick="() => LoadSetupPreset(preset.Id)">@preset.Label</button>
                 }
                 <h3>Synchron</h3>
                 @foreach (var preset in CausalDiagramEditorPresets.VisibleSynchronous)
                 {
-                  <button type="button" class="editor-preset-option @(IsPresetSelected(preset.Id) ? "selected" : null)" aria-pressed="@IsPresetSelected(preset.Id)" @onclick="() => LoadSetupPreset(preset.Id)">@preset.Label</button>
+                  <button type="button" class="editor-preset-option @(IsPresetSelected(preset.Id) ? "selected" : null)" aria-pressed="@(IsPresetSelected(preset.Id) ? "true" : "false")" @onclick="() => LoadSetupPreset(preset.Id)">@preset.Label</button>
                 }
                 @if (_savedPresets.Count > 0)
                 {
@@ -47,7 +47,7 @@
                   @foreach (var saved in _savedPresets)
                   {
                     <div class="editor-saved-preset">
-                      <button type="button" class="editor-preset-option @(IsPresetSelected(saved.Id) ? "selected" : null)" aria-pressed="@IsPresetSelected(saved.Id)" @onclick="() => LoadSavedPreset(saved)">@saved.Name</button>
+                      <button type="button" class="editor-preset-option @(IsPresetSelected(saved.Id) ? "selected" : null)" aria-pressed="@(IsPresetSelected(saved.Id) ? "true" : "false")" @onclick="() => LoadSavedPreset(saved)">@saved.Name</button>
                       <button type="button" class="editor-preset-delete" aria-label="Vorlage @saved.Name löschen" @onclick="() => DeleteSavedPreset(saved.Id)">Löschen</button>
                     </div>
                   }
@@ -104,14 +104,14 @@
             <div class="diagram-options-grid">
               <div class="editor-field">Diagrammvorlage
                 <div class="editor-preset-list editor-preset-list-compact" role="group" aria-label="Diagrammvorlage auswählen">
-                  <button type="button" data-preset-id="custom" class="editor-preset-option @(IsPresetSelected("custom") ? "selected" : null)" aria-pressed="@IsPresetSelected("custom")" @onclick='() => LoadPreset("custom")'>Eigenes Diagramm</button>
+                  <button type="button" data-preset-id="custom" class="editor-preset-option @(IsPresetSelected("custom") ? "selected" : null)" aria-pressed="@(IsPresetSelected("custom") ? "true" : "false")" @onclick='() => LoadPreset("custom")'>Eigenes Diagramm</button>
                   @foreach (var preset in CausalDiagramEditorPresets.VisibleAsynchronous.Concat(CausalDiagramEditorPresets.VisibleSynchronous))
                   {
-                  <button type="button" data-preset-id="@preset.Id" class="editor-preset-option @(IsPresetSelected(preset.Id) ? "selected" : null)" aria-pressed="@IsPresetSelected(preset.Id)" @onclick="() => LoadPreset(preset.Id)">@preset.Label</button>
+                  <button type="button" data-preset-id="@preset.Id" class="editor-preset-option @(IsPresetSelected(preset.Id) ? "selected" : null)" aria-pressed="@(IsPresetSelected(preset.Id) ? "true" : "false")" @onclick="() => LoadPreset(preset.Id)">@preset.Label</button>
                   }
                   @foreach (var saved in _savedPresets)
                   {
-                    <button type="button" data-preset-id="@saved.Id" class="editor-preset-option @(IsPresetSelected(saved.Id) ? "selected" : null)" aria-pressed="@IsPresetSelected(saved.Id)" @onclick="() => LoadSavedPreset(saved)">@saved.Name</button>
+                    <button type="button" data-preset-id="@saved.Id" class="editor-preset-option @(IsPresetSelected(saved.Id) ? "selected" : null)" aria-pressed="@(IsPresetSelected(saved.Id) ? "true" : "false")" @onclick="() => LoadSavedPreset(saved)">@saved.Name</button>
                   }
                 </div>
               </div>
@@ -146,7 +146,7 @@
             @foreach (var juggler in _state.Jugglers.Select((item, index) => (item, index)))
             {
                 var y = RowY(juggler.index);
-                <g class="juggler-add-target @(!AllowJugglerActions ? "read-only" : "")" data-juggler-id="@juggler.item.Id" role="@(AllowJugglerActions ? "button" : null)" tabindex="@(AllowJugglerActions ? 0 : -1)" aria-pressed="@(AllowJugglerActions && _state.ActiveJugglerId == juggler.item.Id)" aria-label="@(AllowJugglerActions ? JugglerActionLabel(juggler.item.Name) : juggler.item.Name)" @onclick="() => SelectJuggler(juggler.item.Id)" @onkeydown="e => HandleJugglerKey(juggler.item.Id, e)" @onkeydown:preventDefault="true" @onpointerdown="e => BeginJugglerHold(juggler.item.Id, e)">
+                <g class="juggler-add-target @(!AllowJugglerActions ? "read-only" : "")" data-juggler-id="@juggler.item.Id" role="@(AllowJugglerActions ? "button" : null)" tabindex="@(AllowJugglerActions ? 0 : -1)" aria-pressed="@(AllowJugglerActions && _state.ActiveJugglerId == juggler.item.Id ? "true" : "false")" aria-label="@(AllowJugglerActions ? JugglerActionLabel(juggler.item.Name) : juggler.item.Name)" @onclick="() => SelectJuggler(juggler.item.Id)" @onkeydown="e => HandleJugglerKey(juggler.item.Id, e)" @onkeydown:preventDefault="true" @onpointerdown="e => BeginJugglerHold(juggler.item.Id, e)">
                     <rect class="juggler-add-target-bg" x="8" y="@(y - 22)" width="96" height="44" rx="10" />
                     <SvgText CssClass="pd-juggler-label" X="18" Y="@((y + 5).ToString(CultureInfo.InvariantCulture))">@juggler.item.Name</SvgText>
                 </g>
@@ -180,7 +180,7 @@
                     var nodeY = RowY(JugglerIndex(item.JugglerId));
                     @if (AllowNodeMove || AllowThrowActions)
                     {
-                        <circle class="throw-hit-target @(IsEditingThrow(item.Id, currentCycle) ? "editing" : "")" data-throw-id="@item.Id" data-cycle="@currentCycle" cx="@SvgNumber(nodeX)" cy="@nodeY" r="28" tabindex="0" role="button" aria-label="Wurf @DerivedHeightLabel(item), Hand @item.Hand von @JugglerName(item.JugglerId), Wiederholung @(currentCycle + 1). Kurz drücken zum Auswählen, lange drücken zum Bearbeiten." aria-pressed="@(item.Id == _selectedId)" @onclick="() => ToggleSelection(item.Id)" @onkeydown="e => HandleThrowKey(item.Id, currentCycle, e)" @onkeydown:preventDefault="true" @onpointerdown="e => BeginThrowInteraction(item.Id, currentCycle, e)" />
+                        <circle class="throw-hit-target @(IsEditingThrow(item.Id, currentCycle) ? "editing" : "")" data-throw-id="@item.Id" data-cycle="@currentCycle" cx="@SvgNumber(nodeX)" cy="@nodeY" r="28" tabindex="0" role="button" aria-label="Wurf @DerivedHeightLabel(item), Hand @item.Hand von @JugglerName(item.JugglerId), Wiederholung @(currentCycle + 1). Kurz drücken zum Auswählen, lange drücken zum Bearbeiten." aria-pressed="@(item.Id == _selectedId ? "true" : "false")" @onclick="() => ToggleSelection(item.Id)" @onkeydown="e => HandleThrowKey(item.Id, currentCycle, e)" @onkeydown:preventDefault="true" @onpointerdown="e => BeginThrowInteraction(item.Id, currentCycle, e)" />
                     }
                     <g class="throw-node-visual @(IsEditingThrow(item.Id, currentCycle) ? "wiggling" : "")">
                         <circle class="pd-node @(item.Hand == "L" ? "left" : "right") @(item.Id == _selectedId ? "selected" : "") @(connectionIssueIds.Contains(item.Id) ? "connection-error" : "")" data-juggler-id="@item.JugglerId" data-throw-id="@item.Id" cx="@SvgNumber(nodeX)" cy="@nodeY" r="20" pointer-events="none" />
@@ -228,7 +228,7 @@
                             <circle cx="@(nodeX - 21)" cy="@(nodeY - 21)" r="11" />
                             <SvgText X="@((nodeX - 21).ToString(CultureInfo.InvariantCulture))" Y="@((nodeY - 17).ToString(CultureInfo.InvariantCulture))" TextAnchor="middle">−</SvgText>
                         </g>
-                        <g class="throw-menu-action" role="button" tabindex="0" aria-label="Hand-Menü öffnen" aria-expanded="@IsHandMenuOpen(item.Id, currentCycle)" @onclick="() => ToggleHandMenu(item.Id, currentCycle)" @onkeydown="e => HandleThrowActionKey(item.Id, e, delete: false, cycle: currentCycle)" @onkeydown:preventDefault="true">
+                        <g class="throw-menu-action" role="button" tabindex="0" aria-label="Hand-Menü öffnen" aria-expanded="@(IsHandMenuOpen(item.Id, currentCycle) ? "true" : "false")" @onclick="() => ToggleHandMenu(item.Id, currentCycle)" @onkeydown="e => HandleThrowActionKey(item.Id, e, delete: false, cycle: currentCycle)" @onkeydown:preventDefault="true">
                             <circle cx="@(nodeX + 21)" cy="@(nodeY - 21)" r="11" />
                             <SvgText X="@((nodeX + 21).ToString(CultureInfo.InvariantCulture))" Y="@((nodeY - 16).ToString(CultureInfo.InvariantCulture))" TextAnchor="middle">⋯</SvgText>
                         </g>
@@ -249,7 +249,7 @@
       </div>
       </div>
       <section class="causal-editor-table-section" aria-label="Tabellarische Wurfübersicht">
-        <button type="button" class="editor-action causal-editor-table-toggle" aria-expanded="@_showTable"
+        <button type="button" class="editor-action causal-editor-table-toggle" aria-expanded="@(_showTable ? "true" : "false")"
                 @onclick="() => _showTable = !_showTable">
           @(_showTable ? "Tabelle ausblenden" : "Tabelle einblenden")
         </button>
@@ -286,18 +286,21 @@
           <h2>Passist-Animation</h2>
           <div class="causal-animation-orbit-toggle" role="radiogroup" aria-label="Wurffarben">
             <button type="button" role="radio" class="@(OrbitColorsEnabled ? "active" : null)"
-                    aria-checked="@OrbitColorsEnabled" @onclick="() => SetOrbitColors(true)">Orbits</button>
+                    aria-checked="@(OrbitColorsEnabled ? "true" : "false")" @onclick="() => SetOrbitColors(true)">Orbits</button>
             <button type="button" role="radio" class="@(!OrbitColorsEnabled ? "active" : null)"
-                    aria-checked="@(!OrbitColorsEnabled)" @onclick="() => SetOrbitColors(false)">Pass / Self</button>
+                    aria-checked="@(!OrbitColorsEnabled ? "true" : "false")" @onclick="() => SetOrbitColors(false)">Pass / Self</button>
           </div>
         </div>
-        @if (_animationJif is not null)
+        @if (Embedded || _wizardStep == 2)
         {
-            <PassistAnimation Jif="@(new JifInput.Structured(_animationJif))" AnimationSpeed="0.8" Teaser="true" EnableSettings="false" ShowSpeedLabel="false" />
-        }
-        else
-        {
-            <p class="animation-unavailable" role="status">@_animationUnavailable</p>
+            @if (_animationJif is not null)
+            {
+                <PassistAnimation Jif="@(new JifInput.Structured(_animationJif))" AnimationSpeed="0.8" Teaser="true" EnableSettings="false" ShowSpeedLabel="false" />
+            }
+            else
+            {
+                <p class="animation-unavailable" role="status">@_animationUnavailable</p>
+            }
         }
       </section>
       }

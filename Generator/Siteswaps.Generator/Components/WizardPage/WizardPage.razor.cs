@@ -35,8 +35,10 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
     private bool _isStepTransitioning;
     private bool _isStartingGeneration;
+    private bool _isDisposed;
     private IJSObjectReference? _jsModule;
     private DotNetObjectReference<WizardPage>? _selfReference;
+    private readonly string _historyKey = Guid.NewGuid().ToString("N");
     private ElementReference _stepHeading0;
     private ElementReference _stepHeading1;
     private ElementReference _stepHeading2;
@@ -163,7 +165,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
     private async Task FocusResultsHeadingAsync()
     {
-        if (_resultsView is null)
+        if (_isDisposed || _resultsView is null)
         {
             return;
         }
@@ -210,6 +212,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
             _selfReference = DotNetObjectReference.Create(this);
             await _jsModule.InvokeVoidAsync(
                 "initHistory",
+                _historyKey,
                 _selfReference,
                 State.CurrentStep,
                 State.Phase == WizardPhase.Results,
@@ -556,13 +559,18 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
     private async Task StartGenerationAsync(bool pushHistory = true)
     {
-        if (_isStartingGeneration || State.Phase == WizardPhase.Generating)
+        if (_isDisposed || _isStartingGeneration || State.Phase == WizardPhase.Generating)
         {
             return;
         }
 
         _isStartingGeneration = true;
         await CancelGenerationAsync();
+        if (_isDisposed)
+        {
+            return;
+        }
+
         var cts = new CancellationTokenSource();
         State.GenerationCancellation = cts;
 
@@ -570,7 +578,11 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
         State.WasCancelled = false;
         State.Phase = WizardPhase.Generating;
         State.MarkVisited(WizardState.ResultsStepIndex);
-        await InvokeAsync(StateHasChanged);
+        await RenderIfAliveAsync();
+        if (_isDisposed)
+        {
+            return;
+        }
         if (_jsModule is not null && pushHistory)
         {
             await _jsModule.InvokeVoidAsync(
@@ -598,13 +610,13 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
                 await Task.Delay(remaining);
             }
 
-            if (cts.IsCancellationRequested || State.Phase != WizardPhase.Generating)
+            if (_isDisposed || cts.IsCancellationRequested || State.Phase != WizardPhase.Generating)
             {
                 _isStartingGeneration = false;
                 if (State.Phase == WizardPhase.Generating)
                 {
                     State.Phase = WizardPhase.Results;
-                    await InvokeAsync(StateHasChanged);
+                    await RenderIfAliveAsync();
                 }
 
                 return;
@@ -613,8 +625,8 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
             State.Phase = WizardPhase.Results;
             _isStartingGeneration = false;
             await ReplaceResultsUrlStateAsync();
-            await InvokeAsync(StateHasChanged);
-            if (_jsModule is not null)
+            await RenderIfAliveAsync();
+            if (!_isDisposed && _jsModule is not null)
             {
                 await _jsModule.InvokeVoidAsync("scrollIntoView", ".wizard-results");
             }
@@ -638,6 +650,11 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
                     break;
                 }
 
+                if (_isDisposed)
+                {
+                    return;
+                }
+
                 buffer.Add(siteswap);
                 if (buffer.Count < 10 || Environment.TickCount64 - startedAt < MinSpinnerVisibleMs)
                 {
@@ -646,13 +663,33 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
                 State.Results.AddRange(buffer);
                 buffer.Clear();
-                await InvokeAsync(StateHasChanged);
+                await RenderIfAliveAsync();
+                if (_isDisposed)
+                {
+                    return;
+                }
+
                 await Task.Delay(1, CancellationToken.None);
             }
         }
         catch (OperationCanceledException)
         {
             // Cancellation is surfaced below via cts.IsCancellationRequested.
+        }
+        catch (ObjectDisposedException) when (_isDisposed)
+        {
+            // A cancellation can unwind the generator while its page is being removed.
+            return;
+        }
+        catch (InvalidOperationException) when (_isDisposed)
+        {
+            // Ignore renderer-related continuation failures only during teardown.
+            return;
+        }
+
+        if (_isDisposed)
+        {
+            return;
         }
 
         var elapsed = Environment.TickCount64 - startedAt;
@@ -669,9 +706,9 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
             State.Phase = WizardPhase.Results;
             _isStartingGeneration = false;
             await ReplaceResultsUrlStateAsync();
-            await InvokeAsync(StateHasChanged);
+            await RenderIfAliveAsync();
 
-            if (_jsModule is not null)
+            if (!_isDisposed && _jsModule is not null)
             {
                 await _jsModule.InvokeVoidAsync("scrollIntoView", ".wizard-results");
             }
@@ -686,7 +723,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
             State.Results.AddRange(buffer);
             State.Phase = WizardPhase.Results;
             await ReplaceResultsUrlStateAsync();
-            await InvokeAsync(StateHasChanged);
+            await RenderIfAliveAsync();
             return;
         }
 
@@ -912,8 +949,9 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        Navigation.LocationChanged -= OnLocationChanged;
+        _isDisposed = true;
         await CancelGenerationAsync();
+        Navigation.LocationChanged -= OnLocationChanged;
 
         try
         {
@@ -921,7 +959,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
             {
                 if (_selfReference is not null)
                 {
-                    await _jsModule.InvokeVoidAsync("disposeHistory", _selfReference);
+                    await _jsModule.InvokeVoidAsync("disposeHistory", _historyKey);
                 }
 
                 await _jsModule.InvokeVoidAsync("disposeTouchSwipe", _swipeHost);
@@ -935,5 +973,26 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
         _selfReference?.Dispose();
         GC.SuppressFinalize(this);
+    }
+
+    private async Task RenderIfAliveAsync()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        try
+        {
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (ObjectDisposedException) when (_isDisposed)
+        {
+            // Generation can finish while the page is being removed.
+        }
+        catch (InvalidOperationException) when (_isDisposed)
+        {
+            // The renderer can be disposed after the alive check.
+        }
     }
 }

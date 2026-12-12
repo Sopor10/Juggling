@@ -61,9 +61,9 @@
             <div class="sd-orbit-toggle-row">
                 <div class="sd-orbit-toggle" role="radiogroup" aria-label="Wurffarben">
                     <button type="button" role="radio" class="@(OrbitColorsEnabled ? "active" : null)"
-                            aria-checked="@OrbitColorsEnabled" @onclick="() => SetOrbitColors(true)">Orbits</button>
+                            aria-checked="@(OrbitColorsEnabled ? "true" : "false")" @onclick="() => SetOrbitColors(true)">Orbits</button>
                     <button type="button" role="radio" class="@(!OrbitColorsEnabled ? "active" : null)"
-                            aria-checked="@(!OrbitColorsEnabled)" @onclick="() => SetOrbitColors(false)">Pass / Self</button>
+                            aria-checked="@(!OrbitColorsEnabled ? "true" : "false")" @onclick="() => SetOrbitColors(false)">Pass / Self</button>
                 </div>
             </div>
             <div class="sd-tabs" role="tablist" aria-label="@L["Detail variants"]">

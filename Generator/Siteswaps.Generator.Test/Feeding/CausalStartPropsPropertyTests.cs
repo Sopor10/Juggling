@@ -28,6 +28,22 @@ public sealed class CausalStartPropsPropertyTests
     // Both the validity check and comparison property consume this same generated corpus.
     private static readonly Dictionary<string, DetailSiteswap?> ParsedGeneratedSiteswaps =
         ParseGeneratedSiteswaps();
+
+    [Test]
+    public void Siteswap_lab_tolerates_patterns_with_a_fractional_prop_count()
+    {
+        SiteswapLabJifMapper.CalculateCausalStartProps(
+            [0, 0],
+            [
+                (IReadOnlyList<int>)[3, 0],
+                (IReadOnlyList<int>)[0, 0],
+            ],
+            [
+                (IReadOnlyList<int>)[0, 0],
+                (IReadOnlyList<int>)[1, 1],
+            ]
+        ).Should().BeEmpty();
+    }
     private static readonly FeedingPattern[] GeneratedFeedingPatterns = Enumerable
         .Range(0, FeedingSampleCount)
         .Select(FeedingPattern.Create)

@@ -104,7 +104,7 @@ public class SiteswapLabPageTests
         page.Should().Contain("private void CycleTimeZone(int person)");
         page.Should()
             .Contain(
-                "_direct.CycleTimeZone(person);\n        RebuildLayoutForCurrentPreset();\n        SaveStateToUrl();"
+                "_direct.CycleTimeZone(person);\n        RebuildLayoutForCurrentPreset();\n        InvalidatePatternData();\n        SaveStateToUrl();"
             );
         page.Should().Contain("private void OnThrowDisplayModeChanged(");
         page.Should().Contain("_throwDisplayMode = mode;\n        SaveStateToUrl();");
@@ -266,7 +266,7 @@ public class SiteswapLabPageTests
         page.Should().Contain("@onclick=\"() => Rotate(1)\"");
         page.Should().Contain("@onclick=\"() => Rotate(-1)\"");
         page.Should().Contain("private void Rotate(int steps)");
-        page.Should().Contain("_direct.Rotate(steps);\n        SaveStateToUrl();");
+        page.Should().Contain("_direct.Rotate(steps);\n        InvalidatePatternData();\n        SaveStateToUrl();");
         page.Should().Contain("Rotate starting position");
         page.Should().Contain("StartClubsClass=\"lab-start-props\"");
         page.Should().Contain("CausalStartProps");
@@ -480,7 +480,7 @@ public class SiteswapLabPageTests
         );
 
         page.Should().Contain("@L[\"Pass destinations\"]");
-        page.Should().Contain("aria-pressed=\"@_showPassDestinations\"");
+        page.Should().Contain("aria-pressed=\"@(_showPassDestinations ? \"true\" : \"false\")\"");
         page.Should().Contain("ShowPassDestinations=\"_showPassDestinations\"");
         page.Should()
             .Contain(
