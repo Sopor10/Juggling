@@ -11,7 +11,7 @@ permissions:
 jobs:
   bombadil:
     name: 15-minute UI exploration
-    runs-on: [self-hosted, msb-ephemeral-v2, "msb-${{ github.run_id }}-bombadil"]
+    runs-on: [self-hosted, msb-ephemeral-v2, "msb-${{ github.run_id }}-runner-smoke"]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
