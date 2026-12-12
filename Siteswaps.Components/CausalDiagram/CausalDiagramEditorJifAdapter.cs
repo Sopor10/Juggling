@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Siteswap.Details.CausalDiagram;
 using Siteswap.Details.Jif;
+using Siteswaps.Components.Details;
 
 namespace Siteswaps.Components.CausalDiagram;
 

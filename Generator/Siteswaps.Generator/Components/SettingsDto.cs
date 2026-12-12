@@ -1,13 +1,15 @@
+using Siteswaps.Generator.Core.Generator;
+
 namespace Siteswaps.Generator.Components;
 
 /// <summary>Persisted user preferences (localStorage key "settings").</summary>
 public record SettingsDto
 {
-    public const int MinMaxHeight = 1;
-    public const int MaxMaxHeight = 50;
+    public const int MinMaxHeight = ThrowHeightLimits.Minimum;
+    public const int MaxMaxHeight = ThrowHeightLimits.Maximum;
 
     public bool ShowThrowNames { get; set; } = true;
-    public int MaxHeight { get; set; } = 13;
+    public int MaxHeight { get; set; } = ThrowHeightLimits.DefaultMaximum;
 
     /// <summary>Local, Global, or Name — default Global.</summary>
     public string ThrowDisplayMode { get; set; } = "Global";
@@ -19,6 +21,5 @@ public record SettingsDto
     /// </summary>
     public string Culture { get; set; } = "";
 
-    public static int ClampMaxHeight(int maxHeight) =>
-        Math.Clamp(maxHeight, MinMaxHeight, MaxMaxHeight);
+    public static int ClampMaxHeight(int maxHeight) => ThrowHeightLimits.ClampMaximum(maxHeight);
 }

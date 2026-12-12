@@ -5,6 +5,7 @@ using Siteswap.Details;
 using Siteswap.Details.CausalDiagram;
 using Siteswap.Details.Jif;
 using Siteswaps.Components.CausalDiagram;
+using Siteswaps.Components.Details;
 using SiteswapPattern = global::Siteswap.Details.Siteswap;
 
 namespace Siteswaps.Test.CausalDiagram;
