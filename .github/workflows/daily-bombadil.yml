@@ -157,14 +157,12 @@ jobs:
           } > bombadil/output/run-summary.md
 
       - name: Upload Bombadil results
-        if: always()
+        if: always() && steps.exploration.outputs.result == 'property-violations'
         uses: actions/upload-artifact@v7
         with:
-          name: bombadil-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            bombadil/output/**
-            ${{ runner.temp }}/bombadil/aspire.log
-          if-no-files-found: warn
+          name: bombadil-violations-${{ github.run_id }}-${{ github.run_attempt }}
+          path: bombadil/output/daily-trace
+          if-no-files-found: ignore
           retention-days: 10
 
       - name: Stop app and proxy
