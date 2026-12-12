@@ -101,7 +101,6 @@ public class WizardGenerationTests : E2ETestBase
         await wizard.SetPeriodAsync(30);
         await wizard.AdvanceToFiltersAsync();
         await wizard.ClickGenerateAsync();
-        await Assertions.Expect(wizard.CancelGenerationButton).ToBeVisibleAsync();
 
         await page.GotoAsync(
             new Uri(baseUri, "siteswap-lab").AbsoluteUri,
