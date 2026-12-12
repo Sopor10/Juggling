@@ -190,6 +190,9 @@ public static class StartingClubCalculator
             }
             return startLimbs;
         }
+
+        private static int PositiveModulo(int value, int modulus) =>
+            (value % modulus + modulus) % modulus;
     }
 
     private static LimbAssignment[] BuildLimbs(int numberOfJugglers)
@@ -203,9 +206,6 @@ public static class StartingClubCalculator
         }
         return limbs;
     }
-
-    private static int PositiveModulo(int value, int modulus) =>
-        (value % modulus + modulus) % modulus;
 
     private readonly record struct LimbAssignment(int Juggler, bool IsRight);
 }
