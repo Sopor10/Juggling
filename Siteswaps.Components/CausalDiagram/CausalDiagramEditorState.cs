@@ -79,15 +79,15 @@ public sealed class CausalDiagramEditorState
         IReadOnlyList<IReadOnlyList<int>> targets
     )
     {
+        var jugglers = Enumerable
+            .Range(0, timeZones.Count)
+            .Select(index => new EditorJuggler($"P{index + 1}", ((char)('A' + index)).ToString()))
+            .ToList();
         var diagram = Siteswap.Details.CausalDiagram.PassingDiagramBuilder.Build(
             timeZones,
             heights,
             targets
         );
-        var jugglers = Enumerable
-            .Range(0, timeZones.Count)
-            .Select(index => new EditorJuggler($"P{index + 1}", ((char)('A' + index)).ToString()))
-            .ToList();
         var jugglerIndexes = jugglers
             .Select((juggler, index) => (juggler.Name, index))
             .ToDictionary(item => item.Name, item => item.index, StringComparer.Ordinal);
@@ -100,31 +100,13 @@ public sealed class CausalDiagramEditorState
                 (int PersonIndex, string HandName),
                 List<(Siteswap.Details.CausalDiagram.DiagramThrow Throw, EditorThrow EditorThrow)>
             >();
-        for (var index = 0; index < diagram.Throws.Count; index++)
-        {
-            var node = diagram.Throws[index];
-            if (!jugglerIndexes.TryGetValue(node.Hand.Person.Name, out var personIndex))
-            {
-                continue;
-            }
-
-            var editorThrow = new EditorThrow(
-                $"P{personIndex + 1}-{index + 1}",
-                $"P{personIndex + 1}",
-                node.Hand.Name,
-                node.Time
-            );
-            throws.Add(editorThrow);
-            editorThrowByDiagramThrow.TryAdd(node, editorThrow);
-
-            var key = (personIndex, node.Hand.Name);
-            if (!targetCandidates.TryGetValue(key, out var candidates))
-            {
-                candidates = [];
-                targetCandidates.Add(key, candidates);
-            }
-            candidates.Add((node, editorThrow));
-        }
+        AddEditorThrows(
+            diagram.Throws,
+            jugglerIndexes,
+            throws,
+            editorThrowByDiagramThrow,
+            targetCandidates
+        );
 
         var edges = new List<EditorCausalEdge>();
         foreach (var source in diagram.CausalArrows)
@@ -141,40 +123,7 @@ public sealed class CausalDiagramEditorState
                 continue;
             }
 
-            EditorThrow? nearestTarget = null;
-            var nearestCycle = 0;
-            var nearestDistance = decimal.MaxValue;
-            foreach (var candidate in candidates)
-            {
-                var cycle = (int)
-                    Math.Round(
-                        (source.To.Time - candidate.Throw.Time) / cycleLength,
-                        MidpointRounding.AwayFromZero
-                    );
-                var distance = Math.Abs(
-                    candidate.Throw.Time + cycle * cycleLength - source.To.Time
-                );
-                if (distance >= nearestDistance)
-                {
-                    continue;
-                }
-
-                nearestTarget = candidate.EditorThrow;
-                nearestCycle = cycle;
-                nearestDistance = distance;
-            }
-
-            if (nearestTarget is not null)
-            {
-                edges.Add(
-                    new EditorCausalEdge(
-                        $"e-{sourceThrow.Id}",
-                        sourceThrow.Id,
-                        nearestTarget.Id,
-                        nearestCycle
-                    )
-                );
-            }
+            AddNearestCausalEdge(edges, source, sourceThrow, candidates, cycleLength);
         }
 
         return new CausalDiagramEditorState
@@ -186,6 +135,96 @@ public sealed class CausalDiagramEditorState
             Throws = throws,
             CausalEdges = edges,
         };
+    }
+
+    private static void AddTargetCandidate(
+        Dictionary<
+            (int PersonIndex, string HandName),
+            List<(Siteswap.Details.CausalDiagram.DiagramThrow Throw, EditorThrow EditorThrow)>
+        > targetCandidates,
+        int personIndex,
+        string handName,
+        Siteswap.Details.CausalDiagram.DiagramThrow diagramThrow,
+        EditorThrow editorThrow
+    )
+    {
+        var key = (personIndex, handName);
+        if (!targetCandidates.TryGetValue(key, out var candidates))
+        {
+            candidates = [];
+            targetCandidates.Add(key, candidates);
+        }
+
+        candidates.Add((diagramThrow, editorThrow));
+    }
+
+    private static void AddEditorThrows(
+        System.Collections.Immutable.ImmutableList<Siteswap.Details.CausalDiagram.DiagramThrow> diagramThrows,
+        Dictionary<string, int> jugglerIndexes,
+        List<EditorThrow> throws,
+        Dictionary<
+            Siteswap.Details.CausalDiagram.DiagramThrow,
+            EditorThrow
+        > editorThrowByDiagramThrow,
+        Dictionary<
+            (int PersonIndex, string HandName),
+            List<(Siteswap.Details.CausalDiagram.DiagramThrow Throw, EditorThrow EditorThrow)>
+        > targetCandidates
+    )
+    {
+        for (var index = 0; index < diagramThrows.Count; index++)
+        {
+            var node = diagramThrows[index];
+            if (!jugglerIndexes.TryGetValue(node.Hand.Person.Name, out var personIndex))
+                continue;
+
+            var editorThrow = new EditorThrow(
+                $"P{personIndex + 1}-{index + 1}",
+                $"P{personIndex + 1}",
+                node.Hand.Name,
+                node.Time
+            );
+            throws.Add(editorThrow);
+            editorThrowByDiagramThrow.TryAdd(node, editorThrow);
+            AddTargetCandidate(targetCandidates, personIndex, node.Hand.Name, node, editorThrow);
+        }
+    }
+
+    private static void AddNearestCausalEdge(
+        List<EditorCausalEdge> edges,
+        Siteswap.Details.CausalDiagram.DiagramArrow source,
+        EditorThrow sourceThrow,
+        List<(
+            Siteswap.Details.CausalDiagram.DiagramThrow Throw,
+            EditorThrow EditorThrow
+        )> candidates,
+        decimal cycleLength
+    )
+    {
+        var nearest = candidates
+            .Select(candidate =>
+            {
+                var cycle = (int)
+                    Math.Round(
+                        (source.To.Time - candidate.Throw.Time) / cycleLength,
+                        MidpointRounding.AwayFromZero
+                    );
+                var distance = Math.Abs(
+                    candidate.Throw.Time + cycle * cycleLength - source.To.Time
+                );
+                return (candidate.EditorThrow, cycle, distance);
+            })
+            .OrderBy(candidate => candidate.distance)
+            .First();
+
+        edges.Add(
+            new EditorCausalEdge(
+                $"e-{sourceThrow.Id}",
+                sourceThrow.Id,
+                nearest.EditorThrow.Id,
+                nearest.cycle
+            )
+        );
     }
 
     public static CausalDiagramEditorState CreateEmpty() =>
