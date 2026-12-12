@@ -237,9 +237,10 @@ public record Siteswap
 
         var highJackablePassPositions = Items
             .Enumerate(1)
-            .Where((_, value) => value == highJackPassingValue)
+            .Where(item => item.value == highJackPassingValue)
             .Select((i, _) => i)
             .ToList();
+        var generated = new HashSet<Siteswap>();
 
         foreach (var highJackablePassPosition in highJackablePassPositions)
         foreach (var i in Enumerable.Range(0, Period.GetLocalPeriod(numberOfJugglers).Value))
@@ -248,7 +249,10 @@ public record Siteswap
                     highJackablePassPosition.position,
                     highJackablePassPosition.position + i * numberOfJugglers + 1, // 1 should be 0...numberOfJugglers - 1 instead
                     out var highJack
-                ) && highJack is not null
+                )
+                && highJack is not null
+                && !Equals(highJack)
+                && generated.Add(highJack)
             )
                 yield return highJack;
     }

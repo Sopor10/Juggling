@@ -11,7 +11,10 @@ public class HighJackTests
         var sut = new Siteswap.Details.Siteswap(8, 5, 5);
         var highJacks = sut.GetHighJacks().ToArray();
 
-        highJacks.Should().BeEmpty();
+        InlineSnapshot.Validate(
+            string.Join(Environment.NewLine, highJacks.Select(siteswap => siteswap.ToString())),
+            "864\n675\n756"
+        );
         highJacks
             .All(siteswap => Siteswap.Details.Siteswap.TryCreate(siteswap.Items, out _))
             .Should()
