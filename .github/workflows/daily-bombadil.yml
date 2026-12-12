@@ -32,7 +32,9 @@ jobs:
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
 
       - name: Prepare output directory
-        run: mkdir -p bombadil/output
+        run: |
+          mkdir -p bombadil/output
+          chmod 777 bombadil/output
 
       - name: Start Aspire application
         id: aspire
