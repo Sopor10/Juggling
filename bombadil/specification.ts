@@ -3,6 +3,16 @@ export * from "@antithesishq/bombadil/browser/defaults";
 import { actions, always, eventually, extract, now } from "@antithesishq/bombadil";
 import { getFingerprint } from "@antithesishq/bombadil/browser";
 
+const formatConsoleArgument = (argument: unknown): string => {
+  if (typeof argument === "string") return argument;
+  try {
+    const serialized = JSON.stringify(argument);
+    return serialized ?? Object.prototype.toString.call(argument);
+  } catch {
+    return Object.prototype.toString.call(argument);
+  }
+};
+
 // Keep this observation based on common browser semantics so it remains useful
 // as pages and component implementations evolve.
 const page = extract(({ document }) => {
@@ -22,12 +32,7 @@ const page = extract(({ document }) => {
     view.console.error = (...args: unknown[]) => {
       const details = args.map((argument) => {
         if (typeof argument === "string") return argument;
-        try {
-          const serialized = JSON.stringify(argument);
-          return serialized ?? String(argument);
-        } catch {
-          return String(argument);
-        }
+        return formatConsoleArgument(argument);
       });
       view.__bombadilConsoleDetails?.push(details);
       // Persist diagnostics on the document too, so state snapshots retain

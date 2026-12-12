@@ -996,13 +996,19 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
         {
             await InvokeAsync(StateHasChanged);
         }
-        catch (Exception exception)
+        catch (ObjectDisposedException) when (_isDisposed)
         {
-            if (
-                !_isDisposed
-                || exception is not (ObjectDisposedException or InvalidOperationException)
-            )
-                throw;
+            // Generation can finish while the page is being removed.
         }
+        catch (InvalidOperationException exception)
+        {
+            RethrowUnlessDisposed(exception);
+        }
+    }
+
+    private void RethrowUnlessDisposed(Exception exception)
+    {
+        if (!_isDisposed)
+            throw exception;
     }
 }

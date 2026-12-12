@@ -65,8 +65,7 @@ public class SiteswapGenerator
 
         for (var i = max; i >= min; i--)
         {
-            await YieldForBrowserResponsivenessAsync(progress);
-            if (HasReachedStopCriteria(progress, token))
+            if (!await PrepareNextNodeAsync(progress, token))
                 yield break;
 
             if (!PartialSiteswap.FillCurrentPosition(i))
@@ -111,11 +110,20 @@ public class SiteswapGenerator
         token.IsCancellationRequested
         || progress.ResultCount >= Input.StopCriteria.MaxNumberOfResults;
 
-    private async Task YieldForBrowserResponsivenessAsync(GenerationProgress progress)
+    private static async Task YieldForBrowserResponsivenessAsync(GenerationProgress progress)
     {
         progress.VisitedNodes++;
         if ((progress.VisitedNodes & 255) == 0)
             await Task.Yield();
+    }
+
+    private async Task<bool> PrepareNextNodeAsync(
+        GenerationProgress progress,
+        CancellationToken token
+    )
+    {
+        await YieldForBrowserResponsivenessAsync(progress);
+        return !HasReachedStopCriteria(progress, token);
     }
 
     private bool TryGetCurrentBounds(
