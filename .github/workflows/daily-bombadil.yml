@@ -20,12 +20,6 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - name: Restore .NET workloads
-        run: dotnet workload restore Juggling.AppHost/Juggling.AppHost.csproj
-
-      - name: Install Aspire CLI
-        run: dotnet tool install --global aspire
-
       - name: Prepare output directory
         run: mkdir -p bombadil/output
 
