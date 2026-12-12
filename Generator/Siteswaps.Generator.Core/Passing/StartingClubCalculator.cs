@@ -86,50 +86,106 @@ public static class StartingClubCalculator
         var landingScheduled = new HashSet<(int GlobalBeat, int Person, bool IsRight)>();
 
         var missing = totalObjects;
-        for (var globalBeat = 0; missing > 0; globalBeat++)
+        var globalBeat = 0;
+        while (missing > 0)
         {
-            var phase = globalBeat % timeZoneCount;
-            var patternBeat = PositiveModulo(globalBeat / timeZoneCount, period);
-            for (var personIndex = 0; personIndex < personCount; personIndex++)
-            {
-                var person = people[personIndex];
-                if (person.TimeZone != phase || patternBeat >= person.Heights.Count)
-                    continue;
-
-                var height = person.Heights[patternBeat];
-                if (height <= 0)
-                    continue;
-
-                var isRight = patternBeat % 2 == 0;
-                if (!landingScheduled.Contains((globalBeat, personIndex, isRight)))
-                {
-                    if (isRight)
-                        startRight[personIndex]++;
-                    else
-                        startLeft[personIndex]++;
-                    missing--;
-                }
-
-                var elapsedPhases = person.TimeZone + height;
-                var landingBeat = PositiveModulo(
-                    patternBeat + elapsedPhases / timeZoneCount,
-                    period
-                );
-                var landingTimeZone = PositiveModulo(elapsedPhases, timeZoneCount);
-                var landingGlobalBeat = landingBeat * timeZoneCount + landingTimeZone;
-                var landingIsRight = landingBeat % 2 == 0;
-                var targetPerson =
-                    patternBeat < person.TargetPeople.Count
-                        ? person.TargetPeople[patternBeat] ?? personIndex
-                        : personIndex;
-                landingScheduled.Add((landingGlobalBeat, targetPerson, landingIsRight));
-            }
+            missing = ProcessGlobalBeat(
+                people,
+                period,
+                timeZoneCount,
+                globalBeat,
+                missing,
+                startLeft,
+                startRight,
+                landingScheduled
+            );
+            globalBeat++;
         }
 
         return Enumerable
             .Range(0, personCount)
             .Select(index => new ClubHands(startLeft[index], startRight[index]))
             .ToArray();
+    }
+
+    private static int ProcessGlobalBeat(
+        IReadOnlyList<PassingPersonPattern> people,
+        int period,
+        int timeZoneCount,
+        int globalBeat,
+        int missing,
+        int[] startLeft,
+        int[] startRight,
+        HashSet<(int GlobalBeat, int Person, bool IsRight)> landingScheduled
+    )
+    {
+        var phase = globalBeat % timeZoneCount;
+        var patternBeat = PositiveModulo(globalBeat / timeZoneCount, period);
+        for (var personIndex = 0; personIndex < people.Count; personIndex++)
+        {
+            var person = people[personIndex];
+            if (person.TimeZone != phase || patternBeat >= person.Heights.Count)
+                continue;
+
+            var height = person.Heights[patternBeat];
+            if (height > 0)
+            {
+                missing = ProcessThrow(
+                    person,
+                    personIndex,
+                    patternBeat,
+                    height,
+                    period,
+                    timeZoneCount,
+                    globalBeat,
+                    missing,
+                    startLeft,
+                    startRight,
+                    landingScheduled
+                );
+                if (missing == 0)
+                    return missing;
+            }
+        }
+
+        return missing;
+    }
+
+    private static int ProcessThrow(
+        PassingPersonPattern person,
+        int personIndex,
+        int patternBeat,
+        int height,
+        int period,
+        int timeZoneCount,
+        int globalBeat,
+        int missing,
+        int[] startLeft,
+        int[] startRight,
+        HashSet<(int GlobalBeat, int Person, bool IsRight)> landingScheduled
+    )
+    {
+        var isRight = patternBeat % 2 == 0;
+        if (!landingScheduled.Contains((globalBeat, personIndex, isRight)))
+        {
+            if (isRight)
+                startRight[personIndex]++;
+            else
+                startLeft[personIndex]++;
+            missing--;
+        }
+
+        var elapsedPhases = person.TimeZone + height;
+        var landingBeat = PositiveModulo(patternBeat + elapsedPhases / timeZoneCount, period);
+        var landingTimeZone = PositiveModulo(elapsedPhases, timeZoneCount);
+        var landingGlobalBeat = landingBeat * timeZoneCount + landingTimeZone;
+        var landingIsRight = landingBeat % 2 == 0;
+        var targetPerson =
+            patternBeat < person.TargetPeople.Count
+                ? person.TargetPeople[patternBeat] ?? personIndex
+                : personIndex;
+        landingScheduled.Add((landingGlobalBeat, targetPerson, landingIsRight));
+        return missing;
     }
 
     private static int[] SimulateGlobalSiteswapStartLimbs(
@@ -140,18 +196,20 @@ public static class StartingClubCalculator
     {
         var startLimbs = new int[limbCount];
         var hasProp = new HashSet<int>();
-        for (var beat = 0; missing > 0; beat++)
+        var beat = 0;
+        while (missing > 0)
         {
             var height = heights[beat % heights.Count];
-            if (height <= 0)
-                continue;
-
-            if (!hasProp.Contains(beat))
+            if (height > 0)
             {
-                startLimbs[beat % limbCount]++;
-                missing--;
+                if (!hasProp.Contains(beat))
+                {
+                    startLimbs[beat % limbCount]++;
+                    missing--;
+                }
+                hasProp.Add(beat + height);
             }
-            hasProp.Add(beat + height);
+            beat++;
         }
         return startLimbs;
     }
