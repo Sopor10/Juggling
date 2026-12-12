@@ -81,111 +81,85 @@ public static class StartingClubCalculator
         var timeZoneCount = Math.Max(1, pattern.ActiveTimeZoneCount);
         var globalPeriod = period * timeZoneCount;
         var totalObjects = people.Sum(person => person.Heights.Sum()) / globalPeriod;
-        var startLeft = new int[personCount];
-        var startRight = new int[personCount];
-        var landingScheduled = new HashSet<(int GlobalBeat, int Person, bool IsRight)>();
-
-        var missing = totalObjects;
+        var simulation = new PassingStartSimulation(people, period, timeZoneCount, totalObjects);
         var globalBeat = 0;
-        while (missing > 0)
+        while (simulation.Missing > 0)
         {
-            missing = ProcessGlobalBeat(
-                people,
-                period,
-                timeZoneCount,
-                globalBeat,
-                missing,
-                startLeft,
-                startRight,
-                landingScheduled
-            );
+            simulation.ProcessGlobalBeat(globalBeat);
             globalBeat++;
         }
 
-        return Enumerable
-            .Range(0, personCount)
-            .Select(index => new ClubHands(startLeft[index], startRight[index]))
-            .ToArray();
+        return simulation.Results();
     }
 
-    private static int ProcessGlobalBeat(
+    private sealed class PassingStartSimulation(
         IReadOnlyList<PassingPersonPattern> people,
         int period,
         int timeZoneCount,
-        int globalBeat,
-        int missing,
-        int[] startLeft,
-        int[] startRight,
-        HashSet<(int GlobalBeat, int Person, bool IsRight)> landingScheduled
+        int totalObjects
     )
     {
-        var phase = globalBeat % timeZoneCount;
-        var patternBeat = PositiveModulo(globalBeat / timeZoneCount, period);
-        for (var personIndex = 0; personIndex < people.Count; personIndex++)
-        {
-            var person = people[personIndex];
-            if (person.TimeZone != phase || patternBeat >= person.Heights.Count)
-                continue;
+        private readonly int[] startLeft = new int[people.Count];
+        private readonly int[] startRight = new int[people.Count];
+        private readonly HashSet<(int GlobalBeat, int Person, bool IsRight)> landingScheduled = [];
 
-            var height = person.Heights[patternBeat];
-            if (height > 0)
+        public int Missing { get; private set; } = totalObjects;
+
+        public void ProcessGlobalBeat(int globalBeat)
+        {
+            var phase = globalBeat % timeZoneCount;
+            var patternBeat = PositiveModulo(globalBeat / timeZoneCount, period);
+            for (var personIndex = 0; personIndex < people.Count; personIndex++)
             {
-                missing = ProcessThrow(
-                    person,
-                    personIndex,
-                    patternBeat,
-                    height,
-                    period,
-                    timeZoneCount,
-                    globalBeat,
-                    missing,
-                    startLeft,
-                    startRight,
-                    landingScheduled
-                );
-                if (missing == 0)
-                    return missing;
+                var person = people[personIndex];
+                if (person.TimeZone != phase || patternBeat >= person.Heights.Count)
+                    continue;
+
+                var height = person.Heights[patternBeat];
+                if (height > 0)
+                {
+                    ProcessThrow(person, personIndex, patternBeat, height, globalBeat);
+                    if (Missing == 0)
+                        return;
+                }
             }
         }
 
-        return missing;
-    }
-
-    private static int ProcessThrow(
-        PassingPersonPattern person,
-        int personIndex,
-        int patternBeat,
-        int height,
-        int period,
-        int timeZoneCount,
-        int globalBeat,
-        int missing,
-        int[] startLeft,
-        int[] startRight,
-        HashSet<(int GlobalBeat, int Person, bool IsRight)> landingScheduled
-    )
-    {
-        var isRight = patternBeat % 2 == 0;
-        if (!landingScheduled.Contains((globalBeat, personIndex, isRight)))
+        private void ProcessThrow(
+            PassingPersonPattern person,
+            int personIndex,
+            int patternBeat,
+            int height,
+            int globalBeat
+        )
         {
-            if (isRight)
-                startRight[personIndex]++;
-            else
-                startLeft[personIndex]++;
-            missing--;
+            var isRight = patternBeat % 2 == 0;
+            if (!landingScheduled.Contains((globalBeat, personIndex, isRight)))
+            {
+                if (isRight)
+                    startRight[personIndex]++;
+                else
+                    startLeft[personIndex]++;
+                Missing--;
+            }
+
+            var elapsedPhases = person.TimeZone + height;
+            var landingBeat = PositiveModulo(patternBeat + elapsedPhases / timeZoneCount, period);
+            var landingTimeZone = PositiveModulo(elapsedPhases, timeZoneCount);
+            var landingGlobalBeat = landingBeat * timeZoneCount + landingTimeZone;
+            var landingIsRight = landingBeat % 2 == 0;
+            var targetPerson =
+                patternBeat < person.TargetPeople.Count
+                    ? person.TargetPeople[patternBeat] ?? personIndex
+                    : personIndex;
+            landingScheduled.Add((landingGlobalBeat, targetPerson, landingIsRight));
         }
 
-        var elapsedPhases = person.TimeZone + height;
-        var landingBeat = PositiveModulo(patternBeat + elapsedPhases / timeZoneCount, period);
-        var landingTimeZone = PositiveModulo(elapsedPhases, timeZoneCount);
-        var landingGlobalBeat = landingBeat * timeZoneCount + landingTimeZone;
-        var landingIsRight = landingBeat % 2 == 0;
-        var targetPerson =
-            patternBeat < person.TargetPeople.Count
-                ? person.TargetPeople[patternBeat] ?? personIndex
-                : personIndex;
-        landingScheduled.Add((landingGlobalBeat, targetPerson, landingIsRight));
-        return missing;
+        public ClubHands[] Results() =>
+            Enumerable
+                .Range(0, people.Count)
+                .Select(index => new ClubHands(startLeft[index], startRight[index]))
+                .ToArray();
     }
 
     private static int[] SimulateGlobalSiteswapStartLimbs(
