@@ -1,0 +1,140 @@
+name: Daily Bombadil exploration
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bombadil:
+    name: 15-minute UI exploration
+    runs-on: [self-hosted, msb-ephemeral-v2, "msb-${{ github.run_id }}-bombadil"]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          clean: false
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Restore .NET workloads
+        run: dotnet workload restore Juggling.AppHost/Juggling.AppHost.csproj
+
+      - name: Install Aspire CLI
+        run: dotnet tool install --global aspire
+
+      - name: Prepare output directory
+        run: mkdir -p bombadil/output
+
+      - name: Start Aspire application
+        id: aspire
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/bombadil"
+          aspire start --apphost Juggling.AppHost/Juggling.AppHost.csproj \
+            --format Json > "$RUNNER_TEMP/bombadil/aspire-start.json" \
+            2> "$RUNNER_TEMP/bombadil/aspire.log"
+
+      - name: Wait for Aspire application and capture endpoint
+        if: steps.aspire.outcome == 'success'
+        shell: bash
+        run: |
+          for attempt in $(seq 1 120); do
+            endpoint=$(aspire describe --apphost Juggling.AppHost/Juggling.AppHost.csproj --format Json 2>/dev/null | python3 -c '
+          import json, sys
+          try:
+              description = json.load(sys.stdin)
+              resources = description if isinstance(description, list) else description.get("resources", [])
+              endpoints = [endpoint.get("url", "") if isinstance(endpoint, dict) else endpoint
+                           for resource in resources
+                           for endpoint in resource.get("urls", resource.get("endpoints", []))]
+              endpoints = [url for url in endpoints if url.startswith("http://")]
+              print(endpoints[0] if endpoints else "")
+          except (json.JSONDecodeError, AttributeError, TypeError):
+              print("")
+          ')
+            if [[ -n "$endpoint" ]] && curl --fail --silent "$endpoint/" >/dev/null; then
+              echo "UPSTREAM_URL=http://host.docker.internal:${endpoint#http://}" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/bombadil/aspire-start.json" 2>/dev/null || true
+          cat "$RUNNER_TEMP/bombadil/aspire.log"
+          exit 1
+
+      - name: Start localhost proxy
+        if: steps.aspire.outcome == 'success'
+        run: |
+          docker run --detach --rm --name bombadil-proxy \
+            --add-host=host.docker.internal:host-gateway \
+            --env "UPSTREAM_URL=$UPSTREAM_URL" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/bombadil/nginx.conf,target=/etc/nginx/templates/default.conf.template,readonly" \
+            nginx@sha256:15306c4d74667b1bc983f3683fd35331b2eceb1325c860df6905b568b3a0ebbb
+
+      - name: Run 15-minute desktop exploration
+        id: exploration
+        if: steps.aspire.outcome == 'success'
+        shell: bash
+        continue-on-error: true
+        run: |
+          docker run --rm --network container:bombadil-proxy \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/bombadil,target=/tests" \
+            antithesishq/bombadil@sha256:e9c12dd57a2e06f3d4f920b848c74cdbb7eb9faaedd7ca334462aecd22d80260 \
+            browser test --headless --no-sandbox http://localhost/wizard \
+            /tests/specification.ts --time-limit=15m \
+            --output-path=/tests/output/daily-trace \
+            --exit-on-violation --output-path-overwrite
+
+      - name: Write run summary
+        if: always()
+        shell: bash
+        env:
+          EXPLORATION_OUTCOME: ${{ steps.exploration.outcome }}
+        run: |
+          mkdir -p bombadil/output
+          {
+            echo "# Daily Bombadil exploration"
+            echo
+            echo "- Date: $(date -u +'%Y-%m-%d %H:%M:%S UTC')"
+            echo "- Commit: $GITHUB_SHA"
+          echo "- Aspire startup: ${{ steps.aspire.outcome }}"
+            echo "- Result: $EXPLORATION_OUTCOME"
+            echo "- Duration limit: 15 minutes"
+            echo
+            echo "## Aspire log"
+            echo '```text'
+            cat "$RUNNER_TEMP/bombadil/aspire-start.json" 2>/dev/null || true
+            cat "$RUNNER_TEMP/bombadil/aspire.log" 2>/dev/null || true
+            echo '```'
+          } > bombadil/output/run-summary.md
+
+      - name: Upload Bombadil results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bombadil-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            bombadil/output/**
+            ${{ runner.temp }}/bombadil/aspire.log
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Stop app and proxy
+        if: always()
+        shell: bash
+        run: |
+          docker stop bombadil-proxy 2>/dev/null || true
+          aspire stop --apphost Juggling.AppHost/Juggling.AppHost.csproj || true
+
+      - name: Fail workflow if Aspire could not start
+        if: steps.aspire.outcome == 'failure'
+        run: exit 1
+
+      - name: Fail workflow if exploration failed
+        if: steps.exploration.outcome == 'failure'
+        run: exit 1
