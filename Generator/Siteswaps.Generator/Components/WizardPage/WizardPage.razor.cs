@@ -944,7 +944,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
         }
         catch (ObjectDisposedException) when (_isDisposed)
         {
-            return;
+            State.WasCancelled = true;
         }
     }
 
