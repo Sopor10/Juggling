@@ -72,7 +72,7 @@
                     <button type="button"
                             role="tab"
                             class="sd-tab @(ActiveTab == tab.Id ? "active" : null)"
-                            aria-selected="@(ActiveTab == tab.Id)"
+                            aria-selected="@(ActiveTab == tab.Id ? "true" : "false")"
                             @onclick="() => SelectTab(tab.Id)">
                         @tab.Label
                     </button>
