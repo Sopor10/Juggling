@@ -37,7 +37,11 @@ public static class StartingClubCalculator
 
         var limbs = BuildLimbs(numberOfJugglers);
         var missing = (int)heights.Average(x => (double)x);
-        var startLimbs = SimulateGlobalSiteswapStartLimbs(heights, limbs.Length, missing);
+        var startLimbs = PassingStartSimulation.SimulateGlobalSiteswapStartLimbs(
+            heights,
+            limbs.Length,
+            missing
+        );
 
         var left = 0;
         var right = 0;
@@ -160,32 +164,32 @@ public static class StartingClubCalculator
                 .Range(0, people.Count)
                 .Select(index => new ClubHands(startLeft[index], startRight[index]))
                 .ToArray();
-    }
 
-    private static int[] SimulateGlobalSiteswapStartLimbs(
-        IReadOnlyList<int> heights,
-        int limbCount,
-        int missing
-    )
-    {
-        var startLimbs = new int[limbCount];
-        var hasProp = new HashSet<int>();
-        var beat = 0;
-        while (missing > 0)
+        public static int[] SimulateGlobalSiteswapStartLimbs(
+            IReadOnlyList<int> heights,
+            int limbCount,
+            int missing
+        )
         {
-            var height = heights[beat % heights.Count];
-            if (height > 0)
+            var startLimbs = new int[limbCount];
+            var hasProp = new HashSet<int>();
+            var beat = 0;
+            while (missing > 0)
             {
-                if (!hasProp.Contains(beat))
+                var height = heights[beat % heights.Count];
+                if (height > 0)
                 {
-                    startLimbs[beat % limbCount]++;
-                    missing--;
+                    if (!hasProp.Contains(beat))
+                    {
+                        startLimbs[beat % limbCount]++;
+                        missing--;
+                    }
+                    hasProp.Add(beat + height);
                 }
-                hasProp.Add(beat + height);
+                beat++;
             }
-            beat++;
+            return startLimbs;
         }
-        return startLimbs;
     }
 
     private static LimbAssignment[] BuildLimbs(int numberOfJugglers)
