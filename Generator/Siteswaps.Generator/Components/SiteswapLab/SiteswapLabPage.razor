@@ -321,10 +321,14 @@
     private bool _stateInitialized;
     private string? _lastAppliedState;
     private bool _patternDataIsCurrent;
+    private bool _passingDiagramIsCurrent;
     private bool _passingJifIsCurrent;
     private string _cachedPassingJifJson = "{}";
     private CausalDiagramEditorState? _cachedPassingDiagramState;
     private IReadOnlyList<PatternTable.PatternRow> _cachedLabTableRows = [];
+    private IReadOnlySet<PassingLandingSlot> _cachedCollisionTargets = new HashSet<PassingLandingSlot>();
+    private IReadOnlySet<PassingLandingSlot> _cachedEmptyTargets = new HashSet<PassingLandingSlot>();
+    private HashSet<(int Person, int Beat)> _cachedIncomingSources = [];
     private string? _cachedPassingJifError;
 
     private string PassingJifJson
@@ -365,24 +369,6 @@
             )
             .ToArray();
 
-        _cachedPassingDiagramState = null;
-        try
-        {
-            _cachedPassingDiagramState = CausalDiagramEditorState.CreatePassingPattern(
-                timeZones,
-                heights,
-                targets
-            );
-        }
-        catch (ArgumentException exception)
-        {
-            _cachedPassingJifError = exception.Message;
-        }
-        catch (InvalidOperationException exception)
-        {
-            _cachedPassingJifError = exception.Message;
-        }
-
         var causalStarts = SiteswapLabJifMapper.CalculateCausalStartProps(
             timeZones,
             heights,
@@ -403,7 +389,53 @@
                     : L["Start clubs {0}: left {1}, right {2}", person.Name, clubs.Left, clubs.Right].Value
             );
         }).ToList();
+        _cachedCollisionTargets = _direct.CollisionTargets;
+        _cachedEmptyTargets = _direct.EmptyTargets;
+        _cachedIncomingSources = _direct.HasSelection
+            ? _direct.SourcesLandingAt(_direct.SelectedPerson, _direct.SelectedBeat)
+                .Select(landing => (landing.SourcePerson, landing.SourceBeat))
+                .ToHashSet()
+            : [];
         _patternDataIsCurrent = true;
+    }
+
+    private void EnsurePassingDiagram()
+    {
+        if (_passingDiagramIsCurrent)
+        {
+            return;
+        }
+
+        var people = _direct.People;
+        var timeZones = people.Select(person => person.TimeZone).ToArray();
+        IReadOnlyList<IReadOnlyList<int>> heights = people
+            .Select(person => (IReadOnlyList<int>)person.Cells.Select(cell => cell.Height).ToArray())
+            .ToArray();
+        IReadOnlyList<IReadOnlyList<int>> targets = people
+            .Select((person, index) =>
+                (IReadOnlyList<int>)person.Cells.Select(cell => cell.TargetPerson ?? index).ToArray()
+            )
+            .ToArray();
+
+        _cachedPassingDiagramState = null;
+        try
+        {
+            _cachedPassingDiagramState = CausalDiagramEditorState.CreatePassingPattern(
+                timeZones,
+                heights,
+                targets
+            );
+        }
+        catch (ArgumentException)
+        {
+            // An incomplete draft may not have a diagram yet.
+        }
+        catch (InvalidOperationException)
+        {
+            // An incomplete draft may not have a diagram yet.
+        }
+
+        _passingDiagramIsCurrent = true;
     }
 
     private void EnsurePassingJif()
@@ -451,8 +483,11 @@
     private void InvalidatePatternData()
     {
         _patternDataIsCurrent = false;
+        _passingDiagramIsCurrent = false;
         _passingJifIsCurrent = false;
     }
+
+    private void InvalidateSelectionData() => _patternDataIsCurrent = false;
 
     private void InvalidatePassingJif() => _passingJifIsCurrent = false;
 
@@ -463,7 +498,7 @@
         _showCausalDiagram = !_showCausalDiagram;
         if (_showCausalDiagram)
         {
-            EnsureDerivedData();
+            EnsurePassingDiagram();
         }
     }
 
@@ -612,11 +647,13 @@
         )
         {
             _direct.ToggleCellSelection(person, beat);
+            InvalidateSelectionData();
             SaveStateToUrl();
             return;
         }
 
         _direct.SelectCell(person, beat);
+        InvalidateSelectionData();
         SaveStateToUrl();
     }
 
@@ -687,6 +724,7 @@
         if (_dragSourcePerson is int sourcePerson && _dragSourceBeat is int sourceBeat)
         {
             _direct.SelectCell(sourcePerson, sourceBeat);
+            InvalidateSelectionData();
         }
 
         ClearDragState();
@@ -931,16 +969,14 @@
 
     private bool IsIncomingSourceForSelection(int person, int beat) =>
         _direct.HasSelection
-        && _direct
-            .SourcesLandingAt(_direct.SelectedPerson, _direct.SelectedBeat)
-            .Any(landing => landing.SourcePerson == person && landing.SourceBeat == beat);
+        && _cachedIncomingSources.Contains((person, beat));
 
     private string LandingSlotStateClass(int person, int beat)
     {
         var slot = new PassingLandingSlot(person, beat);
-        return _direct.CollisionTargets.Contains(slot)
+        return _cachedCollisionTargets.Contains(slot)
             ? "collision"
-            : _direct.EmptyTargets.Contains(slot)
+            : _cachedEmptyTargets.Contains(slot)
                 ? "unfilled"
                 : string.Empty;
     }

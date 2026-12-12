@@ -74,19 +74,15 @@
     three-minute run reached a restored Lab URL whose trace reported 7,116 DOM
     nodes. After a reload/back sequence, Bombadil observed no visible text,
     headings, or controls for over 10 seconds and failed the generic readiness
-    property. The run did not capture a console or uncaught exception. This is
-    a separate high-state responsiveness issue. A generated 8-person × 64-beat
-    restore also held the browser before the Throws step appeared. The page now
-    mounts only its active step, and the pattern table is the only visualization
-    rendered by default; JIF animation and causal diagram each have independent
-    accessible expand controls and compute/mount only when requested. Direct
-    Bombadil exploration of `/siteswap-lab` now includes a generic action that
-    opens visible `aria-expanded="false"` buttons, plus a property requiring
-    expanded controls' `aria-controls` targets to be visible. The 45-second
-    route-focused run clicked both visualization controls and found no property
-    violation. A stable E2E deep-link test remains to be added: the test
-    server's culture/bootstrap setup made attempted synthetic URL states fail
-    before the app rendered, so those failed test drafts were removed.
+    property. Per-cell CSS and accessible-name generation was repeatedly
+    rebuilding the full collision/empty landing sets and scanning all throws
+    for selected-cell sources. Those summaries are now cached for each model
+    state, and causal diagram construction is deferred until that view opens.
+    A direct 8-person × 64-beat deep link now renders quickly enough for
+    Bombadil to begin editing within its first few seconds; a 45-second run
+    found no property violation. The route-focused spec also opens generic
+    `aria-expanded="false"` buttons and checks expanded controls' `aria-controls`
+    targets remain visible. A formal E2E deep-link regression is still absent.
 An initial numeric-range property also flagged values while a number field was
 being edited. The app clamps the setting when saved, so that property was
 replaced with checks that visible controls declare coherent constraints. The
@@ -98,3 +94,9 @@ generate / history navigation sequence. Bombadil's default console capture did
 not include the exception argument, and the same sequence did not recur in the
 next three-minute exploration. The specification now records the additional
 `console.error` arguments in trace snapshots to make a recurrence actionable.
+
+Rebuilding the WebAssembly project while Aspire remained running once left its
+static asset manifest stale, so the browser requested an old PDB name and the
+test connection closed. Restarting Aspire after the build refreshed the served
+manifest; the same high-state test then ran without asset-fetch or console
+errors.

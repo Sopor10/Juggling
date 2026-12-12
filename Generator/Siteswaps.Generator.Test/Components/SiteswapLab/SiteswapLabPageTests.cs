@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FluentAssertions;
 
 namespace Siteswaps.Generator.Test.Components.SiteswapLab;
@@ -508,6 +509,39 @@ public class SiteswapLabPageTests
         css.Should().Contain("@media (max-width: 480px)");
         css.Should().Contain("min-height: 44px");
         css.Should().Contain(":focus-visible");
+    }
+
+    [Test]
+    public void Large_Pattern_Derived_Data_Is_Cached_And_Visualizations_Are_Lazy()
+    {
+        var page = ReadGeneratorSource(
+            Path.Combine("Components", "SiteswapLab", "SiteswapLabPage.razor")
+        );
+        var derivedData = Regex
+            .Match(
+                page,
+                "private void EnsureDerivedData\\(\\)(?<body>[\\s\\S]*?)private void EnsurePassingDiagram"
+            )
+            .Groups["body"]
+            .Value;
+        var landingDisplay = Regex
+            .Match(
+                page,
+                "private string LandingSlotStateClass\\(int person, int beat\\)(?<body>[\\s\\S]*?)private string\\? LandingSlotStateName"
+            )
+            .Groups["body"]
+            .Value;
+
+        derivedData.Should().NotBeEmpty();
+        derivedData.Should().NotContain("CreatePassingPattern");
+        derivedData.Should().Contain("_cachedCollisionTargets = _direct.CollisionTargets");
+        derivedData.Should().Contain("_cachedEmptyTargets = _direct.EmptyTargets");
+        derivedData.Should().Contain("_direct.SourcesLandingAt");
+        landingDisplay.Should().Contain("_cachedCollisionTargets.Contains(slot)");
+        landingDisplay.Should().Contain("_cachedEmptyTargets.Contains(slot)");
+        page.Should().Contain("if (_showPassingAnimation)");
+        page.Should().Contain("if (_showCausalDiagram)");
+        page.Should().Contain("EnsurePassingDiagram();");
     }
 
     private static string ReadGeneratorSource(string relativePathUnderGeneratorProject) =>
