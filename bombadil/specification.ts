@@ -85,6 +85,28 @@ const page = extract(({ document }) => {
       : [];
   });
 
+  const ids = Array.from(body.querySelectorAll("[id]"))
+    .map((element) => element.id)
+    .filter((id) => id.length > 0);
+  const idCounts = new Map<string, number>();
+  for (const id of ids) idCounts.set(id, (idCounts.get(id) ?? 0) + 1);
+  const duplicateIds = Array.from(idCounts, ([id, count]) => ({ id, count }))
+    .filter(({ count }) => count > 1);
+  const brokenIdReferences = visibleRoles(
+    "[aria-labelledby], [aria-describedby], [aria-controls]",
+  ).flatMap((element) => {
+    const attributes = ["aria-labelledby", "aria-describedby", "aria-controls"];
+    const missing = attributes.flatMap((attribute) =>
+      (element.getAttribute(attribute)?.split(/\s+/).filter(Boolean) ?? [])
+        .filter((id) => !body.ownerDocument.getElementById(id))
+        .map((id) => ({ attribute, id })),
+    );
+    return missing.length > 0
+      ? [{ tag: element.tagName.toLowerCase(), missing,
+          label: element.getAttribute("aria-label") ?? element.textContent?.trim().slice(0, 60) }]
+      : [];
+  });
+
   const controls = visibleRoles(
     'button, input, select, textarea, a[href], [role="button"], [role="radio"], [role="checkbox"], [role="switch"]',
   );
@@ -147,6 +169,8 @@ const page = extract(({ document }) => {
     invalidRadioGroups,
     expandedStateIssues,
     invalidPressedStates,
+    duplicateIds,
+    brokenIdReferences,
     unnamedControlCount,
     invalidNumericBounds,
     invalidRangeValues,
@@ -206,7 +230,12 @@ export const visibleFormControlsHaveCoherentConstraints = always(
 );
 
 export const visibleControlsHaveAccessibleNames = always(
-  () => page.current === null || page.current.unnamedControlCount === 0,
+  () => page.current === null ||
+    page.current.unnamedControlCount === 0 && page.current.brokenIdReferences.length === 0,
+);
+
+export const documentIdsAreUnique = always(
+  () => page.current === null || page.current.duplicateIds.length === 0,
 );
 
 export const consoleErrorsDoNotCarryUnhandledDetails = always(

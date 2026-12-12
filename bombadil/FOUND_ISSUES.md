@@ -55,14 +55,15 @@
     data is cached and invalidated on relevant edits, and causal mapping uses
     indexed candidates. Regression tests cover the mapping and E2E covers
     Passist rendering. This materially improved normal edit responsiveness.
-11. **High-activity mobile exploration can still stall the Bombadil driver.** A
+11. **High-activity mobile exploration can stall the Bombadil driver.** A
     360×800 run entered the Lab's Throws step after rapid edits, then Bombadil
     logged a `Runtime.evaluate` timeout and stopped after 60 seconds without a
-    driver event. A subsequent 90-second mobile run reached its time limit
-    without reproducing the stall. Neither trace has an uncaught exception or
-    console error; the three-minute desktop run also reached its time limit
-    without violations. This remains an intermittent driver/app responsiveness
-    issue, not a reproduced application exception.
+    driver event. Two subsequent 90-second mobile runs reached their time limit
+    without reproducing that stall; the latest exercised wizard disclosures and
+    page navigation. Neither trace has an uncaught exception or console error;
+    the three-minute desktop run also reached its time limit without violations.
+    This remains an intermittent driver/app responsiveness issue, not a
+    reproduced application exception.
 12. **Generation could render after the wizard had been removed.** The page
     disposed its JS history/swipe handlers before cancelling its asynchronous
     search. A search continuation could therefore attempt to render while its
@@ -80,23 +81,51 @@
     state, and causal diagram construction is deferred until that view opens.
     A direct 8-person × 64-beat deep link now renders quickly enough for
     Bombadil to begin editing within its first few seconds; a 45-second run
-    found no property violation. The route-focused spec also opens generic
+    found no property violation. A deterministic E2E regression now restores
+    that maximum-size state, checks all eight editor rows render, and rotates
+    the pattern successfully. The route-focused Bombadil spec also opens generic
     `aria-expanded="false"` buttons and checks expanded controls' `aria-controls`
-    targets remain visible. A formal E2E deep-link regression is still absent.
-An initial numeric-range property also flagged values while a number field was
-being edited. The app clamps the setting when saved, so that property was
-replaced with checks that visible controls declare coherent constraints. The
-initial app hydration period is treated as an expected state; the wait
+    targets remain visible.
+14. **An initial input property misclassified in-progress values.** The app
+    clamps settings when saved, while the property was checking transient field
+    values during editing. Replaced that assertion with checks that visible
+    controls declare coherent bounds and that range controls remain valid.
+15. **A rapid generation/history sequence logged a critical renderer error once.**
+    The default console property did not include the additional exception
+    argument, and the sequence did not recur in the next three-minute run.
+    Wizard disposal now cancels generation before teardown (issue 12), and the
+    specification records extra `console.error` arguments for diagnosis if it
+    recurs.
+16. **Aspire served stale WebAssembly assets after a standalone rebuild.** The
+    browser requested an old generator PDB name and lost its connection.
+    Restarting Aspire refreshed its static asset manifest; the repeated
+    high-state exploration then ran without asset-fetch or console errors.
+    Restart Aspire after rebuilding WebAssembly before running Bombadil.
+
+The initial app hydration period is treated as an expected state; the wait
 generator remains available until visible page content is rendered.
 
-One later run observed a critical Blazor renderer console entry during a rapid
-generate / history navigation sequence. Bombadil's default console capture did
-not include the exception argument, and the same sequence did not recur in the
-next three-minute exploration. The specification now records the additional
-`console.error` arguments in trace snapshots to make a recurrence actionable.
+17. **Embedded causal-diagram steps duplicated wizard panel IDs.** The generic
+    unique-ID property found `wizard-panel-0` and `wizard-panel-1` repeated when
+    the Lab opened its embedded causal editor. Embedded `WizardStepPanel`
+    instances now accept a stable ID prefix, and the E2E deep-link test opens
+    the diagram and verifies the outer IDs remain unique.
 
-Rebuilding the WebAssembly project while Aspire remained running once left its
-static asset manifest stale, so the browser requested an old PDB name and the
-test connection closed. Restarting Aspire after the build refreshed the served
-manifest; the same high-state test then ran without asset-fetch or console
-errors.
+18. **Wizard tabs referenced panels that were not rendered in the current phase.**
+    During editing, the disabled Results tab pointed to a not-yet-rendered
+    results panel; on the results screen, the editing panels had been removed
+    while their tabs still pointed to them. ProgressDots now receives the set
+    of rendered panels for the current phase and only emits `aria-controls` for
+    a reachable panel that exists in that phase. E2E assertions cover both the initial wizard and results
+    states.
+
+19. **JIF layout help referenced a missing collapsed target.** The help text
+    was conditionally omitted while `aria-controls` always referenced it. The
+    text now stays in the document with the native `hidden` state synchronized
+    to `aria-expanded`; the component interaction test checks both states.
+
+20. **Closed wizard listboxes were missing their `aria-controls` target.** The
+    generic ID-reference property caught the numeric filter selectors pointing
+    to listboxes only created while open. WizardSelect now keeps each listbox in
+    the document and toggles its native `hidden` state; a component interaction
+    test checks the closed and open states.

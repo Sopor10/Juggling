@@ -36,17 +36,29 @@ repeatable runs.
 The specification includes Bombadil's default browser actions and properties,
 and keeps a wait action available until visible page content has rendered. Its
 custom properties cover rendered content and interactions, accessible names,
-tab and radio selection, valid expanded/pressed states, form constraints, focus
-staying within visible content, captured console details, and bounded time for
-initial content to appear.
+tab and radio selection, unique document IDs, valid ARIA ID references,
+expanded/pressed states, form constraints, focus staying within visible
+content, captured console details, and bounded time for initial content to
+appear.
 They use common document and ARIA semantics rather than application-specific
 classes. See [FOUND_ISSUES.md](FOUND_ISSUES.md) for issues found and fixes.
 
-Verified locally on 2026-12-12 with the pinned image: two-minute desktop
-exploration, 90-second 360×800 mobile exploration, and 35-second direct
-Siteswap Lab exploration all reached their time limits without a property
-violation. One mobile run reported that the driver was still waiting at the
-time limit; this did not produce an application console or uncaught error.
+Verified locally on 2026-12-12 with the pinned image: a 90-second full-app
+desktop exploration and a 90-second 360×800 mobile exploration both reached
+their time limits without property violations. Earlier mobile exploration once
+hit an intermittent driver timeout; three later mobile runs did not reproduce
+it, and none logged an application console error or uncaught exception.
+
+## Regression checks
+
+The E2E project hosts its own WebAssembly test server, so these checks do not
+need Aspire or the Docker proxy:
+
+```powershell
+dotnet test Siteswaps.Test --no-restore
+dotnet test Generator/Siteswaps.Generator.Test --no-restore
+dotnet test Siteswaps.E2ETests --no-restore
+```
 
 Test artifacts are written to `bombadil/output/`. Set `--time-limit` to change
 the default two-minute run. Stop the proxy with `docker stop bombadil-proxy`.

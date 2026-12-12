@@ -101,6 +101,23 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
             ? WizardState.ResultsStepIndex
             : State.CurrentStep;
 
+    private IReadOnlySet<int> RenderedWizardPanels =>
+        State.Phase == WizardPhase.Editing
+            ? EditingWizardPanels
+            : ResultsWizardPanels;
+
+    private static readonly IReadOnlySet<int> EditingWizardPanels = new HashSet<int>
+    {
+        0,
+        1,
+        2,
+    };
+
+    private static readonly IReadOnlySet<int> ResultsWizardPanels = new HashSet<int>
+    {
+        WizardState.ResultsStepIndex,
+    };
+
     private IReadOnlySet<int> HeaderVisitedSteps =>
         State.VisitedSteps.Contains(WizardState.ResultsStepIndex)
         || State.Phase is WizardPhase.Results or WizardPhase.Generating

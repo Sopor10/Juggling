@@ -9,6 +9,7 @@ using Siteswaps.Components.Details.Diagrams;
 using Siteswaps.Components.Details.Variants;
 using Siteswaps.Components.Diagram;
 using Siteswaps.Components.Layout;
+using Siteswaps.Generator.Components.WizardPage.Controls;
 using Siteswaps.Test.Design;
 using VisNetwork.Blazor;
 
@@ -234,7 +235,14 @@ public sealed class DetailPageRenderingTests
         await cut.FindAll("button[role='tab']")[4].ClickAsync();
         Assert.That(navigation.Uri, Does.Contain("v=jif"));
         Assert.That(cut.Markup, Does.Contain("JIF"));
+        var helpToggle = cut.Find(".juggler-layout-help-toggle");
+        var helpText = cut.Find("#juggler-layout-hint");
+        Assert.That(helpText.HasAttribute("hidden"), Is.True);
+        Assert.That(helpToggle.GetAttribute("aria-controls"), Is.EqualTo("juggler-layout-hint"));
         await DesignFixtureTestSupport.VerifyHtmlAsync(cut.Markup, "Jif");
+        await helpToggle.ClickAsync();
+        Assert.That(cut.Find("#juggler-layout-hint").HasAttribute("hidden"), Is.False);
+        Assert.That(cut.Find(".juggler-layout-help-toggle").GetAttribute("aria-expanded"), Is.EqualTo("true"));
     }
 
     [Test]
@@ -252,6 +260,35 @@ public sealed class DetailPageRenderingTests
 
         Assert.That(cut.Markup, Does.Contain("Invalid siteswap"));
         await DesignFixtureTestSupport.VerifyHtmlAsync(cut);
+    }
+}
+
+public sealed class WizardSelectAccessibilityTests
+{
+    [Test]
+    public async Task ControlledListboxExistsWhileClosedAndOpensWithTrigger()
+    {
+        using var context = DesignFixtureTestSupport.CreateContext();
+        var cut = context.Render<WizardSelect>(parameters =>
+            parameters
+                .Add(component => component.Id, "scope")
+                .Add(component => component.AriaLabel, "Scope")
+                .Add(component => component.Value, "exact")
+                .Add(component => component.Options, new[]
+                {
+                    new WizardSelect.Option("exact", "Exact"),
+                    new WizardSelect.Option("max", "Maximum"),
+                })
+        );
+
+        var listbox = cut.Find("#scope-listbox");
+        Assert.That(listbox.HasAttribute("hidden"), Is.True);
+        Assert.That(cut.Find("#scope-trigger").GetAttribute("aria-controls"), Is.EqualTo("scope-listbox"));
+
+        await cut.Find("#scope-trigger").ClickAsync();
+
+        Assert.That(cut.Find("#scope-listbox").HasAttribute("hidden"), Is.False);
+        Assert.That(cut.Find("#scope-trigger").GetAttribute("aria-expanded"), Is.EqualTo("true"));
     }
 }
 

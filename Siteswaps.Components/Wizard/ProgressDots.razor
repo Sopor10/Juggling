@@ -13,12 +13,13 @@
         var isDone = Visited.Contains(step) && step != Current;
         var isActive = step == Current;
         var isReachable = Visited.Contains(step);
+        var hasRenderedPanel = RenderedPanels?.Contains(step) ?? isReachable;
         var stepLabel = step == Total - 1 && Total > 1
             ? L["Results"].Value
             : L["Step {0}", step + 1].Value;
         <button id="wizard-step-tab-@step" type="button" class="wizard-dot @(isActive ? "active" : "") @(isDone ? "done" : "")"
                 role="tab" aria-selected="@(isActive ? "true" : "false")"
-                aria-controls="wizard-panel-@step"
+                aria-controls="@(isReachable && hasRenderedPanel ? $"wizard-panel-{step}" : null)"
                 tabindex="@(isActive ? "0" : "-1")"
                 aria-label="@stepLabel"
                 disabled="@(!isReachable)"
@@ -37,6 +38,9 @@
 
     [Parameter]
     public IReadOnlySet<int> Visited { get; set; } = new HashSet<int>();
+
+    [Parameter]
+    public IReadOnlySet<int>? RenderedPanels { get; set; }
 
     [Parameter]
     public EventCallback<int> StepSelected { get; set; }

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using NUnit.Framework;
@@ -21,6 +22,15 @@ public class WizardGenerationTests : E2ETestBase
 
         await wizard.AdvanceToGenerateAsync();
         await wizard.WaitForResultsAsync();
+
+        var progressTabs = wizard.Page.GetByRole(AriaRole.Tab);
+        Assert.That(await progressTabs.Nth(0).GetAttributeAsync("aria-controls"), Is.Null);
+        Assert.That(await progressTabs.Nth(1).GetAttributeAsync("aria-controls"), Is.Null);
+        Assert.That(await progressTabs.Nth(2).GetAttributeAsync("aria-controls"), Is.Null);
+        Assert.That(
+            await progressTabs.Nth(3).GetAttributeAsync("aria-controls"),
+            Is.EqualTo("wizard-panel-3")
+        );
 
         await Assertions.Expect(wizard.SiteswapCards).Not.ToHaveCountAsync(0);
         await Assertions.Expect(wizard.ResultsTitle).ToHaveTextAsync(new Regex(@"^[1-9]"));
@@ -101,5 +111,55 @@ public class WizardGenerationTests : E2ETestBase
         await page.WaitForTimeoutAsync(250);
 
         Assert.That(rendererErrors, Is.Empty);
+    }
+
+    /// <summary>A maximum-size restored lab pattern renders its full editor and remains interactive.</summary>
+    [Test]
+    public async Task Restored_Maximum_Lab_Pattern_Renders_And_Remains_Interactive()
+    {
+        const int people = 8;
+        const int period = 64;
+        var state = new
+        {
+            Version = 1,
+            MaxHeight = 9,
+            TimeZones = Enumerable.Range(0, people).ToArray(),
+            Heights = Enumerable.Range(0, people).Select(_ => Enumerable.Repeat(2, period)).ToArray(),
+            Targets = Enumerable.Range(0, people).Select(_ => Enumerable.Repeat(-1, period)).ToArray(),
+            ThrowsInitialized = true,
+            HasSelection = true,
+            SelectedPerson = 0,
+            SelectedBeat = 0,
+            CellsStep = 1,
+            VisitedSteps = new[] { 0, 1 },
+            DisplayMode = "Global",
+            LayoutPreset = "w-v",
+        };
+        var token = Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(state))
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
+
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        var page = session.Page;
+        var baseUri = E2EBaseUrl.FromFixture(Host.Fixture);
+        var labUri = new Uri(baseUri, $"siteswap-lab?state={Uri.EscapeDataString(token)}");
+        await page.GotoAsync(
+            labUri.AbsoluteUri,
+            new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded }
+        );
+
+        await Assertions.Expect(page.Locator(".lab-overview-row")).ToHaveCountAsync(people);
+        Assert.That(await page.Locator("[id='wizard-panel-0']").CountAsync(), Is.EqualTo(1));
+        Assert.That(await page.Locator("[id='wizard-panel-1']").CountAsync(), Is.EqualTo(1));
+        var rotateLeft = page.Locator(".lab-rotate").First;
+        await Assertions.Expect(rotateLeft).ToBeVisibleAsync();
+
+        await rotateLeft.ClickAsync();
+        await page.Locator("button[aria-controls='lab-causal-diagram']").ClickAsync();
+        await Assertions.Expect(page.Locator("#lab-causal-diagram")).ToBeVisibleAsync();
+        Assert.That(await page.Locator("[id='wizard-panel-0']").CountAsync(), Is.EqualTo(1));
+        Assert.That(await page.Locator("[id='wizard-panel-1']").CountAsync(), Is.EqualTo(1));
+        await Assertions.Expect(page.Locator(".lab-overview-row")).ToHaveCountAsync(people);
     }
 }
