@@ -129,3 +129,10 @@ generator remains available until visible page content is rendered.
     to listboxes only created while open. WizardSelect now keeps each listbox in
     the document and toggles its native `hidden` state; a component interaction
     test checks the closed and open states.
+
+21. **Navigation during generation raced a wizard history update against JS
+    module disposal.** The 15-minute run caught an unhandled
+    `ObjectDisposedException` in `ReplaceUrlStateAsync` after leaving the wizard
+    while generation was active. The history update now ignores that exception
+    only when wizard disposal has started; the existing E2E test for navigating
+    away during generation passes.
