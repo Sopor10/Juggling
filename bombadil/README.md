@@ -68,7 +68,7 @@ Test artifacts are written to `bombadil/output/`. Set `--time-limit` to change
 the default two-minute run. Stop the proxy with `docker stop bombadil-proxy`.
 The [daily GitHub Action](../.github/workflows/daily-bombadil.yml) runs a
 15-minute desktop exploration at 03:00 UTC and uploads its trace, summary, and
-Aspire log for 30 days. It can also be started manually from the Actions tab.
+Aspire log for 10 days. It can also be started manually from the Actions tab.
 
 Run the same properties at a phone-sized viewport by adding
 `--width=360 --height=800` and using a separate trace path such as
