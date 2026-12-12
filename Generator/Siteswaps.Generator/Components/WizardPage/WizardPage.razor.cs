@@ -942,7 +942,10 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
                 CurrentWizardUrl()
             );
         }
-        catch (ObjectDisposedException) when (_isDisposed) { }
+        catch (ObjectDisposedException) when (_isDisposed)
+        {
+            return;
+        }
     }
 
     private async Task ReplaceEditorUrlStateAsync()
