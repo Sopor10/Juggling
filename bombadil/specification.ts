@@ -1,6 +1,7 @@
 export * from "@antithesishq/bombadil/browser/defaults";
 
 import { actions, always, eventually, extract, now } from "@antithesishq/bombadil";
+import { getFingerprint } from "@antithesishq/bombadil/browser";
 
 // Keep this observation based on common browser semantics so it remains useful
 // as pages and component implementations evolve.
@@ -64,12 +65,23 @@ const page = extract(({ document }) => {
       ? [{ label: group.getAttribute("aria-label"), checkedCount, radioCount: radios.length }]
       : [];
   });
-  const invalidAriaStates = visibleRoles("[aria-expanded], [aria-pressed]").flatMap((element) => {
+  const expandedStateIssues = visibleRoles("[aria-expanded]").flatMap((element) => {
     const expanded = element.getAttribute("aria-expanded");
+    const controls = element.getAttribute("aria-controls")?.split(/\s+/).filter(Boolean) ?? [];
+    const controlledTargets = controls.map((id) => body.ownerDocument.getElementById(id));
+    const invalidValue = expanded !== "true" && expanded !== "false";
+    const missingExpandedTarget = expanded === "true" && controls.length > 0 &&
+      controlledTargets.some((target) => target === null || !visible(target));
+    return invalidValue || missingExpandedTarget
+      ? [{ tag: element.tagName.toLowerCase(), expanded, controls, missingExpandedTarget,
+          label: element.getAttribute("aria-label") ?? element.textContent?.trim().slice(0, 60) }]
+      : [];
+  });
+  const invalidPressedStates = visibleRoles("[aria-pressed]").flatMap((element) => {
     const pressed = element.getAttribute("aria-pressed");
-    return (expanded !== null && expanded !== "true" && expanded !== "false") ||
-      (pressed !== null && pressed !== "true" && pressed !== "false" && pressed !== "mixed")
-      ? [{ tag: element.tagName.toLowerCase(), expanded, pressed, label: element.getAttribute("aria-label") ?? element.textContent?.trim().slice(0, 60) }]
+    return pressed !== "true" && pressed !== "false" && pressed !== "mixed"
+      ? [{ tag: element.tagName.toLowerCase(), pressed,
+          label: element.getAttribute("aria-label") ?? element.textContent?.trim().slice(0, 60) }]
       : [];
   });
 
@@ -108,6 +120,17 @@ const page = extract(({ document }) => {
   }).length;
 
   const visibleHeadingCount = visibleRoles("h1, h2, h3, h4, h5, h6").length;
+  const disclosureToggle = visibleRoles('button[aria-expanded="false"]')
+    .map((element) => {
+      const rect = element.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0
+        ? {
+            fingerprint: getFingerprint(element),
+            point: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+          }
+        : null;
+    })
+    .find((target) => target !== null) ?? null;
   const interactiveCount = controls.length;
   const bodyTextLength = body.innerText.trim().length;
   // Error documents can have a title and heading but are not an application
@@ -117,11 +140,13 @@ const page = extract(({ document }) => {
 
   return {
     ready: hasRenderedContent,
+    disclosureToggle,
     visibleInteractiveCount: interactiveCount,
     visibleHeadingCount,
     invalidTabListCount,
     invalidRadioGroups,
-    invalidAriaStates,
+    expandedStateIssues,
+    invalidPressedStates,
     unnamedControlCount,
     invalidNumericBounds,
     invalidRangeValues,
@@ -141,6 +166,12 @@ const page = extract(({ document }) => {
 
 export const waitForApplicationToRender = actions(() =>
   page.current === null || !page.current.ready ? ["Wait"] : [],
+);
+
+// Exercise native disclosure buttons generically. The document semantics make
+// this reusable across components without coupling to product-specific CSS.
+export const expandVisibleDisclosures = actions(() =>
+  page.current?.disclosureToggle ? [{ Click: page.current.disclosureToggle }] : [],
 );
 
 export const renderedContentEventuallyAppears = always(
@@ -166,7 +197,8 @@ export const visibleRadioGroupsHaveOneCheckedOption = always(
 );
 
 export const interactiveAriaStatesUseValidValues = always(
-  () => page.current === null || page.current.invalidAriaStates.length === 0,
+  () => page.current === null ||
+    page.current.expandedStateIssues.length === 0 && page.current.invalidPressedStates.length === 0,
 );
 
 export const visibleFormControlsHaveCoherentConstraints = always(

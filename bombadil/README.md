@@ -54,6 +54,16 @@ Run the same properties at a phone-sized viewport by adding
 `--width=360 --height=800` and using a separate trace path such as
 `/tests/output/mobile-trace`.
 
+For focused exploration of Siteswap Lab, start at its route and constrain
+navigation to that route so random links do not spend the run elsewhere:
+
+```powershell
+docker run --rm --network container:bombadil-proxy --mount "type=bind,source=$repo/bombadil,target=/tests" antithesishq/bombadil@sha256:e9c12dd57a2e06f3d4f920b848c74cdbb7eb9faaedd7ca334462aecd22d80260 browser test --headless --no-sandbox --allow-url '*://localhost/siteswap-lab*' http://localhost/siteswap-lab /tests/specification.ts --time-limit=2m --output-path=/tests/output/lab-trace --exit-on-violation --output-path-overwrite
+```
+
+The specification includes a generic action for opening visible disclosure
+buttons and checks that expanded controls point to visible content.
+
 To replay a trace, run the same `browser test` command and replace
 `--time-limit=2m --exit-on-violation` with
 `--reproduce=/tests/output/trace`; use a different output filename for the

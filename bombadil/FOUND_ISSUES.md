@@ -80,8 +80,11 @@
     mounts only its active step, and the pattern table is the only visualization
     rendered by default; JIF animation and causal diagram each have independent
     accessible expand controls and compute/mount only when requested. Direct
-    Bombadil exploration of `/siteswap-lab` found no property violation after
-    this change. A stable E2E deep-link test remains to be added: the test
+    Bombadil exploration of `/siteswap-lab` now includes a generic action that
+    opens visible `aria-expanded="false"` buttons, plus a property requiring
+    expanded controls' `aria-controls` targets to be visible. The 45-second
+    route-focused run clicked both visualization controls and found no property
+    violation. A stable E2E deep-link test remains to be added: the test
     server's culture/bootstrap setup made attempted synthetic URL states fail
     before the app rendered, so those failed test drafts were removed.
 An initial numeric-range property also flagged values while a number field was
