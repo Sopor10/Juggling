@@ -179,7 +179,7 @@ public class GenerationWorkflowInvariantReproTests
         wizardSource
             .Should()
             .MatchRegex(
-                @"State\.Results\.Add(?:Range)?\([\s\S]{0,200}?StateHasChanged",
+                @"State\.Results\.Add(?:Range)?\([\s\S]{0,200}?(?:StateHasChanged|RenderIfAliveAsync)",
                 "Wizard must push partial results to UI during generation"
             );
     }

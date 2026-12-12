@@ -13,21 +13,18 @@
             <h2 id="juggler-layout-title">@L["Animation layout"]</h2>
             <button type="button" class="juggler-layout-help-toggle"
                     aria-label="@L[_showHint ? "Hide help" : "Show help"]"
-                    aria-expanded="@_showHint" aria-controls="juggler-layout-hint" @onclick="ToggleHint"><span aria-hidden="true">ⓘ</span></button>
+                    aria-expanded="@(_showHint ? "true" : "false")" aria-controls="juggler-layout-hint" @onclick="ToggleHint"><span aria-hidden="true">ⓘ</span></button>
         </div>
-        @if (_showHint)
-        {
-            <p id="juggler-layout-hint" class="juggler-layout-hint" role="note">@L["Choose a preset or customize the positions."]</p>
-        }
+        <p id="juggler-layout-hint" class="juggler-layout-hint" role="note" hidden="@(!_showHint)">@L["Choose a preset or customize the positions."]</p>
         <div class="juggler-layout-controls">
             <div class="juggler-layout-presets" role="group" aria-label="@L["Layout presets"]">
                 <button type="button" class="juggler-layout-preset @(_preset == "circle" ? "active" : null)"
-                        aria-pressed="@(_preset == "circle")" @onclick='() => ApplyPreset("circle")'>
+                        aria-pressed="@(_preset == "circle" ? "true" : "false")" @onclick='() => ApplyPreset("circle")'>
                     <span>@L["Circle"]</span>
                     @if (_preset == "circle") { <span class="juggler-layout-state">@L["Current"]</span> }
                 </button>
                 <button type="button" class="juggler-layout-preset @(_preset == "w-v" ? "active" : null)"
-                        aria-pressed="@(_preset == "w-v")" @onclick='() => ApplyPreset("w-v")'>
+                        aria-pressed="@(_preset == "w-v" ? "true" : "false")" @onclick='() => ApplyPreset("w-v")'>
                     <span>@L["W/V"]</span>
                     <span class="juggler-layout-state">@(_preset == "w-v" ? L["Current"] : L["Default"])</span>
                 </button>

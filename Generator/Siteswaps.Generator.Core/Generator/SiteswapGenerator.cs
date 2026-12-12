@@ -36,10 +36,160 @@ public class SiteswapGenerator
         [EnumeratorCancellation] CancellationToken token
     )
     {
-        foreach (var siteswap in Generate(token))
+        using var cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(token);
+        cancellationTokenSource.CancelAfter(Input.StopCriteria.TimeOut);
+        var progress = new GenerationProgress();
+        await foreach (var siteswap in BackTrackAsync(0, progress, cancellationTokenSource.Token))
         {
             yield return siteswap;
         }
+    }
+
+    private sealed class GenerationProgress
+    {
+        public int ResultCount { get; set; }
+        public int VisitedNodes { get; set; }
+    }
+
+    private async IAsyncEnumerable<Siteswap> BackTrackAsync(
+        int uniqueMaxIndex,
+        GenerationProgress progress,
+        [EnumeratorCancellation] CancellationToken token
+    )
+    {
+        if (HasReachedStopCriteria(progress, token))
+            yield break;
+
+        var bounds = GetCurrentBounds(uniqueMaxIndex);
+        if (bounds.Min > bounds.Max)
+            yield break;
+
+        for (var i = bounds.Max; i >= bounds.Min; i--)
+        {
+            if (!await PrepareNextNodeAsync(progress, token))
+                yield break;
+
+            await foreach (
+                var siteswap in GenerateAtCurrentValueAsync(
+                    i,
+                    bounds.UniqueMax,
+                    uniqueMaxIndex,
+                    progress,
+                    token
+                )
+            )
+                yield return siteswap;
+        }
+    }
+
+    private async IAsyncEnumerable<Siteswap> GenerateAtCurrentValueAsync(
+        int value,
+        int uniqueMax,
+        int uniqueMaxIndex,
+        GenerationProgress progress,
+        [EnumeratorCancellation] CancellationToken token
+    )
+    {
+        if (!PartialSiteswap.FillCurrentPosition(value))
+            yield break;
+        if (!CanFulfillCurrentPattern())
+        {
+            PartialSiteswap.ResetCurrentPosition();
+            yield break;
+        }
+        if (PartialSiteswap.IsFilled())
+        {
+            var result = TryCreateResult(uniqueMax, progress);
+            if (result is not null)
+                yield return result;
+            yield break;
+        }
+
+        PartialSiteswap.MoveForward();
+        try
+        {
+            var nextUniqueMaxIndex = value == uniqueMax ? uniqueMaxIndex + 1 : 0;
+            await foreach (var siteswap in BackTrackAsync(nextUniqueMaxIndex, progress, token))
+                yield return siteswap;
+        }
+        finally
+        {
+            PartialSiteswap.MoveBack();
+        }
+    }
+
+    private bool HasReachedStopCriteria(GenerationProgress progress, CancellationToken token) =>
+        token.IsCancellationRequested
+        || progress.ResultCount >= Input.StopCriteria.MaxNumberOfResults;
+
+    private static async Task YieldForBrowserResponsivenessAsync(GenerationProgress progress)
+    {
+        progress.VisitedNodes++;
+        if ((progress.VisitedNodes & 255) == 0)
+            await Task.Yield();
+    }
+
+    private async Task<bool> PrepareNextNodeAsync(
+        GenerationProgress progress,
+        CancellationToken token
+    )
+    {
+        await YieldForBrowserResponsivenessAsync(progress);
+        return !HasReachedStopCriteria(progress, token);
+    }
+
+    private (int UniqueMax, int Min, int Max) GetCurrentBounds(int uniqueMaxIndex)
+    {
+        var uniqueMax =
+            PartialSiteswap.Items[uniqueMaxIndex] != -1
+                ? PartialSiteswap.Items[uniqueMaxIndex]
+                : PartialSiteswap.Items[uniqueMaxIndex - 1];
+        var min = Input.MinHeight;
+        var max = uniqueMax;
+        PartialSiteswap.ResetCurrentPosition();
+
+        var remainingAfterCurrent = Input.Period - PartialSiteswap.LastFilledPosition - 1;
+        if (remainingAfterCurrent > 0)
+            TightenBounds(ref min, ref max);
+
+        return (uniqueMax, min, max);
+    }
+
+    private void TightenBounds(ref int min, ref int max)
+    {
+        var targetSum = Input.NumberOfObjects * Input.Period;
+        var partialSum = PartialSiteswap.PartialSum;
+        var remainingPosition = PartialSiteswap.LastFilledPosition + 1;
+        min = Math.Max(min, targetSum - partialSum - GetMaxSumToGenerate(remainingPosition));
+
+        var minimumRemainingSum = GetMinSumToGenerate(remainingPosition);
+        if (minimumRemainingSum < int.MaxValue)
+            max = Math.Min(max, targetSum - partialSum - minimumRemainingSum);
+    }
+
+    private Siteswap? TryCreateResult(int uniqueMax, GenerationProgress progress)
+    {
+        var targetSum = Input.NumberOfObjects * Input.Period;
+        if (PartialSiteswap.PartialSum != targetSum || PartialSiteswap.Items[^1] == uniqueMax)
+        {
+            PartialSiteswap.ResetCurrentPosition();
+            return null;
+        }
+
+        progress.ResultCount++;
+        var result = Siteswap.CreateFromGenerated(PartialSiteswap.AsSpan());
+        PartialSiteswap.ResetCurrentPosition();
+        return result;
+    }
+
+    private bool CanFulfillCurrentPattern()
+    {
+        if (FilterAlwaysAccepts)
+            return true;
+
+        return Filter.IsRotationAware
+            ? Filter.CanFulfillAnyRotation(PartialSiteswap)
+            : Filter.CanFulfill(PartialSiteswap);
     }
 
     private void BackTrack(int uniqueMaxIndex, CancellationToken token, List<Siteswap> results)

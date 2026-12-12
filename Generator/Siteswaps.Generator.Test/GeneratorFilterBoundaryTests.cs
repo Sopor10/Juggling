@@ -194,4 +194,27 @@ public class GeneratorFilterBoundaryTests
 
         results.Should().HaveCount(1);
     }
+
+    [Test]
+    public async Task Generator_Async_Search_Yields_To_Cancellation_Before_Finding_A_Result()
+    {
+        var input = new SiteswapGeneratorInput(16, 8, 0, 15)
+        {
+            StopCriteria = new StopCriteria(TimeSpan.FromSeconds(2), 1000),
+        };
+        var generator = new SiteswapGenerator(new RejectCompleteSiteswapsFilter(), input);
+        using var cancellation = new CancellationTokenSource();
+        await using var results = generator.GenerateAsync(cancellation.Token).GetAsyncEnumerator();
+
+        var next = results.MoveNextAsync().AsTask();
+        next.IsCompleted.Should().BeFalse();
+
+        cancellation.Cancel();
+        (await next.WaitAsync(TimeSpan.FromSeconds(1))).Should().BeFalse();
+    }
+
+    private sealed class RejectCompleteSiteswapsFilter : ISiteswapFilter
+    {
+        public bool CanFulfill(PartialSiteswap value) => !value.IsFilled();
+    }
 }

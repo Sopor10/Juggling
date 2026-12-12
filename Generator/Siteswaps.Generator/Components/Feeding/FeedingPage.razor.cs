@@ -32,6 +32,7 @@ public partial class FeedingPage : ComponentBase, IAsyncDisposable
     private string? _activeRole;
     private IJSObjectReference? _jsModule;
     private DotNetObjectReference<FeedingPage>? _selfReference;
+    private readonly string _historyKey = Guid.NewGuid().ToString("N");
     private bool _historyReady;
     private ElementReference _setupTitle;
     private FeedingLocalResultsView? _resultsView;
@@ -150,7 +151,12 @@ public partial class FeedingPage : ComponentBase, IAsyncDisposable
             "./_content/Siteswaps.Generator/Components/Feeding/FeedingPage.razor.js"
         );
         _selfReference = DotNetObjectReference.Create(this);
-        await _jsModule.InvokeVoidAsync("initHistory", _selfReference, _phase.ToString());
+        await _jsModule.InvokeVoidAsync(
+            "initHistory",
+            _historyKey,
+            _selfReference,
+            _phase.ToString()
+        );
         _historyReady = true;
         await PersistStateAsync(push: false);
     }
@@ -854,7 +860,7 @@ public partial class FeedingPage : ComponentBase, IAsyncDisposable
             {
                 if (_selfReference is not null)
                 {
-                    await _jsModule.InvokeVoidAsync("disposeHistory", _selfReference);
+                    await _jsModule.InvokeVoidAsync("disposeHistory", _historyKey);
                 }
 
                 await _jsModule.DisposeAsync();

@@ -6,21 +6,21 @@
     <button type="button"
             role="radio"
             class="@ModeClass(FeedingThrowDisplay.Mode.Local)"
-            aria-checked="@(_mode == FeedingThrowDisplay.Mode.Local)"
+            aria-checked="@(_mode == FeedingThrowDisplay.Mode.Local ? "true" : "false")"
             @onclick="() => SetModeAsync(FeedingThrowDisplay.Mode.Local)">
         @L["Local"]
     </button>
     <button type="button"
             role="radio"
             class="@ModeClass(FeedingThrowDisplay.Mode.Global)"
-            aria-checked="@(_mode == FeedingThrowDisplay.Mode.Global)"
+            aria-checked="@(_mode == FeedingThrowDisplay.Mode.Global ? "true" : "false")"
             @onclick="() => SetModeAsync(FeedingThrowDisplay.Mode.Global)">
         @L["Global"]
     </button>
     <button type="button"
             role="radio"
             class="@ModeClass(FeedingThrowDisplay.Mode.Name)"
-            aria-checked="@(_mode == FeedingThrowDisplay.Mode.Name)"
+            aria-checked="@(_mode == FeedingThrowDisplay.Mode.Name ? "true" : "false")"
             @onclick="() => SetModeAsync(FeedingThrowDisplay.Mode.Name)">
         @L["Names"]
     </button>

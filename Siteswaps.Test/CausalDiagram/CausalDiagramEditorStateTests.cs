@@ -1,10 +1,41 @@
 using FluentAssertions;
+using Siteswap.Details.CausalDiagram;
 using Siteswaps.Components.CausalDiagram;
 
 namespace Siteswaps.Test.CausalDiagram;
 
 public class CausalDiagramEditorStateTests
 {
+    [Test]
+    public void CreatePassingPattern_Maps_Throws_And_Causal_Arrows_To_Editor_Ids()
+    {
+        IReadOnlyList<int> timeZones = [0, 1, 1];
+        IReadOnlyList<IReadOnlyList<int>> heights =
+        [
+            new[] { 9, 9, 6, 6, 6 },
+            new[] { 6, 6, 3, 6, 6 },
+            new[] { 6, 3, 6, 6, 6 },
+        ];
+        IReadOnlyList<IReadOnlyList<int>> targets =
+        [
+            new[] { 2, 1, 0, 0, 0 },
+            new[] { 1, 1, 0, 1, 1 },
+            new[] { 2, 0, 2, 2, 2 },
+        ];
+        var diagram = PassingDiagramBuilder.Build(timeZones, heights, targets);
+
+        var state = CausalDiagramEditorState.CreatePassingPattern(timeZones, heights, targets);
+
+        state.Throws.Should().HaveCount(diagram.Throws.Count);
+        state.CausalEdges.Should().HaveCount(diagram.CausalArrows.Count);
+        var throwIds = state.Throws.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
+        state
+            .CausalEdges.Should()
+            .OnlyContain(edge =>
+                throwIds.Contains(edge.FromThrowId) && throwIds.Contains(edge.ToThrowId)
+            );
+    }
+
     private sealed class FeedingOffsetCoverage
     {
         public bool SawAdjacentFreeLowerOffset { get; set; }

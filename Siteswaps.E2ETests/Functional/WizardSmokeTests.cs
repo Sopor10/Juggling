@@ -18,5 +18,10 @@ public class WizardSmokeTests : E2ETestBase
         await wizard.WaitUntilLoadedAsync();
         await Assertions.Expect(wizard.Root).ToBeVisibleAsync();
         await Assertions.Expect(wizard.ActiveProgressDot).ToBeVisibleAsync();
+        Assert.That(
+            await session.Page.GetByRole(AriaRole.Tab).Last.GetAttributeAsync("aria-controls"),
+            Is.Null,
+            "An unreachable results tab must not reference a panel that has not been rendered yet."
+        );
     }
 }

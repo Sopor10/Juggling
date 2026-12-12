@@ -5,7 +5,7 @@ export function scrollIntoView(selector) {
   });
 }
 
-const historyHandlers = new WeakMap();
+const historyHandlers = new Map();
 const focusTrapHandlers = new WeakMap();
 const touchSwipeHandlers = new WeakMap();
 let lastSwipeElement = null;
@@ -266,7 +266,9 @@ export function focusElement(id) {
   });
 }
 
-export function initHistory(dotnetHelper, step, isResults = false, url = undefined) {
+export function initHistory(historyKey, dotnetHelper, step, isResults = false, url = undefined) {
+  let disposed = false;
+
   history.replaceState(
     { ...history.state, pzWizard: { step, isResults } },
     '',
@@ -274,6 +276,8 @@ export function initHistory(dotnetHelper, step, isResults = false, url = undefin
   );
 
   const onPopState = (event) => {
+    if (disposed) return;
+
     let path = location.pathname.toLowerCase();
     while (path.endsWith('/')) {
       path = path.slice(0, -1);
@@ -293,11 +297,19 @@ export function initHistory(dotnetHelper, step, isResults = false, url = undefin
       state?.step ?? 0,
       state?.isResults ?? false,
       location.href,
-    );
+    ).catch((error) => {
+      // Navigation can dispose the component after the browser event was
+      // queued but before Blazor dispatches the .NET callback.
+      if (disposed && String(error).includes('There is no tracked object with id')) return;
+      throw error;
+    });
   };
 
   window.addEventListener('popstate', onPopState);
-  historyHandlers.set(dotnetHelper, onPopState);
+  historyHandlers.set(historyKey, {
+    handler: onPopState,
+    dispose: () => { disposed = true; },
+  });
 }
 
 export function pushEditorState(step, url = undefined) {
@@ -336,10 +348,11 @@ export function back() {
   history.back();
 }
 
-export function disposeHistory(dotnetHelper) {
-  const handler = historyHandlers.get(dotnetHelper);
-  if (handler) {
-    window.removeEventListener('popstate', handler);
-    historyHandlers.delete(dotnetHelper);
+export function disposeHistory(historyKey) {
+  const registration = historyHandlers.get(historyKey);
+  if (registration) {
+    registration.dispose();
+    window.removeEventListener('popstate', registration.handler);
+    historyHandlers.delete(historyKey);
   }
 }

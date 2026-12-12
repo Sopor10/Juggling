@@ -389,6 +389,7 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
             new Uri(baseUri, "causal-diagram-editor").ToString(),
             new PageGotoOptions { WaitUntil = WaitUntilState.Load }
         );
+        await Assertions.Expect(page.Locator(".passist-animation")).ToHaveCountAsync(0);
         await page.GetByRole(AriaRole.Button, new() { Name = "Weiter zum Diagramm" }).ClickAsync();
         var diagram = page.Locator(".diagram-scroll");
         try

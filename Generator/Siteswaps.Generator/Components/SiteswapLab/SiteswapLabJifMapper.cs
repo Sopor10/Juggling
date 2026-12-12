@@ -32,7 +32,8 @@ public static class SiteswapLabJifMapper
                 .Details.CausalDiagram.PassingDiagramBuilder.Build(timeZones, heights, targets)
                 .StartProps;
         }
-        catch (ArgumentException)
+        catch (Exception exception)
+            when (exception is ArgumentException or InvalidOperationException)
         {
             return ImmutableDictionary<
                 string,

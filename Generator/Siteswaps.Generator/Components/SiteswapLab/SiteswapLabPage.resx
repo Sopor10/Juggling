@@ -76,4 +76,10 @@
   <data name="Lands from" xml:space="preserve"><value>Lands from</value></data>
   <data name="No throws land here." xml:space="preserve"><value>No throws land here.</value></data>
   <data name="{0} {1}, {2} beat {3}. Lands on selected cell at {4} beat {5}." xml:space="preserve"><value>{0} {1}, {2} beat {3}. Lands on selected cell at {4} beat {5}.</value></data>
+  <data name="Pattern visualizations" xml:space="preserve"><value>Pattern visualizations</value></data>
+  <data name="Show JIF animation" xml:space="preserve"><value>Show JIF animation</value></data>
+  <data name="Hide JIF animation" xml:space="preserve"><value>Hide JIF animation</value></data>
+  <data name="Show causal diagram" xml:space="preserve"><value>Show causal diagram</value></data>
+  <data name="Hide causal diagram" xml:space="preserve"><value>Hide causal diagram</value></data>
+  <data name="The causal diagram is unavailable for this pattern." xml:space="preserve"><value>The causal diagram is unavailable for this pattern.</value></data>
 </root>
