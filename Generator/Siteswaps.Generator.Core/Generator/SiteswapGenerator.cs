@@ -60,49 +60,61 @@ public class SiteswapGenerator
         if (HasReachedStopCriteria(progress, token))
             yield break;
 
-        if (!TryGetCurrentBounds(uniqueMaxIndex, out var uniqueMax, out var min, out var max))
+        var bounds = GetCurrentBounds(uniqueMaxIndex);
+        if (bounds.Min > bounds.Max)
             yield break;
 
-        for (var i = max; i >= min; i--)
+        for (var i = bounds.Max; i >= bounds.Min; i--)
         {
             if (!await PrepareNextNodeAsync(progress, token))
                 yield break;
 
-            if (!PartialSiteswap.FillCurrentPosition(i))
-                continue;
-
-            if (!CanFulfillCurrentPattern())
-            {
-                PartialSiteswap.ResetCurrentPosition();
-                continue;
-            }
-
-            if (PartialSiteswap.IsFilled())
-            {
-                var result = TryCreateResult(uniqueMax, progress);
-                if (result is not null)
-                    yield return result;
-                continue;
-            }
-
-            PartialSiteswap.MoveForward();
-            try
-            {
-                await foreach (
-                    var siteswap in BackTrackAsync(
-                        i == uniqueMax ? uniqueMaxIndex + 1 : 0,
-                        progress,
-                        token
-                    )
+            await foreach (
+                var siteswap in GenerateAtCurrentValueAsync(
+                    i,
+                    bounds.UniqueMax,
+                    uniqueMaxIndex,
+                    progress,
+                    token
                 )
-                {
-                    yield return siteswap;
-                }
-            }
-            finally
-            {
-                PartialSiteswap.MoveBack();
-            }
+            )
+                yield return siteswap;
+        }
+    }
+
+    private async IAsyncEnumerable<Siteswap> GenerateAtCurrentValueAsync(
+        int value,
+        int uniqueMax,
+        int uniqueMaxIndex,
+        GenerationProgress progress,
+        [EnumeratorCancellation] CancellationToken token
+    )
+    {
+        if (!PartialSiteswap.FillCurrentPosition(value))
+            yield break;
+        if (!CanFulfillCurrentPattern())
+        {
+            PartialSiteswap.ResetCurrentPosition();
+            yield break;
+        }
+        if (PartialSiteswap.IsFilled())
+        {
+            var result = TryCreateResult(uniqueMax, progress);
+            if (result is not null)
+                yield return result;
+            yield break;
+        }
+
+        PartialSiteswap.MoveForward();
+        try
+        {
+            var nextUniqueMaxIndex = value == uniqueMax ? uniqueMaxIndex + 1 : 0;
+            await foreach (var siteswap in BackTrackAsync(nextUniqueMaxIndex, progress, token))
+                yield return siteswap;
+        }
+        finally
+        {
+            PartialSiteswap.MoveBack();
         }
     }
 
@@ -126,26 +138,21 @@ public class SiteswapGenerator
         return !HasReachedStopCriteria(progress, token);
     }
 
-    private bool TryGetCurrentBounds(
-        int uniqueMaxIndex,
-        out int uniqueMax,
-        out int min,
-        out int max
-    )
+    private (int UniqueMax, int Min, int Max) GetCurrentBounds(int uniqueMaxIndex)
     {
-        min = Input.MinHeight;
-        uniqueMax =
+        var uniqueMax =
             PartialSiteswap.Items[uniqueMaxIndex] != -1
                 ? PartialSiteswap.Items[uniqueMaxIndex]
                 : PartialSiteswap.Items[uniqueMaxIndex - 1];
-        max = uniqueMax;
+        var min = Input.MinHeight;
+        var max = uniqueMax;
         PartialSiteswap.ResetCurrentPosition();
 
         var remainingAfterCurrent = Input.Period - PartialSiteswap.LastFilledPosition - 1;
         if (remainingAfterCurrent > 0)
             TightenBounds(ref min, ref max);
 
-        return min <= max;
+        return (uniqueMax, min, max);
     }
 
     private void TightenBounds(ref int min, ref int max)
