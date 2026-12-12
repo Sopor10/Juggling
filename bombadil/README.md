@@ -15,8 +15,12 @@ In a second terminal, start the proxy:
 
 ```powershell
 $repo = (Get-Location).Path
-docker run --rm --name bombadil-proxy --add-host=host.docker.internal:host-gateway --mount "type=bind,source=$repo/bombadil/nginx.conf,target=/etc/nginx/conf.d/default.conf,readonly" nginx@sha256:15306c4d74667b1bc983f3683fd35331b2eceb1325c860df6905b568b3a0ebbb
+docker run --rm --name bombadil-proxy --add-host=host.docker.internal:host-gateway --env UPSTREAM_URL=http://host.docker.internal:7021 --mount "type=bind,source=$repo/bombadil/nginx.conf,target=/etc/nginx/templates/default.conf.template,readonly" nginx@sha256:15306c4d74667b1bc983f3683fd35331b2eceb1325c860df6905b568b3a0ebbb
 ```
+
+For GitHub Actions, the same config is mounted at nginx's template directory
+and Aspire's discovered HTTP endpoint is supplied as `UPSTREAM_URL`; this
+allows Aspire to choose its port without hard-coding it in the workflow.
 
 In a third terminal, run Bombadil:
 
@@ -62,6 +66,9 @@ dotnet test Siteswaps.E2ETests --no-restore
 
 Test artifacts are written to `bombadil/output/`. Set `--time-limit` to change
 the default two-minute run. Stop the proxy with `docker stop bombadil-proxy`.
+The [daily GitHub Action](../.github/workflows/daily-bombadil.yml) runs a
+15-minute desktop exploration at 03:00 UTC and uploads its trace, summary, and
+Aspire log for 30 days. It can also be started manually from the Actions tab.
 
 Run the same properties at a phone-sized viewport by adding
 `--width=360 --height=800` and using a separate trace path such as
