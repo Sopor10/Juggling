@@ -59,7 +59,15 @@ function normalizeForPassist(jif) {
     return jif;
 }
 
-export function destroy(target) {
-    widgets.get(target)?.$destroy?.();
+export async function destroy(target) {
+    const widget = widgets.get(target);
+    if (!widget) return;
+
+    // Let Passist's deferred mount-time layout measurements finish while the
+    // stage is still connected to the document.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    if (widgets.get(target) !== widget) return;
+
+    widget.$destroy?.();
     widgets.delete(target);
 }

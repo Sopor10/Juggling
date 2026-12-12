@@ -136,3 +136,9 @@ generator remains available until visible page content is rendered.
     while generation was active. The history update now ignores that exception
     only when wizard disposal has started; the existing E2E test for navigating
     away during generation passes.
+
+22. **The Passist widget measured its stage after navigation removed it.** A
+    full-duration run caught an uncaught `getBoundingClientRect` error in
+    Passist's deferred mount-time layout callback. The wrapper now waits two
+    animation frames before destroying the widget, allowing pending layout
+    measurements to finish while the stage remains connected.
