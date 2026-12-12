@@ -934,11 +934,18 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
             return;
         }
 
-        await _jsModule.InvokeVoidAsync(
-            results ? "replaceResultsState" : "pushEditorState",
-            State.CurrentStep,
-            CurrentWizardUrl()
-        );
+        try
+        {
+            await _jsModule.InvokeVoidAsync(
+                results ? "replaceResultsState" : "pushEditorState",
+                State.CurrentStep,
+                CurrentWizardUrl()
+            );
+        }
+        catch (ObjectDisposedException) when (_isDisposed)
+        {
+            State.WasCancelled = true;
+        }
     }
 
     private async Task ReplaceEditorUrlStateAsync()
