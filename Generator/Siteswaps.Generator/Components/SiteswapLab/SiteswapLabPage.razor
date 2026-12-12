@@ -974,11 +974,10 @@
     private string LandingSlotStateClass(int person, int beat)
     {
         var slot = new PassingLandingSlot(person, beat);
-        return _cachedCollisionTargets.Contains(slot)
-            ? "collision"
-            : _cachedEmptyTargets.Contains(slot)
-                ? "unfilled"
-                : string.Empty;
+        if (_cachedCollisionTargets.Contains(slot))
+            return "collision";
+
+        return _cachedEmptyTargets.Contains(slot) ? "unfilled" : string.Empty;
     }
 
     private string? LandingSlotStateName(int person, int beat) =>

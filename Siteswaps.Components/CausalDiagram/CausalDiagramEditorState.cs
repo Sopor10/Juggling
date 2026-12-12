@@ -93,14 +93,13 @@ public sealed class CausalDiagramEditorState
             .ToDictionary(item => item.Name, item => item.index, StringComparer.Ordinal);
         var cycleLength = diagram.StepCount;
         var throws = new List<EditorThrow>(diagram.Throws.Count);
-        var editorThrowByDiagramThrow = new Dictionary<
-            Siteswap.Details.CausalDiagram.DiagramThrow,
-            EditorThrow
-        >();
-        var targetCandidates = new Dictionary<
-            (int PersonIndex, string HandName),
-            List<(Siteswap.Details.CausalDiagram.DiagramThrow Throw, EditorThrow EditorThrow)>
-        >();
+        var editorThrowByDiagramThrow =
+            new Dictionary<Siteswap.Details.CausalDiagram.DiagramThrow, EditorThrow>();
+        var targetCandidates =
+            new Dictionary<
+                (int PersonIndex, string HandName),
+                List<(Siteswap.Details.CausalDiagram.DiagramThrow Throw, EditorThrow EditorThrow)>
+            >();
         for (var index = 0; index < diagram.Throws.Count; index++)
         {
             var node = diagram.Throws[index];
@@ -147,10 +146,11 @@ public sealed class CausalDiagramEditorState
             var nearestDistance = decimal.MaxValue;
             foreach (var candidate in candidates)
             {
-                var cycle = (int)Math.Round(
-                    (source.To.Time - candidate.Throw.Time) / cycleLength,
-                    MidpointRounding.AwayFromZero
-                );
+                var cycle = (int)
+                    Math.Round(
+                        (source.To.Time - candidate.Throw.Time) / cycleLength,
+                        MidpointRounding.AwayFromZero
+                    );
                 var distance = Math.Abs(
                     candidate.Throw.Time + cycle * cycleLength - source.To.Time
                 );

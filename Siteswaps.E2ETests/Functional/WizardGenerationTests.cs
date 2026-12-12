@@ -123,8 +123,14 @@ public class WizardGenerationTests : E2ETestBase
             Version = 1,
             MaxHeight = 9,
             TimeZones = Enumerable.Range(0, people).ToArray(),
-            Heights = Enumerable.Range(0, people).Select(_ => Enumerable.Repeat(2, period)).ToArray(),
-            Targets = Enumerable.Range(0, people).Select(_ => Enumerable.Repeat(-1, period)).ToArray(),
+            Heights = Enumerable
+                .Range(0, people)
+                .Select(_ => Enumerable.Repeat(2, period))
+                .ToArray(),
+            Targets = Enumerable
+                .Range(0, people)
+                .Select(_ => Enumerable.Repeat(-1, period))
+                .ToArray(),
             ThrowsInitialized = true,
             HasSelection = true,
             SelectedPerson = 0,
@@ -134,7 +140,8 @@ public class WizardGenerationTests : E2ETestBase
             DisplayMode = "Global",
             LayoutPreset = "w-v",
         };
-        var token = Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(state))
+        var token = Convert
+            .ToBase64String(JsonSerializer.SerializeToUtf8Bytes(state))
             .TrimEnd('=')
             .Replace('+', '-')
             .Replace('/', '_');

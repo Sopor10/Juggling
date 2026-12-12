@@ -32,18 +32,16 @@ public sealed class CausalStartPropsPropertyTests
     [Test]
     public void Siteswap_lab_tolerates_patterns_with_a_fractional_prop_count()
     {
-        SiteswapLabJifMapper.CalculateCausalStartProps(
-            [0, 0],
-            [
-                (IReadOnlyList<int>)[3, 0],
-                (IReadOnlyList<int>)[0, 0],
-            ],
-            [
-                (IReadOnlyList<int>)[0, 0],
-                (IReadOnlyList<int>)[1, 1],
-            ]
-        ).Should().BeEmpty();
+        SiteswapLabJifMapper
+            .CalculateCausalStartProps(
+                [0, 0],
+                [(IReadOnlyList<int>)[3, 0], (IReadOnlyList<int>)[0, 0]],
+                [(IReadOnlyList<int>)[0, 0], (IReadOnlyList<int>)[1, 1]]
+            )
+            .Should()
+            .BeEmpty();
     }
+
     private static readonly FeedingPattern[] GeneratedFeedingPatterns = Enumerable
         .Range(0, FeedingSampleCount)
         .Select(FeedingPattern.Create)

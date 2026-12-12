@@ -102,16 +102,9 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
             : State.CurrentStep;
 
     private IReadOnlySet<int> RenderedWizardPanels =>
-        State.Phase == WizardPhase.Editing
-            ? EditingWizardPanels
-            : ResultsWizardPanels;
+        State.Phase == WizardPhase.Editing ? EditingWizardPanels : ResultsWizardPanels;
 
-    private static readonly IReadOnlySet<int> EditingWizardPanels = new HashSet<int>
-    {
-        0,
-        1,
-        2,
-    };
+    private static readonly IReadOnlySet<int> EditingWizardPanels = new HashSet<int> { 0, 1, 2 };
 
     private static readonly IReadOnlySet<int> ResultsWizardPanels = new HashSet<int>
     {
@@ -1003,13 +996,10 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
         {
             await InvokeAsync(StateHasChanged);
         }
-        catch (ObjectDisposedException) when (_isDisposed)
+        catch (Exception exception)
+            when (_isDisposed && exception is ObjectDisposedException or InvalidOperationException)
         {
             // Generation can finish while the page is being removed.
-        }
-        catch (InvalidOperationException) when (_isDisposed)
-        {
-            // The renderer can be disposed after the alive check.
         }
     }
 }

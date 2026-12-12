@@ -267,7 +267,10 @@ public class SiteswapLabPageTests
         page.Should().Contain("@onclick=\"() => Rotate(1)\"");
         page.Should().Contain("@onclick=\"() => Rotate(-1)\"");
         page.Should().Contain("private void Rotate(int steps)");
-        page.Should().Contain("_direct.Rotate(steps);\n        InvalidatePatternData();\n        SaveStateToUrl();");
+        page.Should()
+            .Contain(
+                "_direct.Rotate(steps);\n        InvalidatePatternData();\n        SaveStateToUrl();"
+            );
         page.Should().Contain("Rotate starting position");
         page.Should().Contain("StartClubsClass=\"lab-start-props\"");
         page.Should().Contain("CausalStartProps");

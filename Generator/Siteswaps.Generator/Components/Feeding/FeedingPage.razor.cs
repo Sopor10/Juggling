@@ -151,7 +151,12 @@ public partial class FeedingPage : ComponentBase, IAsyncDisposable
             "./_content/Siteswaps.Generator/Components/Feeding/FeedingPage.razor.js"
         );
         _selfReference = DotNetObjectReference.Create(this);
-        await _jsModule.InvokeVoidAsync("initHistory", _historyKey, _selfReference, _phase.ToString());
+        await _jsModule.InvokeVoidAsync(
+            "initHistory",
+            _historyKey,
+            _selfReference,
+            _phase.ToString()
+        );
         _historyReady = true;
         await PersistStateAsync(push: false);
     }

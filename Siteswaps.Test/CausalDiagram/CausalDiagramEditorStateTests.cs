@@ -1,6 +1,6 @@
 using FluentAssertions;
-using Siteswaps.Components.CausalDiagram;
 using Siteswap.Details.CausalDiagram;
+using Siteswaps.Components.CausalDiagram;
 
 namespace Siteswaps.Test.CausalDiagram;
 
@@ -29,9 +29,11 @@ public class CausalDiagramEditorStateTests
         state.Throws.Should().HaveCount(diagram.Throws.Count);
         state.CausalEdges.Should().HaveCount(diagram.CausalArrows.Count);
         var throwIds = state.Throws.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
-        state.CausalEdges.Should().OnlyContain(edge =>
-            throwIds.Contains(edge.FromThrowId) && throwIds.Contains(edge.ToThrowId)
-        );
+        state
+            .CausalEdges.Should()
+            .OnlyContain(edge =>
+                throwIds.Contains(edge.FromThrowId) && throwIds.Contains(edge.ToThrowId)
+            );
     }
 
     private sealed class FeedingOffsetCoverage

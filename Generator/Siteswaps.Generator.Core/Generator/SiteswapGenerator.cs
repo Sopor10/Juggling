@@ -39,9 +39,7 @@ public class SiteswapGenerator
         using var cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(token);
         cancellationTokenSource.CancelAfter(Input.StopCriteria.TimeOut);
         var progress = new GenerationProgress();
-        await foreach (
-            var siteswap in BackTrackAsync(0, progress, cancellationTokenSource.Token)
-        )
+        await foreach (var siteswap in BackTrackAsync(0, progress, cancellationTokenSource.Token))
         {
             yield return siteswap;
         }
@@ -59,7 +57,7 @@ public class SiteswapGenerator
         [EnumeratorCancellation] CancellationToken token
     )
     {
-        if (token.IsCancellationRequested || progress.ResultCount >= Input.StopCriteria.MaxNumberOfResults)
+        if (HasReachedStopCriteria(progress, token))
             yield break;
 
         var min = Input.MinHeight;
@@ -100,25 +98,13 @@ public class SiteswapGenerator
             if ((++progress.VisitedNodes & 255) == 0)
                 await Task.Yield();
 
-            if (token.IsCancellationRequested || progress.ResultCount >= Input.StopCriteria.MaxNumberOfResults)
+            if (HasReachedStopCriteria(progress, token))
                 yield break;
 
             if (PartialSiteswap.FillCurrentPosition(i) is false)
                 continue;
 
-            bool canFulfill;
-            if (FilterAlwaysAccepts)
-            {
-                canFulfill = true;
-            }
-            else if (Filter.IsRotationAware)
-            {
-                canFulfill = Filter.CanFulfillAnyRotation(PartialSiteswap);
-            }
-            else
-            {
-                canFulfill = Filter.CanFulfill(PartialSiteswap);
-            }
+            var canFulfill = CanFulfillCurrentPattern();
 
             if (canFulfill is false)
             {
@@ -128,7 +114,10 @@ public class SiteswapGenerator
 
             if (PartialSiteswap.IsFilled())
             {
-                if (PartialSiteswap.PartialSum == targetSum && PartialSiteswap.Items[^1] != uniqueMax)
+                if (
+                    PartialSiteswap.PartialSum == targetSum
+                    && PartialSiteswap.Items[^1] != uniqueMax
+                )
                 {
                     progress.ResultCount++;
                     try
@@ -167,6 +156,20 @@ public class SiteswapGenerator
                 PartialSiteswap.MoveBack();
             }
         }
+    }
+
+    private bool HasReachedStopCriteria(GenerationProgress progress, CancellationToken token) =>
+        token.IsCancellationRequested
+        || progress.ResultCount >= Input.StopCriteria.MaxNumberOfResults;
+
+    private bool CanFulfillCurrentPattern()
+    {
+        if (FilterAlwaysAccepts)
+            return true;
+
+        return Filter.IsRotationAware
+            ? Filter.CanFulfillAnyRotation(PartialSiteswap)
+            : Filter.CanFulfill(PartialSiteswap);
     }
 
     private void BackTrack(int uniqueMaxIndex, CancellationToken token, List<Siteswap> results)

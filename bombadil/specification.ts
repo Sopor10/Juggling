@@ -22,7 +22,12 @@ const page = extract(({ document }) => {
     view.console.error = (...args: unknown[]) => {
       const details = args.map((argument) => {
         if (typeof argument === "string") return argument;
-        try { return JSON.stringify(argument); } catch { return String(argument); }
+        try {
+          const serialized = JSON.stringify(argument);
+          return serialized ?? String(argument);
+        } catch {
+          return String(argument);
+        }
       });
       view.__bombadilConsoleDetails?.push(details);
       // Persist diagnostics on the document too, so state snapshots retain
@@ -48,7 +53,6 @@ const page = extract(({ document }) => {
   const visibleRoles = (selector: string) =>
     Array.from(body.querySelectorAll(selector)).filter(visible);
 
-  const tabs = visibleRoles('[role="tab"]');
   const tabLists = visibleRoles('[role="tablist"]');
   const invalidTabListCount = tabLists.filter((tabList) => {
     const tabCount = Array.from(tabList.querySelectorAll('[role="tab"]')).filter(visible).length;

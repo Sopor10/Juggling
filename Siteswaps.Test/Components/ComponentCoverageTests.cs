@@ -242,7 +242,10 @@ public sealed class DetailPageRenderingTests
         await DesignFixtureTestSupport.VerifyHtmlAsync(cut.Markup, "Jif");
         await helpToggle.ClickAsync();
         Assert.That(cut.Find("#juggler-layout-hint").HasAttribute("hidden"), Is.False);
-        Assert.That(cut.Find(".juggler-layout-help-toggle").GetAttribute("aria-expanded"), Is.EqualTo("true"));
+        Assert.That(
+            cut.Find(".juggler-layout-help-toggle").GetAttribute("aria-expanded"),
+            Is.EqualTo("true")
+        );
     }
 
     [Test]
@@ -274,16 +277,22 @@ public sealed class WizardSelectAccessibilityTests
                 .Add(component => component.Id, "scope")
                 .Add(component => component.AriaLabel, "Scope")
                 .Add(component => component.Value, "exact")
-                .Add(component => component.Options, new[]
-                {
-                    new WizardSelect.Option("exact", "Exact"),
-                    new WizardSelect.Option("max", "Maximum"),
-                })
+                .Add(
+                    component => component.Options,
+                    new[]
+                    {
+                        new WizardSelect.Option("exact", "Exact"),
+                        new WizardSelect.Option("max", "Maximum"),
+                    }
+                )
         );
 
         var listbox = cut.Find("#scope-listbox");
         Assert.That(listbox.HasAttribute("hidden"), Is.True);
-        Assert.That(cut.Find("#scope-trigger").GetAttribute("aria-controls"), Is.EqualTo("scope-listbox"));
+        Assert.That(
+            cut.Find("#scope-trigger").GetAttribute("aria-controls"),
+            Is.EqualTo("scope-listbox")
+        );
 
         await cut.Find("#scope-trigger").ClickAsync();
 
