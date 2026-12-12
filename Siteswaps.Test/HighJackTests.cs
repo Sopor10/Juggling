@@ -1,4 +1,5 @@
-﻿using Meziantou.Framework.InlineSnapshotTesting;
+﻿using FluentAssertions;
+using Meziantou.Framework.InlineSnapshotTesting;
 
 namespace Siteswaps.Test;
 
@@ -8,10 +9,13 @@ public class HighJackTests
     public void Period_3_HighJacks()
     {
         var sut = new Siteswap.Details.Siteswap(8, 5, 5);
-        InlineSnapshot.Validate(
-            string.Join(Environment.NewLine, sut.GetHighJacks().Select(x => x.ToString())),
-            "588825"
-        );
+        var highJacks = sut.GetHighJacks().ToArray();
+
+        highJacks.Should().BeEmpty();
+        highJacks
+            .All(siteswap => Siteswap.Details.Siteswap.TryCreate(siteswap.Items, out _))
+            .Should()
+            .BeTrue();
     }
 
     [Test]

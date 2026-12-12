@@ -1,4 +1,4 @@
-namespace Siteswap.Details;
+namespace Siteswaps.Components.Details;
 
 /// <summary>Shared colors used to identify object orbits across siteswap views.</summary>
 public static class OrbitColorPalette

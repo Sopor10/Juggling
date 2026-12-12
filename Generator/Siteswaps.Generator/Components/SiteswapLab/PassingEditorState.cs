@@ -13,7 +13,9 @@ public sealed class PassingEditorState
 
     public PassingEditorState(int? maxThrowHeight = null)
     {
-        MaxThrowHeight = SettingsDto.ClampMaxHeight(maxThrowHeight ?? new SettingsDto().MaxHeight);
+        MaxThrowHeight = ThrowHeightLimits.ClampMaximum(
+            maxThrowHeight ?? ThrowHeightLimits.DefaultMaximum
+        );
         var heights = ParseHeights("53143")
             .Select(height => Math.Min(height, MaxThrowHeight))
             .ToList();
@@ -51,7 +53,9 @@ public sealed class PassingEditorState
 
     public PassingEditorState(string notation, int? maxThrowHeight = null)
     {
-        MaxThrowHeight = SettingsDto.ClampMaxHeight(maxThrowHeight ?? new SettingsDto().MaxHeight);
+        MaxThrowHeight = ThrowHeightLimits.ClampMaximum(
+            maxThrowHeight ?? ThrowHeightLimits.DefaultMaximum
+        );
         var heights = ParseHeights(notation)
             .Select(height => Math.Min(height, MaxThrowHeight))
             .ToList();
@@ -213,7 +217,7 @@ public sealed class PassingEditorState
 
     public void ApplyMaxThrowHeight(int maxThrowHeight)
     {
-        MaxThrowHeight = SettingsDto.ClampMaxHeight(maxThrowHeight);
+        MaxThrowHeight = ThrowHeightLimits.ClampMaximum(maxThrowHeight);
     }
 
     public void SetPersonCount(int count)

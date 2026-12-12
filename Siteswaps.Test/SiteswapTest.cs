@@ -68,6 +68,24 @@ public class SiteswapTest
     }
 
     [Test]
+    [TestCase(4, 3)]
+    [TestCase(2, 1)]
+    public void Public_Constructor_Rejects_Invalid_Siteswaps(params int[] siteswap)
+    {
+        var act = () => new Siteswap.Details.Siteswap(siteswap);
+
+        act.Should().Throw<ArgumentException>();
+    }
+
+    [Test]
+    public void CyclicArray_Constructor_Rejects_Invalid_Siteswaps()
+    {
+        var act = () => new Siteswap.Details.Siteswap(new CyclicArray<int>(4, 3));
+
+        act.Should().Throw<ArgumentException>();
+    }
+
+    [Test]
     [TestCase("441")]
     [TestCase("531")]
     [TestCase("1")]

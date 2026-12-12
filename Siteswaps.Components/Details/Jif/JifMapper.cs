@@ -1,6 +1,7 @@
 using Siteswap.Details.CausalDiagram;
+using Siteswap.Details.Jif;
 
-namespace Siteswap.Details.Jif;
+namespace Siteswaps.Components.Details;
 
 /// <summary>Maps a siteswap and its hand topology to the JIF subset consumed by Passist.</summary>
 public static class JifMapper
@@ -100,14 +101,14 @@ public static class JifMapper
 
     private static string[] GetPropOrbitColors(
         global::Siteswap.Details.Siteswap siteswap,
-        IReadOnlyList<int> heights,
+        int[] heights,
         int propCount
     )
     {
         var orbitByBeat = GetOrbitByBeat(siteswap);
-        var assignedProps = new bool[heights.Count];
+        var assignedProps = new bool[heights.Length];
         var colors = new List<string>(propCount);
-        for (var beat = 0; beat < heights.Count; beat++)
+        for (var beat = 0; beat < heights.Length; beat++)
         {
             if (assignedProps[beat] || heights[beat] <= 0)
                 continue;
@@ -141,19 +142,15 @@ public static class JifMapper
         return orbitByBeat;
     }
 
-    private static void MarkPropOrbit(
-        int startBeat,
-        IReadOnlyList<int> heights,
-        bool[] assignedProps
-    )
+    private static void MarkPropOrbit(int startBeat, int[] heights, bool[] assignedProps)
     {
         var landingBeat = startBeat;
-        while (landingBeat < heights.Count)
+        while (landingBeat < heights.Length)
         {
-            var landingHeight = heights[landingBeat % heights.Count];
+            var landingHeight = heights[landingBeat % heights.Length];
             if (landingHeight <= 0)
                 break;
-            assignedProps[landingBeat % heights.Count] = true;
+            assignedProps[landingBeat % heights.Length] = true;
             landingBeat += landingHeight;
         }
     }
@@ -257,7 +254,7 @@ public static class JifMapper
         };
     }
 
-    private static int[] GetPropOrbitIndices(IReadOnlyList<int> permutation, int propCount)
+    private static int[] GetPropOrbitIndices(int[] permutation, int propCount)
     {
         var orbitByProp = Enumerable.Repeat(-1, propCount).ToArray();
         var orbitIndex = 0;
@@ -294,7 +291,7 @@ public static class JifMapper
 
     private static JifThrow[] BuildOrderedThrows(
         DiagramSet diagram,
-        IReadOnlyDictionary<Hand, int> handIndices,
+        Dictionary<Hand, int> handIndices,
         string parameterName
     )
     {
@@ -330,21 +327,21 @@ public static class JifMapper
     }
 
     private static List<JifThrow> ExpandThrows(
-        IReadOnlyList<JifThrow> orderedThrows,
-        IReadOnlyList<int> firstPeriodProps,
-        IReadOnlyList<int> limbPermutation,
-        IReadOnlyList<int> propPermutation,
+        JifThrow[] orderedThrows,
+        int[] firstPeriodProps,
+        int[] limbPermutation,
+        int[] propPermutation,
         int propCount,
         int expansionCount,
         int stepCount
     )
     {
-        var expandedThrows = new List<JifThrow>(orderedThrows.Count * expansionCount);
-        var limbMap = Enumerable.Range(0, limbPermutation.Count).ToArray();
+        var expandedThrows = new List<JifThrow>(orderedThrows.Length * expansionCount);
+        var limbMap = Enumerable.Range(0, limbPermutation.Length).ToArray();
         var propMap = Enumerable.Range(0, propCount).ToArray();
         for (var repetition = 0; repetition < expansionCount; repetition++)
         {
-            for (var throwIndex = 0; throwIndex < orderedThrows.Count; throwIndex++)
+            for (var throwIndex = 0; throwIndex < orderedThrows.Length; throwIndex++)
             {
                 var throwEvent = orderedThrows[throwIndex];
                 expandedThrows.Add(
@@ -369,12 +366,7 @@ public static class JifMapper
         int[] FirstPeriodProps,
         int[] PropPermutation,
         int PropCount
-    ) AssignPropPermutation(
-        IReadOnlyList<JifThrow> throws,
-        IReadOnlyList<int> limbPermutation,
-        int period,
-        int limbCount
-    )
+    ) AssignPropPermutation(JifThrow[] throws, int[] limbPermutation, int period, int limbCount)
     {
         const int maxIterations = 512;
         var assignment = new PropAssignmentState(throws, limbPermutation, period, limbCount);
@@ -384,7 +376,7 @@ public static class JifMapper
                 return assignment.Result();
 
             assignment.BeginPeriod();
-            for (var throwIndex = 0; throwIndex < throws.Count; throwIndex++)
+            for (var throwIndex = 0; throwIndex < throws.Length; throwIndex++)
                 assignment.ProcessThrow(throwIndex, iteration);
             assignment.AdvanceLimbs();
         }
@@ -495,11 +487,11 @@ public static class JifMapper
         }
     }
 
-    private static int PermutationOrder(IReadOnlyList<int> permutation)
+    private static int PermutationOrder(int[] permutation)
     {
-        var visited = new bool[permutation.Count];
+        var visited = new bool[permutation.Length];
         var order = 1;
-        for (var index = 0; index < permutation.Count; index++)
+        for (var index = 0; index < permutation.Length; index++)
         {
             if (visited[index])
                 continue;

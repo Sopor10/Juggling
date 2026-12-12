@@ -56,7 +56,7 @@ public static class SiteswapLabJifMapper
             heights,
             targets
         );
-        var jif = JifDetails::Siteswap.Details.Jif.JifMapper.Map(
+        var jif = global::Siteswaps.Components.Details.JifMapper.Map(
             causalDiagram,
             propType,
             name: "Siteswap Lab passing pattern",
