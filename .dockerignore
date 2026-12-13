@@ -27,3 +27,7 @@
 **/*.key
 **/*.p12
 **/*.pfx
+.tmp*
+review-artifacts/
+artifact-diffs/
+*.received.*

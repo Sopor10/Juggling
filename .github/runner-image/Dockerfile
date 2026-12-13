@@ -68,7 +68,6 @@ RUN mkdir -p \
       Webassembly \
       docs
 COPY Generator/Siteswaps.Generator/Siteswaps.Generator.csproj Generator/Siteswaps.Generator/
-COPY Generator/Siteswaps.Generator.Benchmarks/Siteswaps.Generator.Benchmarks.csproj Generator/Siteswaps.Generator.Benchmarks/
 COPY Generator/Siteswaps.Generator.Core/Siteswaps.Generator.Core.csproj Generator/Siteswaps.Generator.Core/
 COPY Generator/Siteswaps.Generator.Mcp/Siteswaps.Generator.Mcp.csproj Generator/Siteswaps.Generator.Mcp/
 COPY Generator/Siteswaps.Generator.Test/Siteswaps.Generator.Test.csproj Generator/Siteswaps.Generator.Test/
