@@ -38,8 +38,10 @@ jobs:
           image="$RUNNER_REGISTRY/juggling-runner:chromium-$version"
           bash .github/runner-image/create-source-archive.sh
           trap 'rm -f .github/runner-image/source.tar' EXIT
-          buildah bud --layers --jobs 2 --logfile /tmp/juggling-buildah.log --build-arg "PLAYWRIGHT_VERSION=$version" --tag "$image" --tag "$RUNNER_REGISTRY/juggling-runner:latest" --file .github/runner-image/Dockerfile .
+          if ! buildah bud --isolation=chroot --layers --jobs 2 --logfile /tmp/juggling-buildah.log --build-arg "PLAYWRIGHT_VERSION=$version" --tag "$image" --tag "$RUNNER_REGISTRY/juggling-runner:latest" --file .github/runner-image/Dockerfile .; then
+            tail -n 100 /tmp/juggling-buildah.log || true
+            exit 1
+          fi
           buildah push --tls-verify=false "$image"
           buildah push --tls-verify=false "$RUNNER_REGISTRY/juggling-runner:latest"
-          tail -n 40 /tmp/juggling-buildah.log
 
