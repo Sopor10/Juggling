@@ -19,7 +19,7 @@ jobs:
     runs-on: [self-hosted, msb-ephemeral-v2, runner-image-build, "msb-${{ github.run_id }}-runner-image-build"]
     container:
       image: ${{ vars.RUNNER_REGISTRY }}/runner-bootstrap:latest
-      options: --privileged
+      options: --privileged --volume=/var/lib/containers/storage:/var/lib/containers/storage
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
