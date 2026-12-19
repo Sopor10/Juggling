@@ -1,5 +1,4 @@
-# Juggling's Microsandbox Actions runner image. Use create-source-archive.sh
-# before building from the repository root.
+# Juggling's Microsandbox Actions runner image.
 ARG PLAYWRIGHT_VERSION=1.66.0
 FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-jammy AS playwright-base
 FROM ghcr.io/actions/actions-runner:2.339.1 AS actions-runner
@@ -134,12 +133,10 @@ RUN set -eu; \
 # keeps SourceLink enabled for the deployed site.
 # Every workflow runs its normal MSBuild restore/build/test commands against
 # the prewarmed SDK, NuGet packages, Playwright browser, and build outputs.
-# The Ansible build context is an archive of tracked files with secret-like
-# paths excluded, rather than a recursive copy of the runner host's context.
-COPY .github/runner-image/source.tar /tmp/juggling-source.tar
-RUN tar -xf /tmp/juggling-source.tar -C /home/runner/_work/Juggling/Juggling \
-    && rm /tmp/juggling-source.tar \
-    && git init \
+# Copy repository sources from the normal Docker build context.
+# Initialize Git metadata so the baked workspace behaves like a checkout.
+COPY . .
+RUN git init \
     && git remote add origin https://github.com/Sopor10/Juggling \
     && git config user.name "Juggling runner image" \
     && git config user.email "runner-image@localhost" \

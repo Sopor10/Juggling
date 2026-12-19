@@ -31,13 +31,10 @@ jobs:
           RUNNER_REGISTRY: ${{ vars.RUNNER_REGISTRY }}
         run: |
           set -euo pipefail
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           package_version=$(sed -nE 's/.*PackageVersion Include="Microsoft.Playwright" Version="([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' Directory.Packages.props | head -n 1)
           test -n "$package_version"
           version="$package_version"
           image="$RUNNER_REGISTRY/juggling-runner:chromium-$version"
-          bash .github/runner-image/create-source-archive.sh
-          trap 'rm -f .github/runner-image/source.tar' EXIT
           set +e
           buildah --storage-driver=vfs bud --isolation=chroot --layers --jobs 2 --log-level=debug --build-arg "PLAYWRIGHT_VERSION=$version" --tag "$image" --tag "$RUNNER_REGISTRY/juggling-runner:latest" --file .github/runner-image/Dockerfile . 2>&1 | tee /tmp/juggling-buildah.log
           build_status=${PIPESTATUS[0]}
