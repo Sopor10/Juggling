@@ -39,13 +39,13 @@ jobs:
           bash .github/runner-image/create-source-archive.sh
           trap 'rm -f .github/runner-image/source.tar' EXIT
           set +e
-          buildah bud --isolation=chroot --layers --jobs 2 --log-level=debug --build-arg "PLAYWRIGHT_VERSION=$version" --tag "$image" --tag "$RUNNER_REGISTRY/juggling-runner:latest" --file .github/runner-image/Dockerfile . 2>&1 | tee /tmp/juggling-buildah.log
+          buildah --storage-driver=vfs bud --isolation=chroot --layers --jobs 2 --log-level=debug --build-arg "PLAYWRIGHT_VERSION=$version" --tag "$image" --tag "$RUNNER_REGISTRY/juggling-runner:latest" --file .github/runner-image/Dockerfile . 2>&1 | tee /tmp/juggling-buildah.log
           build_status=${PIPESTATUS[0]}
           set -e
           if [[ "$build_status" -ne 0 ]]; then
             tail -n 100 /tmp/juggling-buildah.log
             exit "$build_status"
           fi
-          buildah push --tls-verify=false "$image"
-          buildah push --tls-verify=false "$RUNNER_REGISTRY/juggling-runner:latest"
+          buildah --storage-driver=vfs push --tls-verify=false "$image"
+          buildah --storage-driver=vfs push --tls-verify=false "$RUNNER_REGISTRY/juggling-runner:latest"
 
