@@ -28,7 +28,6 @@ on:
       - global.json
       - nuget.config
       - Juggling.slnx
-      - .github/runner-image/Dockerfile
       - .github/workflows/preview.yml
 
 jobs:

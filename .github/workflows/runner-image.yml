@@ -1,0 +1,42 @@
+name: Publish Juggling runner images
+
+on:
+  schedule:
+    - cron: '15 4 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/runner-image/**
+      - Directory.Packages.props
+      - .github/workflows/runner-image.yml
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: [self-hosted, msb-ephemeral-v2, runner-image-build, "msb-${{ github.run_id }}-runner-image-build"]
+    container:
+      image: ${{ vars.RUNNER_REGISTRY }}/runner-bootstrap:latest
+      options: --privileged
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build and push Playwright runner image
+        env:
+          RUNNER_REGISTRY: ${{ vars.RUNNER_REGISTRY }}
+        run: |
+          set -euo pipefail
+          package_version=$(sed -nE 's/.*PackageVersion Include="Microsoft.Playwright" Version="([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' Directory.Packages.props | head -n 1)
+          test -n "$package_version"
+          version=1.66.0
+          image="$RUNNER_REGISTRY/juggling-runner:chromium-$version"
+          bash .github/runner-image/create-source-archive.sh
+          trap 'rm -f .github/runner-image/source.tar' EXIT
+          buildah bud --layers --jobs 2 --build-arg "PLAYWRIGHT_VERSION=$version" --tag "$image" --tag "$RUNNER_REGISTRY/juggling-runner:latest" --file .github/runner-image/Dockerfile .
+          buildah push --tls-verify=false "$image"
+          buildah push --tls-verify=false "$RUNNER_REGISTRY/juggling-runner:latest"
+

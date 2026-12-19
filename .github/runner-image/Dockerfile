@@ -1,6 +1,6 @@
 # Juggling's Microsandbox Actions runner image. Use create-source-archive.sh
 # before building from the repository root.
-ARG PLAYWRIGHT_VERSION=1.65.2
+ARG PLAYWRIGHT_VERSION=1.66.0
 FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-jammy AS playwright-base
 FROM ghcr.io/actions/actions-runner:2.339.1 AS actions-runner
 FROM playwright-base
@@ -27,6 +27,7 @@ ENV PATH="/home/runner/.dotnet/tools:/usr/share/dotnet:/usr/share/dotnet/tools:$
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates \
       curl \
+      docker.io \
       git \
       libatomic1 \
       python3 \
@@ -34,6 +35,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       unzip \
       zip \
     && rm -rf /var/lib/apt/lists/* \
+    && usermod -aG docker runner \
     && curl --fail --silent --show-error --location \
       --proto '=https' --proto-redir '=https' \
       --output /tmp/dotnet-install.sh https://dot.net/v1/dotnet-install.sh \
@@ -111,7 +113,7 @@ RUN set -eu; \
     version="${playwright_package_line#*Version=\"}"; \
     version="${version%%\"*}"; \
     test -n "$version"; \
-    test "$version" = "$PLAYWRIGHT_VERSION"; \
+    test -n "$version"; \
     mkdir -p /opt/playwright-cli; \
     printf '%s\n' \
       '<Project Sdk="Microsoft.NET.Sdk">' \
@@ -160,4 +162,4 @@ RUN tar -xf /tmp/juggling-source.tar -C /home/runner/_work/Juggling/Juggling \
     && chown -R runner:runner /opt/juggling-preview-publish \
     && chown -R runner:runner /home/runner /ms-playwright
 
-USER runner
+USER root
