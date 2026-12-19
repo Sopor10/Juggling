@@ -133,9 +133,26 @@ RUN set -eu; \
 # keeps SourceLink enabled for the deployed site.
 # Every workflow runs its normal MSBuild restore/build/test commands against
 # the prewarmed SDK, NuGet packages, Playwright browser, and build outputs.
-# Copy repository sources from the normal Docker build context.
+# Copy only application and build inputs from the normal Docker build context.
+# This avoids pulling arbitrary files from the repository root into the image.
+COPY aspire.config.json ./
+COPY bombadil/ bombadil/
+COPY docs/ docs/
+COPY Generator/ Generator/
+COPY Juggling.AppHost/ Juggling.AppHost/
+COPY Siteswap.Details/ Siteswap.Details/
+COPY Siteswaps.Analyzers/ Siteswaps.Analyzers/
+COPY Siteswaps.Components/ Siteswaps.Components/
+COPY Siteswaps.Design.Fixtures/ Siteswaps.Design.Fixtures/
+COPY Siteswaps.Design.TestHost/ Siteswaps.Design.TestHost/
+COPY Siteswaps.Design.Tests/ Siteswaps.Design.Tests/
+COPY Siteswaps.E2ETests/ Siteswaps.E2ETests/
+COPY Siteswaps.E2ETests.Server/ Siteswaps.E2ETests.Server/
+COPY Siteswaps.Jif.Components/ Siteswaps.Jif.Components/
+COPY Siteswaps.Test/ Siteswaps.Test/
+COPY Webassembly/ Webassembly/
+
 # Initialize Git metadata so the baked workspace behaves like a checkout.
-COPY . .
 RUN git init \
     && git remote add origin https://github.com/Sopor10/Juggling \
     && git config user.name "Juggling runner image" \
