@@ -26,6 +26,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build and push Playwright runner image
+        shell: bash
         env:
           RUNNER_REGISTRY: ${{ vars.RUNNER_REGISTRY }}
         run: |
