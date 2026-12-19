@@ -34,11 +34,12 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           package_version=$(sed -nE 's/.*PackageVersion Include="Microsoft.Playwright" Version="([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' Directory.Packages.props | head -n 1)
           test -n "$package_version"
-          version=1.66.0
+          version="$package_version"
           image="$RUNNER_REGISTRY/juggling-runner:chromium-$version"
           bash .github/runner-image/create-source-archive.sh
           trap 'rm -f .github/runner-image/source.tar' EXIT
-          buildah bud --layers --jobs 2 --build-arg "PLAYWRIGHT_VERSION=$version" --tag "$image" --tag "$RUNNER_REGISTRY/juggling-runner:latest" --file .github/runner-image/Dockerfile .
+          buildah bud --layers --jobs 2 --logfile /tmp/juggling-buildah.log --build-arg "PLAYWRIGHT_VERSION=$version" --tag "$image" --tag "$RUNNER_REGISTRY/juggling-runner:latest" --file .github/runner-image/Dockerfile .
           buildah push --tls-verify=false "$image"
           buildah push --tls-verify=false "$RUNNER_REGISTRY/juggling-runner:latest"
+          tail -n 40 /tmp/juggling-buildah.log
 
