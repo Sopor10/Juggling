@@ -176,4 +176,4 @@ RUN git init \
     && chown -R runner:runner /opt/juggling-preview-publish \
     && chown -R runner:runner /home/runner /ms-playwright
 
-USER root
+USER runner
