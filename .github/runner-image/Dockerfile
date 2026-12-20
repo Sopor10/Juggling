@@ -135,6 +135,7 @@ RUN set -eu; \
 # the prewarmed SDK, NuGet packages, Playwright browser, and build outputs.
 # Copy only application and build inputs from the normal Docker build context.
 # This avoids pulling arbitrary files from the repository root into the image.
+COPY README.md architecture.arch.json ./
 COPY aspire.config.json ./
 COPY bombadil/ bombadil/
 COPY docs/ docs/
