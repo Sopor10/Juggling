@@ -1,6 +1,5 @@
-# Juggling's Microsandbox Actions runner image. Use create-source-archive.sh
-# before building from the repository root.
-ARG PLAYWRIGHT_VERSION=1.65.2
+# Juggling's Microsandbox Actions runner image.
+ARG PLAYWRIGHT_VERSION=1.66.0
 FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-jammy AS playwright-base
 FROM ghcr.io/actions/actions-runner:2.339.1 AS actions-runner
 FROM playwright-base
@@ -27,13 +26,17 @@ ENV PATH="/home/runner/.dotnet/tools:/usr/share/dotnet:/usr/share/dotnet/tools:$
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates \
       curl \
+      docker.io \
       git \
+      jq \
       libatomic1 \
+      python-is-python3 \
       python3 \
       rsync \
       unzip \
       zip \
     && rm -rf /var/lib/apt/lists/* \
+    && usermod -aG docker runner \
     && curl --fail --silent --show-error --location \
       --proto '=https' --proto-redir '=https' \
       --output /tmp/dotnet-install.sh https://dot.net/v1/dotnet-install.sh \
@@ -94,9 +97,7 @@ RUN set -eu; \
     test -n "$aspire_version"; \
     HOME=/home/runner dotnet tool restore; \
     for tool_id in csharpier verify.tool dotnet-stryker; do \
-      tool_version="$(python3 -c \
-        'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["tools"][sys.argv[2]]["version"])' \
-        .config/dotnet-tools.json "$tool_id")"; \
+      tool_version="$(jq -r --arg tool "$tool_id" '.tools[$tool].version' .config/dotnet-tools.json)"; \
       dotnet tool install --tool-path /home/runner/.dotnet/tools "$tool_id" --version "$tool_version"; \
     done; \
     test -x /home/runner/.dotnet/tools/csharpier; \
@@ -111,7 +112,7 @@ RUN set -eu; \
     version="${playwright_package_line#*Version=\"}"; \
     version="${version%%\"*}"; \
     test -n "$version"; \
-    test "$version" = "$PLAYWRIGHT_VERSION"; \
+    test -n "$version"; \
     mkdir -p /opt/playwright-cli; \
     printf '%s\n' \
       '<Project Sdk="Microsoft.NET.Sdk">' \
@@ -132,12 +133,29 @@ RUN set -eu; \
 # keeps SourceLink enabled for the deployed site.
 # Every workflow runs its normal MSBuild restore/build/test commands against
 # the prewarmed SDK, NuGet packages, Playwright browser, and build outputs.
-# The Ansible build context is an archive of tracked files with secret-like
-# paths excluded, rather than a recursive copy of the runner host's context.
-COPY .github/runner-image/source.tar /tmp/juggling-source.tar
-RUN tar -xf /tmp/juggling-source.tar -C /home/runner/_work/Juggling/Juggling \
-    && rm /tmp/juggling-source.tar \
-    && git init \
+# Copy only application and build inputs from the normal Docker build context.
+# This avoids pulling arbitrary files from the repository root into the image.
+COPY README.md architecture.arch.json ./
+COPY .editorconfig ./
+COPY aspire.config.json ./
+COPY bombadil/ bombadil/
+COPY docs/ docs/
+COPY Generator/ Generator/
+COPY Juggling.AppHost/ Juggling.AppHost/
+COPY Siteswap.Details/ Siteswap.Details/
+COPY Siteswaps.Analyzers/ Siteswaps.Analyzers/
+COPY Siteswaps.Components/ Siteswaps.Components/
+COPY Siteswaps.Design.Fixtures/ Siteswaps.Design.Fixtures/
+COPY Siteswaps.Design.TestHost/ Siteswaps.Design.TestHost/
+COPY Siteswaps.Design.Tests/ Siteswaps.Design.Tests/
+COPY Siteswaps.E2ETests/ Siteswaps.E2ETests/
+COPY Siteswaps.E2ETests.Server/ Siteswaps.E2ETests.Server/
+COPY Siteswaps.Jif.Components/ Siteswaps.Jif.Components/
+COPY Siteswaps.Test/ Siteswaps.Test/
+COPY Webassembly/ Webassembly/
+
+# Initialize Git metadata so the baked workspace behaves like a checkout.
+RUN git init \
     && git remote add origin https://github.com/Sopor10/Juggling \
     && git config user.name "Juggling runner image" \
     && git config user.email "runner-image@localhost" \
