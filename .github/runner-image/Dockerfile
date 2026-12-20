@@ -30,6 +30,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       git \
       jq \
       libatomic1 \
+      python3 \
+      python-is-python3 \
       rsync \
       unzip \
       zip \
