@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   publish:
-    runs-on: [self-hosted, msb-ephemeral-v2, runner-image-build, "msb-${{ github.run_id }}-runner-image-build"]
+    runs-on: [self-hosted, msb-ephemeral-v2, image-juggling-runner:latest, runner-image-build, "msb-${{ github.run_id }}-runner-image-build"]
     container:
       image: ${{ vars.RUNNER_REGISTRY }}/runner-bootstrap:latest
       options: --privileged --volume=/var/run/docker.sock:/var/run/docker.sock
