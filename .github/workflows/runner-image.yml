@@ -19,7 +19,7 @@ jobs:
     runs-on: [self-hosted, msb-ephemeral-v2, runner-image-build, "msb-${{ github.run_id }}-runner-image-build"]
     container:
       image: ${{ vars.RUNNER_REGISTRY }}/runner-bootstrap:latest
-      options: --privileged --volume=/var/lib/containers/storage:/var/lib/containers/storage
+      options: --privileged --volume=/var/run/docker.sock:/var/run/docker.sock
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
@@ -35,14 +35,8 @@ jobs:
           test -n "$package_version"
           version="$package_version"
           image="$RUNNER_REGISTRY/juggling-runner:chromium-$version"
-          set +e
-          buildah --storage-driver=overlay bud --isolation=chroot --layers --jobs 2 --log-level=debug --build-arg "PLAYWRIGHT_VERSION=$version" --tag "$image" --tag "$RUNNER_REGISTRY/juggling-runner:latest" --file .github/runner-image/Dockerfile . 2>&1 | tee /tmp/juggling-buildah.log
-          build_status=${PIPESTATUS[0]}
-          set -e
-          if [[ "$build_status" -ne 0 ]]; then
-            tail -n 100 /tmp/juggling-buildah.log
-            exit "$build_status"
-          fi
-          buildah --storage-driver=overlay push --tls-verify=false "$image"
-          buildah --storage-driver=overlay push --tls-verify=false "$RUNNER_REGISTRY/juggling-runner:latest"
+          docker version
+          DOCKER_BUILDKIT=0 docker build --build-arg "PLAYWRIGHT_VERSION=$version" --tag "$image" --tag "$RUNNER_REGISTRY/juggling-runner:latest" --file .github/runner-image/Dockerfile .
+          docker push "$image"
+          docker push "$RUNNER_REGISTRY/juggling-runner:latest"
 
