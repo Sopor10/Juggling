@@ -33,7 +33,7 @@ export function attach(editor) {
                 { transform: `translate(${previous.x - next.x}px, ${previous.y - next.y}px)`, opacity: .9 },
                 { transform: "translate(0, 0)", opacity: 0 }
             ], { duration: 240, easing: "ease-out" });
-            animation.finished.finally(() => indicator.remove());
+            void animation.finished.then(() => indicator.remove(), () => indicator.remove());
         }));
     };
     editor.addEventListener("click", onClick, true);
