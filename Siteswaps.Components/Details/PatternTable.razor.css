@@ -74,3 +74,16 @@
     font-family: var(--decision-font-display);
     font-weight: 800;
 }
+
+.pattern-table-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.pattern-table-content ::deep .lab-throw-editor {
+    flex: 0 0 auto;
+}

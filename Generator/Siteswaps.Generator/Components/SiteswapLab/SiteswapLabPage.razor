@@ -120,9 +120,8 @@
             @if (_cellsStep == 1)
             {
             <div class="wizard-measure">
-                    <div class="lab-passing-overview" @ref="_dragScope" style="@($"--lab-period:{_direct.Period}")">
+                    <div class="lab-passing-overview" style="@($"--lab-period:{_direct.Period}")">
                         <PatternTable Rows="LabTableRows" Class="lab-pattern-table" RowClass="lab-overview-row"
-                                      RowClassFor="LabRowClass"
                                       MetaClass="lab-overview-meta"
                                       StartClubsClass="lab-start-props" StartClubsHandClass="lab-start-props-hand" ThrowsClass="lab-overview-throws">
                             <Toolbar>
@@ -144,42 +143,31 @@
                             </LabelTemplate>
                             <RowTemplate Context="tableRow">
                                 @{ var personIndex = PersonIndex(tableRow.Label); }
-                                    <FeedingThrowChipRow Chips="PassingChipsFor(personIndex)"
-                                                         AriaLabel="@L["Throws {0}", tableRow.Label]"
-                                                         SelectedLocalBeat="@SelectedBeatFor(personIndex)"
-                                                         LandingLocalBeat="@LandingBeatFor(personIndex)"
-                                                         EnableDragDrop="true"
-                                                         ShowPassDestinations="_showPassDestinations"
-                                                         RowPersonIndex="@personIndex"
-                                                         DragScope="_dragScope"
-                                                         ShowHeightSteppers="@(_direct.HasSelection && _direct.SelectedPerson == personIndex)"
-                                                         CanIncreaseHeight="@CanIncreaseSelectedHeight(personIndex)"
-                                                         CanDecreaseHeight="@CanDecreaseSelectedHeight(personIndex)"
-                                                         HeightIncreaseAriaLabel="@L["Increase throw"].Value"
-                                                         HeightDecreaseAriaLabel="@L["Decrease throw"].Value"
-                                                         HeightIncreaseRequested="IncreaseSelectedHeight"
-                                                         HeightDecreaseRequested="DecreaseSelectedHeight"
-                                                         TargetPills="SelectedTargetPillsFor(personIndex)"
-                                                         SelectedTargetPerson="@SelectedTargetPersonFor(personIndex)"
-                                                         TargetGroupAriaLabel="@SelectedTargetGroupAriaLabel(personIndex)"
-                                                         TargetPillAriaLabel="SelectedTargetPillAriaLabel"
-                                                         TargetPersonSelected="OnSelectedTargetPersonChanged"
-                                                         DragSourceBeat="@DragSourceBeatFor(personIndex)"
-                                                         ActiveDragSourcePerson="@_dragSourcePerson"
-                                                         ActiveDragSourceBeat="@_dragSourceBeat"
-                                                         DropTargetBeat="@DropTargetBeatFor(personIndex)"
-                                                         IsValidDropTarget="beat => IsValidDropTargetForDrag(personIndex, beat)"
-                                                         ChipClicked="beat => OnChipClicked(personIndex, beat)"
-                                                         ChipDragStarted="beat => OnChipDragStarted(personIndex, beat)"
-                                                         ChipDragEntered="beat => OnChipDragEntered(personIndex, beat)"
-                                                         ChipDragTargetEntered="OnChipDragTargetEntered"
-                                                         ChipDropped="beat => OnChipDropped(personIndex, beat)"
-                                                         ChipDragTargetDropped="OnChipDragTargetDropped"
-                                                         ChipDragEnded="OnChipDragEnded"
-                                                         AccessibleName="chip => PassingChipAccessibleName(personIndex, chip)"
-                                                         StateClass="chip => PassingChipStateClass(personIndex, chip.LocalBeat)"
-                                                         KindName="PassingKindName" />
+                                <FeedingThrowChipRow Chips="PassingChipsFor(personIndex)"
+                                                     AriaLabel="@L["Throws {0}", tableRow.Label]"
+                                                     SelectedLocalBeat="@SelectedBeatFor(personIndex)"
+                                                     LandingLocalBeat="@LandingBeatFor(personIndex)"
+                                                     ShowPassDestinations="_showPassDestinations"
+                                                     ChipClicked="beat => OnChipClicked(personIndex, beat)"
+                                                     AccessibleName="chip => PassingChipAccessibleName(personIndex, chip)"
+                                                     StateClass="chip => PassingChipStateClass(personIndex, chip.LocalBeat)"
+                                                     KindName="PassingKindName" />
                             </RowTemplate>
+                            <RowsEditor>
+                                @if (_direct.HasSelection)
+                                {
+                                    <PassingThrowEditor CanIncrease="@CanIncreaseSelectedHeight(_direct.SelectedPerson)"
+                                                        CanDecrease="@CanDecreaseSelectedHeight(_direct.SelectedPerson)"
+                                                        Increase="IncreaseSelectedHeight" Decrease="DecreaseSelectedHeight"
+                                                        Targets="SelectedTargetPillsFor(_direct.SelectedPerson)"
+                                                        SelectedTarget="@SelectedTargetPersonFor(_direct.SelectedPerson)"
+                                                        TargetSelected="OnSelectedTargetPersonChanged"
+                                                        IncreaseLabel="@L["Increase throw"].Value"
+                                                        DecreaseLabel="@L["Decrease throw"].Value"
+                                                        TargetLabel="@L["Choose landing target"].Value"
+                                                        TargetAriaLabel="SelectedTargetPillAriaLabel" />
+                                }
+                            </RowsEditor>
                             <Legend>
                                 <div class="lab-pattern-footer">
                                     <button type="button" class="lab-legend-toggle" aria-expanded="@(_showThrowLegend ? "true" : "false")" @onclick="() => _showThrowLegend = !_showThrowLegend">
@@ -309,11 +297,6 @@
     private int _cellsStep;
     [Parameter, SupplyParameterFromQuery(Name = "state")]
     public string? StateQuery { get; set; }
-    private ElementReference _dragScope;
-    private int? _dragSourcePerson;
-    private int? _dragSourceBeat;
-    private int? _dropTargetPerson;
-    private int? _dropTargetBeat;
     private bool _showThrowLegend;
     private bool _showPassDestinations;
     private bool _showPassingAnimation;
@@ -505,9 +488,6 @@
     private int PersonIndex(string label) =>
         _direct.People.Select((person, index) => (person, index)).First(item => item.person.Name == label).index;
 
-    private string? LabRowClass(PatternTable.PatternRow row) =>
-        _direct.HasSelection && PersonIndex(row.Label) == _direct.SelectedPerson ? "is-editing-throw" : null;
-
     protected override async Task OnInitializedAsync()
     {
         var settings = await LocalStorage.GetItemAsync("settings", GeneratorStorageJsonContext.Default.SettingsDto);
@@ -657,103 +637,6 @@
         SaveStateToUrl();
     }
 
-    private void OnChipDragStarted(int person, int beat)
-    {
-        if (_dragSourcePerson == person && _dragSourceBeat == beat)
-        {
-            return;
-        }
-
-        if (_dragSourcePerson is not null && _dragSourceBeat is not null)
-        {
-            return;
-        }
-
-        _dragSourcePerson = person;
-        _dragSourceBeat = beat;
-        _dropTargetPerson = null;
-        _dropTargetBeat = null;
-    }
-
-    private void OnChipDragEntered(int person, int beat) =>
-        ApplyDragTarget(person, beat);
-
-    private void OnChipDragTargetEntered(FeedingThrowChipDragTarget target) =>
-        ApplyDragTarget(target.Person, target.Beat);
-
-    private void ApplyDragTarget(int person, int beat)
-    {
-        if (_dragSourcePerson is null || _dragSourceBeat is null)
-        {
-            return;
-        }
-
-        if (beat < 0)
-        {
-            if (person < 0 || _dropTargetPerson == person)
-            {
-                _dropTargetPerson = null;
-                _dropTargetBeat = null;
-            }
-
-            return;
-        }
-
-        _dropTargetPerson = person;
-        _dropTargetBeat = beat;
-    }
-
-    private void OnChipDragTargetDropped(FeedingThrowChipDragTarget target) =>
-        OnChipDropped(target.Person, target.Beat);
-
-    private void OnChipDropped(int person, int beat)
-    {
-        if (_dragSourcePerson is not int sourcePerson || _dragSourceBeat is not int sourceBeat)
-        {
-            return;
-        }
-
-        _direct.ApplyChipDrop(sourcePerson, sourceBeat, person, beat);
-        InvalidatePatternData();
-        ClearDragState();
-        SaveStateToUrl();
-    }
-
-    private void OnChipDragEnded()
-    {
-        if (_dragSourcePerson is int sourcePerson && _dragSourceBeat is int sourceBeat)
-        {
-            _direct.SelectCell(sourcePerson, sourceBeat);
-            InvalidateSelectionData();
-        }
-
-        ClearDragState();
-    }
-
-    private void ClearDragState()
-    {
-        _dragSourcePerson = null;
-        _dragSourceBeat = null;
-        _dropTargetPerson = null;
-        _dropTargetBeat = null;
-    }
-
-    private int? DragSourceBeatFor(int person) =>
-        _dragSourcePerson == person ? _dragSourceBeat : null;
-
-    private int? DropTargetBeatFor(int person) =>
-        _dropTargetPerson == person ? _dropTargetBeat : null;
-
-    private bool IsValidDropTargetForDrag(int person, int beat)
-    {
-        if (_dragSourcePerson is not int sourcePerson || _dragSourceBeat is not int sourceBeat)
-        {
-            return false;
-        }
-
-        return _direct.CanSetLandingTarget(sourcePerson, sourceBeat, person, beat);
-    }
-
     private int? SelectedBeatFor(int person) =>
         _direct.HasSelection && _direct.SelectedPerson == person ? _direct.SelectedBeat : null;
 
@@ -780,30 +663,20 @@
             return [];
         }
 
-        return _direct
-            .AvailableTargetsFor(
-                _direct.SelectedPerson,
-                _direct.SelectedBeat,
-                SelectedPassingCell.Height
-            )
-            .Select(index => new FeedingThrowChipTargetPill(index, _direct.People[index].Name))
-            .ToArray();
+        var targets = _direct.AvailableTargetsFor(
+            _direct.SelectedPerson,
+            _direct.SelectedBeat,
+            SelectedPassingCell.Height
+        );
+        return targets.Count > 1
+            ? targets.Select(index => new FeedingThrowChipTargetPill(index, _direct.People[index].Name)).ToArray()
+            : [];
     }
 
     private int? SelectedTargetPersonFor(int person) =>
         _direct.HasSelection && _direct.SelectedPerson == person
             ? SelectedPassingCell.TargetPerson
             : null;
-
-    private string? SelectedTargetGroupAriaLabel(int person)
-    {
-        if (!_direct.HasSelection || _direct.SelectedPerson != person)
-        {
-            return null;
-        }
-
-        return L["Choose landing target"].Value;
-    }
 
     private string SelectedTargetPillAriaLabel(FeedingThrowChipTargetPill pill) =>
         L["Land on {0}", pill.Label].Value;
@@ -860,31 +733,6 @@
 
     private string PassingChipAccessibleName(int person, FeedingThrowDisplay.Chip chip)
     {
-        if (_dragSourcePerson is int dragPerson && _dragSourceBeat is int dragBeat)
-        {
-            if (person == dragPerson && chip.LocalBeat == dragBeat)
-            {
-                return L[
-                    "Dragging {0} {1}, {2} beat {3}. Drop on another cell to set landing target.",
-                    chip.Display,
-                    PassingKindName(chip.Kind),
-                    _direct.People[person].Name,
-                    chip.LocalBeat + 1
-                ];
-            }
-
-            if (_direct.CanSetLandingTarget(dragPerson, dragBeat, person, chip.LocalBeat))
-            {
-                return L[
-                    "Drop to land dragged throw from {0} beat {1} on {2} beat {3}.",
-                    _direct.People[dragPerson].Name,
-                    dragBeat + 1,
-                    _direct.People[person].Name,
-                    chip.LocalBeat + 1
-                ];
-            }
-        }
-
         var landing = _direct.LandingFor(person, chip.LocalBeat);
         var target =
             landing.TargetPerson is { } targetPerson ? _direct.People[targetPerson].Name : "—";
