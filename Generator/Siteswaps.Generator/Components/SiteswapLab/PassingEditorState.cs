@@ -184,22 +184,6 @@ public sealed class PassingEditorState
 
     public void SelectCell(int person, int beat) => SetSelection(person, beat);
 
-    public void ApplyChipDrop(int sourcePerson, int sourceBeat, int targetPerson, int targetBeat)
-    {
-        if (sourcePerson == targetPerson && sourceBeat == targetBeat)
-        {
-            SetSelection(sourcePerson, sourceBeat);
-            return;
-        }
-
-        if (SetLandingTarget(sourcePerson, sourceBeat, targetPerson, targetBeat))
-        {
-            return;
-        }
-
-        SetSelection(sourcePerson, sourceBeat);
-    }
-
     public void ToggleCellSelection(int person, int beat)
     {
         person = Math.Clamp(person, 0, _people.Count - 1);
@@ -343,37 +327,6 @@ public sealed class PassingEditorState
 
         var cell = _people[person].Cells[beat];
         SetHeight(person, beat, cell.Height + direction * HeightPeriodStep);
-    }
-
-    public bool CanSetLandingTarget(
-        int sourcePerson,
-        int sourceBeat,
-        int targetPerson,
-        int targetBeat
-    ) => TryFindLandingHeight(sourcePerson, sourceBeat, targetPerson, targetBeat, out _);
-
-    public bool SetLandingTarget(int sourcePerson, int sourceBeat, int targetPerson, int targetBeat)
-    {
-        if (
-            !TryFindLandingHeight(
-                sourcePerson,
-                sourceBeat,
-                targetPerson,
-                targetBeat,
-                out var height
-            )
-        )
-        {
-            return false;
-        }
-
-        var source = _people[sourcePerson];
-        var cell = source.Cells[sourceBeat];
-        cell.Height = height;
-        cell.TargetPerson = targetPerson;
-        SetSelection(sourcePerson, sourceBeat);
-        LastTargetAdjustment = null;
-        return true;
     }
 
     public int LandingBeatForHeight(int person, int beat, int height)
@@ -623,70 +576,6 @@ public sealed class PassingEditorState
 
     private int LandingBeatFor(int person, int beat) =>
         LandingBeatForHeight(person, beat, _people[person].Cells[beat].Height);
-
-    private bool TryFindLandingHeight(
-        int sourcePerson,
-        int sourceBeat,
-        int targetPerson,
-        int targetBeat,
-        out int height
-    )
-    {
-        height = 0;
-        if (
-            sourcePerson < 0
-            || sourcePerson >= _people.Count
-            || sourceBeat < 0
-            || sourceBeat >= Period
-            || targetPerson < 0
-            || targetPerson >= _people.Count
-            || targetBeat < 0
-            || targetBeat >= Period
-        )
-        {
-            return false;
-        }
-
-        var source = _people[sourcePerson];
-        var sourceTimeZone = source.TimeZone;
-        var targetTimeZone = _people[targetPerson].TimeZone;
-        var deltaBeats = PositiveModulo(targetBeat - sourceBeat, Period);
-        var timeZoneOffset = PositiveModulo(targetTimeZone - sourceTimeZone, ActiveTimeZoneCount);
-
-        for (var span = deltaBeats; span < deltaBeats + Period * 8; span += Period)
-        {
-            var minHeight = span * ActiveTimeZoneCount - sourceTimeZone;
-            var remainder = PositiveModulo(minHeight, ActiveTimeZoneCount);
-            if (remainder != timeZoneOffset)
-            {
-                minHeight += PositiveModulo(timeZoneOffset - remainder, ActiveTimeZoneCount);
-            }
-
-            for (
-                var candidate = Math.Max(0, minHeight);
-                candidate <= MaxThrowHeight;
-                candidate += ActiveTimeZoneCount
-            )
-            {
-                if (LandingBeatForHeight(sourcePerson, sourceBeat, candidate) != targetBeat)
-                {
-                    continue;
-                }
-
-                if (
-                    !AvailableTargetsFor(sourcePerson, sourceBeat, candidate).Contains(targetPerson)
-                )
-                {
-                    continue;
-                }
-
-                height = candidate;
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     private void SetSelection(int person, int beat)
     {

@@ -1,0 +1,60 @@
+@namespace Siteswaps.Generator.Components.SiteswapLab
+@using Siteswaps.Generator.Components.Feeding
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="lab-throw-editor" @ref="_element">
+    <div class="lab-throw-steps">
+        <button type="button" class="lab-throw-step" aria-label="@DecreaseLabel" disabled="@(!CanDecrease)" @onclick="Decrease">−</button>
+        <button type="button" class="lab-throw-step" aria-label="@IncreaseLabel" disabled="@(!CanIncrease)" @onclick="Increase">+</button>
+    </div>
+    @if (Targets.Count > 1)
+    {
+        <div class="lab-throw-targets" role="group" aria-label="@TargetLabel">
+            @foreach (var target in Targets)
+            {
+                <button type="button" class="lab-throw-target" aria-label="@TargetAriaLabel?.Invoke(target)"
+                        aria-pressed="@(SelectedTarget == target.Person ? "true" : "false")"
+                        @onclick="() => TargetSelected.InvokeAsync(target.Person)">@target.Label</button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private ElementReference _element;
+    private IJSObjectReference? _module;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/Siteswaps.Generator/Components/SiteswapLab/PassingThrowEditor.razor.js"
+            );
+            await _module.InvokeVoidAsync("attach", _element);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+        {
+            await _module.InvokeVoidAsync("detach", _element);
+            await _module.DisposeAsync();
+        }
+    }
+
+    [Parameter] public bool CanIncrease { get; set; }
+    [Parameter] public bool CanDecrease { get; set; }
+    [Parameter] public EventCallback Increase { get; set; }
+    [Parameter] public EventCallback Decrease { get; set; }
+    [Parameter] public string? IncreaseLabel { get; set; }
+    [Parameter] public string? DecreaseLabel { get; set; }
+    [Parameter] public string? TargetLabel { get; set; }
+    [Parameter] public IReadOnlyList<FeedingThrowChipTargetPill> Targets { get; set; } = [];
+    [Parameter] public int? SelectedTarget { get; set; }
+    [Parameter] public EventCallback<int> TargetSelected { get; set; }
+    [Parameter] public Func<FeedingThrowChipTargetPill, string>? TargetAriaLabel { get; set; }
+}

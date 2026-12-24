@@ -17,7 +17,8 @@
                         disabled="@(RotationPeriod <= 1)" @onclick="() => RotationRequested.InvokeAsync(-1)">►</button>
             </div>
         }
-        <div class="pattern-table-rows">
+        @{
+            RenderFragment rowsContent = @<div class="pattern-table-rows">
             @foreach (var row in Rows)
             {
                 <div class="pattern-table-row @RowClass @RowClassFor?.Invoke(row)" data-timezone="@row.TimeZone">
@@ -35,12 +36,24 @@
                         }
                     </div>
                     <div class="pattern-table-throws @ThrowsClass"
-                         style="--sdv-stagger:@row.Stagger;--sdv-jugglers:@row.StaggerCount;--feeding-stagger:@row.Stagger;--feeding-jugglers:@row.StaggerCount;--lab-phase:@row.Phase;--lab-phase-count:@row.PhaseCount">
+                         style="--pattern-phase:@(row.PhaseCount > 1 ? row.Phase : row.Stagger);--pattern-phase-count:@(row.PhaseCount > 1 ? row.PhaseCount : row.StaggerCount);--sdv-stagger:@row.Stagger;--sdv-jugglers:@row.StaggerCount;--feeding-stagger:@row.Stagger;--feeding-jugglers:@row.StaggerCount;--lab-phase:@row.Phase;--lab-phase-count:@row.PhaseCount">
                         @RowTemplate(row)
                     </div>
                 </div>
             }
-        </div>
+        </div>;
+        }
+        @if (RowsEditor is not null)
+        {
+            <div class="pattern-table-content">
+                @rowsContent
+                @RowsEditor
+            </div>
+        }
+        else
+        {
+            @rowsContent
+        }
         @if (Legend is not null)
         {
             @Legend
@@ -65,6 +78,7 @@
     [Parameter, EditorRequired] public RenderFragment<PatternRow> RowTemplate { get; set; } = null!;
     [Parameter] public RenderFragment<PatternRow>? LabelTemplate { get; set; }
     [Parameter] public RenderFragment? Toolbar { get; set; }
+    [Parameter] public RenderFragment? RowsEditor { get; set; }
     [Parameter] public EventCallback<int> RotationRequested { get; set; }
     [Parameter] public int RotationPeriod { get; set; }
     [Parameter] public RenderFragment? Legend { get; set; }

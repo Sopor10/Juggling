@@ -131,15 +131,15 @@ public class SiteswapLabPageTests
         page.Should().Contain("private IReadOnlyList<PatternTable.PatternRow> LabTableRows");
         page.Should().Contain("CausalStartProps");
         page.Should().Contain("GeneratorStorageJsonContext.Default.SettingsDto");
-        page.Should().Contain("is-editing-throw");
+        page.Should().Contain("<PassingThrowEditor");
         page.Should().Contain("lab-overview-meta");
-        page.Should().Contain("HeightIncreaseRequested=");
-        page.Should().Contain("HeightDecreaseRequested=");
+        page.Should().Contain("Increase=\"IncreaseSelectedHeight\"");
+        page.Should().Contain("Decrease=\"DecreaseSelectedHeight\"");
         page.Should().NotContain("class=\"lab-selected-cell\"");
         page.Should().NotContain("class=\"lab-height-editor\"");
         page.Should().NotContain("class=\"lab-target-editor\"");
-        page.Should().Contain("TargetPills=");
-        page.Should().Contain("TargetPersonSelected=");
+        page.Should().Contain("Targets=");
+        page.Should().Contain("TargetSelected=");
         page.Should().Contain("SelectedTargetPillsFor");
         page.Should().NotContain("class=\"feeding-throw-mode\"");
         page.Should().NotContain("Select a throw above to see where it lands and edit it.");
@@ -149,7 +149,7 @@ public class SiteswapLabPageTests
         page.Should().Contain("JugglerNames=");
         page.Should().Contain("LayoutPoses=\"_layoutPoses\"");
         page.Should().Contain("OnChipClicked");
-        page.Should().Contain("ApplyChipDrop");
+        page.Should().NotContain("EnableDragDrop");
         page.Should().Contain("HasSelection");
         page.Should().NotContain("class=\"lab-palette\"");
         page.Should().NotContain("Tap a throw to select it. Drag to change where it lands.");
@@ -294,17 +294,28 @@ public class SiteswapLabPageTests
     }
 
     [Test]
-    public void OnChipDragStarted_Tracks_Source_Without_Changing_Selection()
+    public void Throw_Editor_Uses_A_Separate_Adaptive_Control_And_No_Drag_Handlers()
     {
         var page = ReadGeneratorSource(
             Path.Combine("Components", "SiteswapLab", "SiteswapLabPage.razor")
         );
-        var dragStarted = page.Split("private void OnChipDragStarted", 2)[1]
-            .Split("private void OnChipDragEntered", 2)[0];
+        var editor = ReadGeneratorSource(
+            Path.Combine("Components", "SiteswapLab", "PassingThrowEditor.razor")
+        );
+        var editorCss = ReadGeneratorSource(
+            Path.Combine("Components", "SiteswapLab", "PassingThrowEditor.razor.css")
+        );
+        var chip = ReadGeneratorSource(
+            Path.Combine("Components", "Feeding", "FeedingThrowChipButton.razor")
+        );
 
-        dragStarted.Should().Contain("_dragSourcePerson = person");
-        dragStarted.Should().Contain("_dragSourceBeat = beat");
-        dragStarted.Should().NotContain("SelectCell");
+        page.Should().Contain("<RowsEditor>").And.Contain("<PassingThrowEditor");
+        page.Should().NotContain("EnableDragDrop").And.NotContain("OnChipDrag");
+        chip.Should().NotContain("draggable=").And.NotContain("@ondrop");
+        editor.Should().Contain("Targets.Count > 1").And.Contain("aria-pressed=");
+        editor.Should().Contain("Increase").And.Contain("Decrease");
+        editorCss.Should().Contain("min-width: 44px").And.Contain("min-height: 44px");
+        editorCss.Should().Contain("@container lab-overview");
     }
 
     [Test]
@@ -314,7 +325,7 @@ public class SiteswapLabPageTests
             Path.Combine("Components", "SiteswapLab", "SiteswapLabPage.razor")
         );
         var chipClicked = page.Split("private void OnChipClicked", 2)[1]
-            .Split("private void OnChipDragStarted", 2)[0];
+            .Split("private int? SelectedBeatFor", 2)[0];
 
         chipClicked.Should().Contain("ToggleCellSelection");
         chipClicked.Should().Contain("SelectCell");
@@ -322,23 +333,6 @@ public class SiteswapLabPageTests
         chipClicked.Should().NotContain("ApplyChipDrop");
         chipClicked.Should().NotContain("SetLandingTarget");
         chipClicked.Should().NotContain("CycleTarget");
-    }
-
-    [Test]
-    public void PassingChipAccessibleName_Describes_Drag_And_Drop_Targets()
-    {
-        var page = ReadGeneratorSource(
-            Path.Combine("Components", "SiteswapLab", "SiteswapLabPage.razor")
-        );
-        var accessibleName = page.Split("private string PassingChipAccessibleName", 2)[1]
-            .Split("private string LandingSlotStateClass", 2)[0];
-
-        accessibleName.Should().Contain("_dragSourcePerson");
-        accessibleName.Should().Contain("CanSetLandingTarget");
-        accessibleName.Should().Contain("Drop on another cell to set landing target.");
-        accessibleName
-            .Should()
-            .Contain("Drop to land dragged throw from {0} beat {1} on {2} beat {3}.");
     }
 
     [Test]
@@ -352,72 +346,6 @@ public class SiteswapLabPageTests
 
         accessibleName.Should().Contain("Landing of selected throw from");
         accessibleName.Should().NotContain("Press to land");
-    }
-
-    [Test]
-    public void Throws_Step_Enables_Drag_And_Drop_On_Chip_Rows()
-    {
-        var page = ReadGeneratorSource(
-            Path.Combine("Components", "SiteswapLab", "SiteswapLabPage.razor")
-        );
-        var chipRow = ReadGeneratorSource(
-            Path.Combine("Components", "Feeding", "FeedingThrowChipRow.razor")
-        );
-        var chipButton = ReadGeneratorSource(
-            Path.Combine("Components", "Feeding", "FeedingThrowChipButton.razor")
-        );
-        var css = ReadGeneratorSource(
-            Path.Combine("Components", "SiteswapLab", "SiteswapLabPage.razor.css")
-        );
-
-        page.Should().Contain("EnableDragDrop=\"true\"");
-        page.Should().Contain("RowPersonIndex=\"@personIndex\"");
-        page.Should().Contain("DragScope=\"_dragScope\"");
-        page.Should().Contain("ActiveDragSourcePerson=\"@_dragSourcePerson\"");
-        page.Should().Contain("ActiveDragSourceBeat=\"@_dragSourceBeat\"");
-        page.Should().Contain("IsValidDropTarget=");
-        page.Should().Contain("IsValidDropTargetForDrag");
-        page.Should().Contain("ChipDragStarted=");
-        page.Should().Contain("ChipDragEntered=");
-        page.Should().Contain("ChipDragTargetEntered=");
-        page.Should().Contain("ChipDragTargetDropped=");
-        page.Should().Contain("ChipDropped=");
-        page.Should().Contain("ChipDragEnded=");
-        page.Should().Contain("OnChipDragStarted");
-        page.Should().Contain("ApplyChipDrop");
-        chipRow.Should().Contain("FeedingThrowChipButton");
-        chipButton.Should().Contain("draggable=\"@(EnableDragDrop");
-        chipButton.Should().Contain("data-chip-beat");
-        chipRow.Should().Contain("data-row-person");
-        chipRow.Should().Contain("FeedingThrowChipRow.razor.js");
-        chipRow.Should().Contain("ChipDragTargetEntered");
-        chipRow.Should().Contain("findChipTarget");
-        chipButton.Should().Contain("@ondragover:preventDefault");
-        chipButton.Should().Contain("@ondrop:preventDefault");
-        chipButton.Should().Contain("@onpointerdown");
-        chipRow.Should().Contain("is-dragging");
-        chipRow.Should().Contain("is-drop-target");
-        chipRow.Should().Contain("is-drop-invalid");
-        chipRow.Should().Contain("IsValidDropTarget");
-        chipRow.Should().Contain("ActiveDragSourcePerson");
-        chipRow.Should().Contain("RowPersonIndex");
-        chipButton.Should().Contain("aria-grabbed");
-        chipRow.Should().Contain("ShowHeightSteppers");
-        chipRow.Should().Contain("feeding-beat-step");
-        chipRow.Should().Contain("feeding-beat-target-pill");
-        chipRow.Should().Contain("TargetPills");
-        chipRow.Should().Contain("feeding-beat-row-editing");
-        chipButton.Should().Contain("@onpointermove");
-        chipButton.Should().Contain("@onpointerup");
-        chipRow.Should().Contain("FeedingThrowChipPointerDrag");
-        css.Should().Contain("touch-action: none");
-        css.Should().Contain(".lab-overview-meta");
-        css.Should().Contain(".lab-overview-row.is-editing-throw");
-        css.Should().Contain("--lab-throw-editor-chip-offset");
-        css.Should().Contain(".feeding-beat-step");
-        css.Should().Contain(".feeding-beat.is-dragging");
-        css.Should().Contain(".feeding-beat.is-drop-target");
-        css.Should().Contain(".feeding-beat.is-drop-invalid");
     }
 
     [Test]

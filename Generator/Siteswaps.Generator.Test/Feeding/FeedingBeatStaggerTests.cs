@@ -29,32 +29,14 @@ public class FeedingBeatStaggerTests
     public void FeedingPage_Css_Offsets_Throws_By_Stagger_Fraction()
     {
         var css = ReadGeneratorSource(
-            Path.Combine("Components", "Feeding", "FeedingPage.razor.css")
+            Path.Combine("..", "..", "Siteswaps.Components", "Details", "PatternTable.razor.css")
+        );
+        var table = ReadGeneratorSource(
+            Path.Combine("..", "..", "Siteswaps.Components", "Details", "PatternTable.razor")
         );
 
-        css.Should()
-            .Contain(
-                "--feeding-stagger",
-                "combination view must shift feeding-juggler-throws by TimeZone"
-            );
-        css.Should()
-            .Contain(
-                "(44px + 8px)",
-                "stagger must use chip pitch (min-width + gap), matching Details"
-            );
-        css.Should()
-            .Contain(
-                "--feeding-jugglers",
-                "half beat for 2-person pairs is stagger * pitch / jugglers"
-            );
-        css.Should()
-            .NotContain(
-                "margin-left: calc(",
-                "margin and transform used together double the intended half-beat offset"
-            );
-        css.Split("var(--feeding-stagger", StringSplitOptions.None)
-            .Should()
-            .HaveCount(2, "the TimeZone offset must be applied exactly once");
+        css.Should().Contain("--pattern-phase").And.Contain("(44px + 8px)");
+        table.Should().Contain("--pattern-phase-count").And.Contain("row.StaggerCount");
     }
 
     [Test]
