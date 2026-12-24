@@ -41,9 +41,18 @@ jobs:
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/bombadil"
+          set +e
           aspire start --apphost Juggling.AppHost/Juggling.AppHost.csproj \
             --format Json > "$RUNNER_TEMP/bombadil/aspire-start.json" \
             2> "$RUNNER_TEMP/bombadil/aspire.log"
+          aspire_exit_code=$?
+          set -e
+          echo "aspire_exit_code=$aspire_exit_code" >> "$GITHUB_OUTPUT"
+          if [[ "$aspire_exit_code" != 0 ]]; then
+            cat "$RUNNER_TEMP/bombadil/aspire-start.json" || true
+            cat "$RUNNER_TEMP/bombadil/aspire.log" || true
+            exit "$aspire_exit_code"
+          fi
 
       - name: Wait for Aspire application and capture endpoint
         if: steps.aspire.outcome == 'success'
