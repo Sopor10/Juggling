@@ -17,7 +17,18 @@ public sealed class BrowserLocalStorage(IJSRuntime jsRuntime) : IBrowserLocalSto
             cancellationToken,
             key
         );
-        return json is null ? default : JsonSerializer.Deserialize(json, typeInfo);
+        if (json is null)
+            return default;
+
+        try
+        {
+            return JsonSerializer.Deserialize(json, typeInfo);
+        }
+        catch (JsonException)
+        {
+            // A stale or damaged entry must not prevent the application from rendering.
+            return default;
+        }
     }
 
     public async ValueTask SetItemAsync<T>(
