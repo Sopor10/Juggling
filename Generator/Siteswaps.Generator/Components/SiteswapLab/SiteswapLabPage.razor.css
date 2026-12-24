@@ -786,6 +786,11 @@ button:disabled {
 }
 
 @media (max-width: 480px) {
+    .lab-config {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
     .lab-cell-controls {
         grid-template-columns: 1fr;
     }
