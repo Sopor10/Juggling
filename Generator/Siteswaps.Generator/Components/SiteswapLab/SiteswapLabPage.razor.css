@@ -13,8 +13,8 @@
 }
 
 .lab-passing-overview {
-    --lab-chip-size: 48px;
-    --lab-chip-gap: 10px;
+    --lab-chip-size: 44px;
+    --lab-chip-gap: 8px;
     --lab-throw-step-height: 32px;
     --lab-throw-target-height: 28px;
     --lab-throw-editor-gap: 4px;
@@ -619,16 +619,6 @@
 ::deep .lab-overview-person strong {
     font-size: 1rem;
     line-height: 1;
-}
-
-::deep .lab-overview-throws {
-    transform: translateX(
-        calc(
-            var(--lab-phase, 0)
-            * (var(--lab-chip-size, 48px) + var(--lab-chip-gap, 10px))
-            / var(--lab-phase-count, 1)
-        )
-    );
 }
 
 ::deep .lab-pattern-footer {

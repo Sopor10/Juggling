@@ -45,3 +45,32 @@
     align-items: center;
     justify-content: center;
 }
+
+.pattern-table-throws {
+    position: relative;
+    left: calc(var(--pattern-phase, 0) * (44px + 8px) / var(--pattern-phase-count, 1));
+}
+
+.pattern-table-throws ::deep .sdv-beat-row,
+.pattern-table-throws ::deep .feeding-beat-row,
+.pattern-table-throws ::deep .feeding-beat-chip-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    width: max-content;
+}
+
+.pattern-table-throws ::deep .sdv-beat,
+.pattern-table-throws ::deep .feeding-beat {
+    box-sizing: border-box;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 8px;
+    border-radius: var(--decision-radius-compact);
+    font-family: var(--decision-font-display);
+    font-weight: 800;
+}

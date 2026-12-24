@@ -1,0 +1,15 @@
+@namespace Siteswaps.Components.Details
+
+<button type="button" class="table-visibility-toggle" aria-controls="@Controls"
+        aria-expanded="@(Expanded ? "true" : "false")"
+        @onclick="() => ExpandedChanged.InvokeAsync(!Expanded)">
+    @(Expanded ? HideLabel : ShowLabel)
+</button>
+
+@code {
+    [Parameter, EditorRequired] public string Controls { get; set; } = "";
+    [Parameter] public bool Expanded { get; set; }
+    [Parameter] public EventCallback<bool> ExpandedChanged { get; set; }
+    [Parameter] public string ShowLabel { get; set; } = "Tabelle einblenden";
+    [Parameter] public string HideLabel { get; set; } = "Tabelle ausblenden";
+}

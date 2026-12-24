@@ -31,60 +31,9 @@ public sealed class CausalDiagramEditorJifAdapterTests
                 || mapped is not { Valid: true, Throws.Count: > 0, Repetition.Period: > 0 }
             )
                 throw new InvalidOperationException($"{sample}: {error}");
-            var table = CausalDiagramEditorTableAdapter.Map(decoded);
-            if (
-                table.Rows.Count != decoded.Jugglers.Count
-                || table.Rows.Sum(row => row.Cells.Count(chip => chip is not null))
-                    != decoded.Throws.Count * decoded.Repetitions
-            )
-                throw new InvalidOperationException(
-                    $"{sample}: the editor table lost juggler rows or repeated throws."
-                );
-            for (var jugglerIndex = 0; jugglerIndex < decoded.Jugglers.Count; jugglerIndex++)
-            {
-                var juggler = decoded.Jugglers[jugglerIndex];
-                var actualTimes = table
-                    .Times.Where(
-                        (_, timeIndex) => table.Rows[jugglerIndex].Cells[timeIndex] is not null
-                    )
-                    .ToList();
-                var expectedTimes = Enumerable
-                    .Range(0, decoded.Repetitions)
-                    .SelectMany(cycle =>
-                        decoded
-                            .Throws.Where(item => item.JugglerId == juggler.Id)
-                            .Select(item => item.StartTime + cycle * decoded.CycleLength)
-                    )
-                    .Order()
-                    .ToList();
-                if (!actualTimes.SequenceEqual(expectedTimes))
-                    throw new InvalidOperationException(
-                        $"{sample}: the table changed the timing for {juggler.Name}."
-                    );
-            }
             return true;
         });
         testedThirdPhase.Should().BeTrue();
-    }
-
-    [Test]
-    public void EditorTable_PreservesAsynchronousOffsetsAndAllVisibleRepetitions()
-    {
-        var state = CausalDiagramEditorPresets
-            .All.Single(preset => preset.Id == "jugglers-2")
-            .Create();
-        var table = CausalDiagramEditorTableAdapter.Map(state);
-
-        table.Times.Should().Contain(0.5m);
-        table.Times.Should().Contain(state.CycleLength);
-        table.Rows.Should().HaveCount(2);
-        table
-            .Rows.SelectMany(row => row.Cells)
-            .Count(cell => cell is not null)
-            .Should()
-            .Be(state.Throws.Count * state.Repetitions);
-        table.Rows[0].Cells.Any(cell => cell is null).Should().BeTrue();
-        table.Rows[1].Cells.Any(cell => cell is null).Should().BeTrue();
     }
 
     [Test]

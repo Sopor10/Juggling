@@ -35,7 +35,7 @@
                         }
                     </div>
                     <div class="pattern-table-throws @ThrowsClass"
-                         style="--sdv-stagger:@row.Stagger;--sdv-jugglers:@row.StaggerCount;--feeding-stagger:@row.Stagger;--feeding-jugglers:@row.StaggerCount;--lab-phase:@row.Phase;--lab-phase-count:@row.PhaseCount">
+                         style="--pattern-phase:@(row.PhaseCount > 1 ? row.Phase : row.Stagger);--pattern-phase-count:@(row.PhaseCount > 1 ? row.PhaseCount : row.StaggerCount);--sdv-stagger:@row.Stagger;--sdv-jugglers:@row.StaggerCount;--feeding-stagger:@row.Stagger;--feeding-jugglers:@row.StaggerCount;--lab-phase:@row.Phase;--lab-phase-count:@row.PhaseCount">
                         @RowTemplate(row)
                     </div>
                 </div>

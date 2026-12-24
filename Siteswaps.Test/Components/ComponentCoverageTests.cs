@@ -120,6 +120,25 @@ public sealed class LightweightComponentRenderingTests
     }
 
     [Test]
+    public async Task TableVisibilityToggleRequestsExpansionAndReflectsState()
+    {
+        using var context = DesignFixtureTestSupport.CreateContext();
+        bool? requested = null;
+        var cut = context.Render<TableVisibilityToggle>(parameters =>
+            parameters
+                .Add(component => component.Controls, "throw-table")
+                .Add(component => component.ExpandedChanged, value => requested = value)
+        );
+
+        Assert.That(cut.Find("button").GetAttribute("aria-expanded"), Is.EqualTo("false"));
+        Assert.That(cut.Find("button").GetAttribute("aria-controls"), Is.EqualTo("throw-table"));
+        await cut.Find("button").ClickAsync();
+        Assert.That(requested, Is.True);
+        cut.Render(parameters => parameters.Add(component => component.Expanded, true));
+        Assert.That(cut.Find("button").GetAttribute("aria-expanded"), Is.EqualTo("true"));
+    }
+
+    [Test]
     public async Task PatternTableRendersOptionalSlotsAndRotationControls()
     {
         using var context = DesignFixtureTestSupport.CreateContext();

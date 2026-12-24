@@ -1,0 +1,15 @@
+.table-visibility-toggle {
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 2px solid var(--decision-color-border-subtle);
+    border-radius: var(--decision-radius-control);
+    background: var(--decision-color-white);
+    color: var(--decision-color-brand-strong);
+    font: 700 1rem var(--decision-font-display);
+    cursor: pointer;
+}
+
+.table-visibility-toggle:focus-visible {
+    outline: 3px solid var(--decision-color-focus);
+    outline-offset: 2px;
+}

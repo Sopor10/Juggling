@@ -133,10 +133,6 @@
     line-height: 1;
 }
 
-.sdv-hero-jugglers ::deep .sdv-hero-throws {
-    margin-left: calc(var(--sdv-stagger, 0) * (44px + 8px) / var(--sdv-jugglers, 2));
-}
-
 .sdv-hero-throws ::deep .sdv-beat-row {
     margin: 0;
     flex-wrap: nowrap;
@@ -213,4 +209,31 @@
 
 .sdv-hero-jugglers ::deep .sdv-start-props-legend .sdv-start-props-hand {
     font-size: 11px;
+}
+
+.sdv-hero-jugglers {
+    width: max-content;
+    min-width: 0;
+    max-width: 100%;
+    align-items: stretch;
+}
+
+.sdv-hero-jugglers-body {
+    min-width: 0;
+}
+
+.sdv-hero-jugglers ::deep .pattern-table-rows {
+    overflow-x: auto;
+    box-sizing: border-box;
+    padding-right: 26px;
+}
+
+@media (max-width: 600px) {
+    .sdv-hero-jugglers ::deep .sdv-hero-footer {
+        padding-left: 0;
+    }
+
+    .sdv-hero-jugglers ::deep .sdv-throw-mode {
+        margin-left: 0;
+    }
 }
