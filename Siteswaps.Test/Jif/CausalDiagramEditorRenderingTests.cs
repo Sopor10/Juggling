@@ -43,7 +43,10 @@ public sealed class CausalDiagramEditorRenderingTests
         Assert.That(cut.Find("svg[aria-label='Kausales Jonglierdiagramm']"), Is.Not.Null);
         Assert.That(cut.Markup, Does.Contain("data-throw-id="));
         Assert.That(cut.Markup, Does.Not.Contain("diagram-options"));
-        Assert.That(cut.FindAll(".causal-editor-table-toggle, .causal-editor-pattern-table"), Is.Empty);
+        Assert.That(
+            cut.FindAll(".causal-editor-table-toggle, .causal-editor-pattern-table"),
+            Is.Empty
+        );
         await DesignFixtureTestSupport.VerifyHtmlAsync(cut);
     }
 
@@ -147,7 +150,10 @@ public sealed class CausalDiagramEditorRenderingTests
         );
 
         Assert.That(cut.FindAll(".throw-hit-target"), Is.Not.Empty);
-        Assert.That(cut.FindAll(".causal-editor-table-toggle, .causal-editor-pattern-table"), Is.Empty);
+        Assert.That(
+            cut.FindAll(".causal-editor-table-toggle, .causal-editor-pattern-table"),
+            Is.Empty
+        );
         Assert.That(cut.Find("button[aria-label='Jongleur hinzufügen']"), Is.Not.Null);
         await DesignFixtureTestSupport.VerifyHtmlAsync(cut);
     }
