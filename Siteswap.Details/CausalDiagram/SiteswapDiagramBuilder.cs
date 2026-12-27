@@ -277,9 +277,9 @@ public record DiagramSet(
                 ? targetBeatDuration
                 : TimeStretchFactor;
         var height = arrows[0].Step + 2m * beatDuration;
-        if (height <= 0 || decimal.Truncate(height) != height || height > int.MaxValue)
+        if (height < 0 || decimal.Truncate(height) != height || height > int.MaxValue)
             throw new InvalidOperationException(
-                "The causal arrow does not define a positive integral throw height."
+                "The causal arrow does not define a nonnegative integral throw height."
             );
         return decimal.ToInt32(height);
     }
