@@ -135,7 +135,7 @@ public static class CausalDiagramEditorJifAdapter
             var targetBeatDuration = state.CycleLength / rowCounts[targetJugglerIndex];
             duration = targetTime - node.StartTime + 2m * targetBeatDuration;
             scaleInputs.Add(targetTime);
-            if (duration <= 0 || duration > int.MaxValue)
+            if (duration < 0 || duration > int.MaxValue)
                 return false;
 
             durations.Add(node.Id, duration);

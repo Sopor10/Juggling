@@ -13,6 +13,63 @@ namespace Siteswaps.Test.CausalDiagram;
 public sealed class CausalDiagramEditorJifAdapterTests
 {
     [Test]
+    public void CustomPatternWithZeroDuration_MapsToPassist()
+    {
+        var state = new CausalDiagramEditorState
+        {
+            PresetId = "custom",
+            ActiveJugglerId = "P1",
+            CycleLength = 35,
+            Jugglers = [new("P1", "A"), new("P2", "B")],
+            Throws =
+            [
+                new("P1-1", "P1", "R", 0),
+                new("P1-2", "P1", "L", 5),
+                new("P1-3", "P1", "R", 10),
+                new("P1-4", "P1", "L", 15),
+                new("P1-5", "P1", "R", 20),
+                new("P1-6", "P1", "L", 25),
+                new("P1-7", "P1", "R", 30),
+                new("P2-1", "P2", "R", 0),
+                new("P2-2", "P2", "L", 7),
+                new("P2-3", "P2", "R", 14),
+                new("P2-4", "P2", "L", 21),
+                new("P2-5", "P2", "R", 28),
+            ],
+            CausalEdges =
+            [
+                new("feed-P1-1", "P1-1", "P2-5", -1),
+                new("feed-P1-2", "P1-2", "P2-1", 0),
+                new("feed-P1-3", "P1-3", "P1-2", 0),
+                new("feed-P1-4", "P1-4", "P1-1", 1),
+                new("feed-P1-5", "P1-5", "P1-4", 0),
+                new("feed-P1-6", "P1-6", "P1-5", 0),
+                new("feed-P1-7", "P1-7", "P1-6", 0),
+                new("feed-P2-1", "P2-1", "P2-4", -1),
+                new("feed-P2-2", "P2-2", "P1-3", 0),
+                new("feed-P2-3", "P2-3", "P2-2", 0),
+                new("feed-P2-4", "P2-4", "P2-3", 0),
+                new("feed-P2-5", "P2-5", "P1-7", 0),
+            ],
+        };
+
+        CausalDiagramEditorJifAdapter
+            .TryCreateDiagramSet(state, out var diagram, out var error)
+            .Should()
+            .BeTrue(error);
+        diagram!.Throws.Select(node => diagram.HeightOf(node)).Should().Contain(0);
+        CausalDiagramEditorJifAdapter
+            .TryMap(state, out var mapped, out error)
+            .Should()
+            .BeTrue(error);
+        mapped!.Throws.Should().OnlyContain(node => node.Duration > 0);
+
+        var edgeIndex = state.CausalEdges.FindIndex(edge => edge.FromThrowId == "P2-1");
+        state.CausalEdges[edgeIndex] = state.CausalEdges[edgeIndex] with { CycleOffset = -2 };
+        CausalDiagramEditorJifAdapter.TryCreateDiagramSet(state, out _, out _).Should().BeFalse();
+    }
+
+    [Test]
     public void ValidFactoryGeneratedPatternsIncludingThirdPhases_MapToPeriodicJif()
     {
         var testedThirdPhase = false;

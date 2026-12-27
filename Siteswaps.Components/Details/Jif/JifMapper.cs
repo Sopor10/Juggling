@@ -299,7 +299,8 @@ public static class JifMapper
         foreach (var node in diagram.Throws.OrderBy(node => node.Time))
         {
             var height = diagram.HeightOf(node);
-            if (height is null)
+            // A zero-height slot has no prop to animate.
+            if (height is null or 0)
                 continue;
             if (!handIndices.TryGetValue(node.Hand, out var from))
                 throw new ArgumentException(
