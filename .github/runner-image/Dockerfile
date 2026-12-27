@@ -1,5 +1,5 @@
 # Juggling's Microsandbox Actions runner image.
-ARG PLAYWRIGHT_VERSION=1.66.0
+ARG PLAYWRIGHT_VERSION=1.66.1
 FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-jammy AS playwright-base
 FROM ghcr.io/actions/actions-runner:2.339.1 AS actions-runner
 FROM playwright-base
