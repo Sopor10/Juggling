@@ -142,6 +142,25 @@
     background-size: 5px 5px;
 }
 
+/* Keep unrelated throws available for selection while reducing their emphasis. */
+::deep .feeding-beat.is-unrelated {
+    background: #f3f3f4;
+    border-color: transparent;
+    color: #62616a;
+    box-shadow: none;
+}
+
+::deep .feeding-beat.is-unrelated:hover,
+::deep .feeding-beat.is-unrelated:focus-visible {
+    background: var(--decision-color-border-subtle);
+    color: var(--decision-color-text-strong);
+}
+
+::deep .feeding-beat.is-unrelated:focus-visible {
+    outline: 2px solid var(--decision-color-brand-strong);
+    outline-offset: 2px;
+}
+
 .lab-config {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

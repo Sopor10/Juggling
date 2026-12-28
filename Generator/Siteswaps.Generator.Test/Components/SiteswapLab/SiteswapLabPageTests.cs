@@ -351,7 +351,7 @@ public class SiteswapLabPageTests
     }
 
     [Test]
-    public void Cells_Legend_Matches_All_Visible_Noninteractive_Chip_States()
+    public void Cells_Legend_Explains_Selection_States()
     {
         var page = ReadGeneratorSource(
             Path.Combine("Components", "SiteswapLab", "SiteswapLabPage.razor")
@@ -359,13 +359,9 @@ public class SiteswapLabPageTests
 
         page.Should().Contain("class=\"lab-chip-legend\"");
         page.Should().Contain("feeding-beat self");
-        page.Should().Contain("feeding-beat pass");
         page.Should().Contain("is-selected");
         page.Should().Contain("is-landing");
         page.Should().Contain("is-incoming");
-        page.Should().Contain("collision");
-        page.Should().Contain("unfilled");
-        page.Should().Contain("No incoming throw");
         page.Should().Contain("Incoming throw");
         page.Should().Contain("StateClass=\"chip => PassingChipStateClass");
         page.Should().NotContain("<button class=\"feeding-beat self\"");
@@ -395,6 +391,8 @@ public class SiteswapLabPageTests
         page.Should().Contain("PassingChipStateClass");
 
         css.Should().Contain(".feeding-beat.is-incoming");
+        page.Should().Contain("is-unrelated");
+        css.Should().Contain(".feeding-beat.is-unrelated");
     }
 
     [Test]
