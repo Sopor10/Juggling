@@ -10,90 +10,89 @@ public static class SiteswapPlaygroundLink
 
     public static string Create(string json) =>
         "https://diagonalrewards.com/juggling/siteswap-playground/?tab=jif&subtab=jif-editor&jif="
-        + Uri.EscapeDataString(Compress(json));
+        + Uri.EscapeDataString(new Encoder().Compress(json));
 
-    private static string Compress(string input)
+    private sealed class Encoder
     {
-        var dictionary = new Dictionary<string, int>(StringComparer.Ordinal);
-        var pending = new HashSet<string>(StringComparer.Ordinal);
-        var output = new StringBuilder();
-        var nextCode = 3;
-        var width = 2;
-        var remaining = 2;
-        var buffer = 0;
-        var bitCount = 0;
+        private readonly Dictionary<string, int> _dictionary = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _pending = new(StringComparer.Ordinal);
+        private readonly StringBuilder _output = new();
+        private int _nextCode = 3;
+        private int _width = 2;
+        private int _remaining = 2;
+        private int _buffer;
+        private int _bitCount;
 
-        void Write(int value, int bits)
+        public string Compress(string input)
+        {
+            var current = "";
+            foreach (var character in input)
+            {
+                var symbol = character.ToString();
+                if (_dictionary.TryAdd(symbol, _nextCode))
+                {
+                    _nextCode++;
+                    _pending.Add(symbol);
+                }
+
+                var combined = current + symbol;
+                if (_dictionary.ContainsKey(combined))
+                {
+                    current = combined;
+                    continue;
+                }
+
+                Emit(current);
+                _dictionary.Add(combined, _nextCode++);
+                current = symbol;
+            }
+
+            if (current.Length > 0)
+                Emit(current);
+
+            Write(2, _width);
+            _output.Append(Alphabet[_buffer << (6 - _bitCount)]);
+            return _output.ToString();
+        }
+
+        private void Write(int value, int bits)
         {
             for (var i = 0; i < bits; i++)
             {
-                buffer = (buffer << 1) | (value & 1);
+                _buffer = (_buffer << 1) | (value & 1);
                 value >>= 1;
-                if (++bitCount != 6)
+                if (++_bitCount != 6)
                     continue;
 
-                output.Append(Alphabet[buffer]);
-                buffer = 0;
-                bitCount = 0;
+                _output.Append(Alphabet[_buffer]);
+                _buffer = 0;
+                _bitCount = 0;
             }
         }
 
-        void Advance()
+        private void Advance()
         {
-            if (--remaining != 0)
+            if (--_remaining != 0)
                 return;
 
-            remaining = 1 << width;
-            width++;
+            _remaining = 1 << _width;
+            _width++;
         }
 
-        void Emit(string word)
+        private void Emit(string word)
         {
-            if (pending.Remove(word))
+            if (_pending.Remove(word))
             {
                 var character = word[0];
-                Write(character < 256 ? 0 : 1, width);
+                Write(character < 256 ? 0 : 1, _width);
                 Write(character, character < 256 ? 8 : 16);
                 Advance();
             }
             else
             {
-                Write(dictionary[word], width);
+                Write(_dictionary[word], _width);
             }
             Advance();
         }
-
-        var current = "";
-        foreach (var character in input)
-        {
-            var symbol = character.ToString();
-            if (dictionary.TryAdd(symbol, nextCode))
-            {
-                nextCode++;
-                pending.Add(symbol);
-            }
-
-            var combined = current + symbol;
-            if (dictionary.ContainsKey(combined))
-            {
-                current = combined;
-                continue;
-            }
-
-            Emit(current);
-            dictionary.Add(combined, nextCode++);
-            current = symbol;
-        }
-
-        if (current.Length > 0)
-            Emit(current);
-
-        Write(2, width);
-        do
-        {
-            Write(0, 1);
-        } while (bitCount != 0);
-
-        return output.ToString();
     }
 }
