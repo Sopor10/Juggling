@@ -6,6 +6,9 @@
     <SuppressTrimAnalysisWarnings>false</SuppressTrimAnalysisWarnings>
     <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2026;IL2065;IL2072;IL2091;IL2110;IL2111</WarningsNotAsErrors>
     <ILLinkTreatWarningsAsErrors>false</ILLinkTreatWarningsAsErrors>
+    <!-- The host page starts Blazor explicitly. The GitHub Pages loader also
+         calls Blazor.start(), which would start the runtime twice. -->
+    <GHPagesInjectBrotliLoader>false</GHPagesInjectBrotliLoader>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <RunAOTCompilation>true</RunAOTCompilation>
