@@ -233,16 +233,22 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
         var stage = animation.Locator(".passist-animation-stage");
         await Assertions.Expect(stage).ToBeVisibleAsync();
         await Assertions
-            .Expect(animation.FrameLocator(".passist-animation-frame").Locator(".test-passist-widget"))
+            .Expect(
+                animation.FrameLocator(".passist-animation-frame").Locator(".test-passist-widget")
+            )
             .ToHaveAttributeAsync("data-time-scale", "2");
         await Assertions
-            .Expect(animation.FrameLocator(".passist-animation-frame").Locator(".test-passist-widget"))
+            .Expect(
+                animation.FrameLocator(".passist-animation-frame").Locator(".test-passist-widget")
+            )
             .ToHaveAttributeAsync("data-throws", "60");
 
         await SelectPresetAsync(session.Page, "siteswap-3");
         await Assertions.Expect(stage).ToBeVisibleAsync();
         await Assertions
-            .Expect(animation.FrameLocator(".passist-animation-frame").Locator(".test-passist-widget"))
+            .Expect(
+                animation.FrameLocator(".passist-animation-frame").Locator(".test-passist-widget")
+            )
             .ToHaveAttributeAsync("data-time-scale", "1");
         await SelectPresetAsync(session.Page, "custom");
         await Assertions
@@ -253,7 +259,9 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
         await SelectPresetAsync(session.Page, "feeding-7-5");
         await Assertions.Expect(stage).ToBeVisibleAsync();
         await Assertions
-            .Expect(animation.FrameLocator(".passist-animation-frame").Locator(".test-passist-widget"))
+            .Expect(
+                animation.FrameLocator(".passist-animation-frame").Locator(".test-passist-widget")
+            )
             .ToHaveAttributeAsync("data-throws", "24");
     }
 
@@ -262,12 +270,14 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
     {
         var browser = Host.Fixture.Context?.Browser
             ?? throw new InvalidOperationException("Playwright browser is not available.");
-        await using var context = await browser.NewContextAsync(new BrowserNewContextOptions
-        {
-            IsMobile = true,
-            HasTouch = true,
-            ViewportSize = new ViewportSize { Width = 390, Height = 844 },
-        });
+        await using var context = await browser.NewContextAsync(
+            new BrowserNewContextOptions
+            {
+                IsMobile = true,
+                HasTouch = true,
+                ViewportSize = new ViewportSize { Width = 390, Height = 844 },
+            }
+        );
         await BlazorTestServerProxy.InstallAsync(context, Host.Fixture);
         await E2ECulture.InstallAsync(context);
         var page = await context.NewPageAsync();
