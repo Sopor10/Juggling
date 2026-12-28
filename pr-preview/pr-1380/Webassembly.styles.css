@@ -1,6 +1,6 @@
-@import '_content/Siteswaps.Components/Siteswaps.Components.r47b8brab9.bundle.scp.css';
+@import '_content/Siteswaps.Components/Siteswaps.Components.fphysjnzoe.bundle.scp.css';
 @import '_content/Siteswaps.Design.Fixtures/Siteswaps.Design.Fixtures.81szxd7lv9.bundle.scp.css';
-@import '_content/Siteswaps.Generator/Siteswaps.Generator.pssjfbh1v7.bundle.scp.css';
+@import '_content/Siteswaps.Generator/Siteswaps.Generator.xzsvets1w7.bundle.scp.css';
 @import '_content/Siteswaps.Jif.Components/Siteswaps.Jif.Components.a617jdzwnq.bundle.scp.css';
 
 /* /Shared/MainLayout.razor.rz.scp.css */
@@ -15,6 +15,13 @@
     height: 100dvh;
     max-height: 100dvh;
     overflow: hidden;
+}
+
+.page:has(.passing-intro)[b-eywtt48i3v] {
+    height: auto;
+    min-height: 100vh;
+    max-height: none;
+    overflow: visible;
 }
 
 main[b-eywtt48i3v] {
@@ -41,6 +48,13 @@ main[b-eywtt48i3v] {
 
 .content:has(.wizard-page)[b-eywtt48i3v] {
     overflow: hidden;
+}
+
+.content:has(.passing-intro)[b-eywtt48i3v] {
+    display: block;
+    flex: 1 0 auto;
+    min-height: auto;
+    overflow: visible;
 }
 /* /Shared/NavMenu.razor.rz.scp.css */
 .pznav[b-qldtb9oj5f] {
