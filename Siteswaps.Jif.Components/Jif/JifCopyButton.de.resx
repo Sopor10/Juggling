@@ -7,4 +7,5 @@
   <data name="Copy JIF" xml:space="preserve"><value>JIF kopieren</value></data>
   <data name="JIF copied to clipboard" xml:space="preserve"><value>JIF in die Zwischenablage kopiert.</value></data>
   <data name="Could not copy JIF" xml:space="preserve"><value>JIF konnte nicht kopiert werden.</value></data>
+  <data name="Open in Siteswap Playground (new tab)" xml:space="preserve"><value>Im Siteswap Playground öffnen (neuer Tab)</value></data>
 </root>
