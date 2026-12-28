@@ -26,7 +26,7 @@
     <div class="wizard-steps causal-wizard-steps">
       @if (!Embedded)
       {
-      <WizardStepPanel StepIndex="0" IsActive="@(!Embedded && _wizardStep == 1)">
+      <WizardStepPanel StepIndex="0" IsActive="@(_wizardStep == 1)">
         <section class="editor-setup">
           <div class="editor-setup-grid">
             <section class="editor-field editor-setup-preset" aria-label="Diagrammvorlage">
