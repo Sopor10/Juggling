@@ -19,13 +19,16 @@ self.addEventListener('message', event => {
 // Blazor-managed offline cache isolated to its own scope.
 const cacheNamePrefix = `offline-cache-${encodeURIComponent(self.registration.scope)}-`;
 const cacheName = `${cacheNamePrefix}${self.assetsManifest.version}`;
-const offlineAssetsInclude = [ /\.dll$/, /\.pdb$/, /\.wasm/, /\.html/, /\.js$/, /\.json$/, /\.css$/, /\.woff$/, /\.png$/, /\.jpe?g$/, /\.gif$/, /\.ico$/, /\.blat$/, /\.dat$/, /\.br$/ ];
+const offlineAssetsInclude = [ /\.dll$/, /\.pdb$/, /\.wasm/, /\.html/, /\.js$/, /\.json$/, /\.css$/, /\.woff2?$/, /\.(?:ttf|otf|eot)$/, /\.png$/, /\.jpe?g$/, /\.gif$/, /\.svg$/, /\.webp$/, /\.webmanifest$/, /\.ico$/, /\.blat$/, /\.dat$/, /\.br$/ ];
 const offlineAssetsExclude = [ /^service-worker\.js$/ ];
 
 // The app is hosted at the root and under per-PR GitHub Pages paths.
 const base = self.registration.scope;
 const baseUrl = new URL(base, self.origin);
-const manifestUrlList = self.assetsManifest.assets.map(asset => new URL(asset.url, baseUrl).href);
+const cachedAssetUrls = new Set(self.assetsManifest.assets
+    .filter(asset => offlineAssetsInclude.some(pattern => pattern.test(asset.url)))
+    .filter(asset => !offlineAssetsExclude.some(pattern => pattern.test(asset.url)))
+    .map(asset => new URL(asset.url, baseUrl).href));
 
 async function onInstall(event) {
     console.info('Service worker: Install');
@@ -51,65 +54,32 @@ async function onActivate(event) {
         .map(key => caches.delete(key)));
 }
 
-function shouldUseNetworkFirst(request, requestUrl) {
-    if (request.mode === 'navigate') {
-        return true;
-    }
-
-    const path = requestUrl.pathname;
-    return path.endsWith('/index.html')
-        || path.endsWith('index.html')
-        || path.endsWith('service-worker-assets.js')
-        || path.endsWith('dotnet.js')
-        || path.includes('/_framework/');
-}
-
-async function networkFirst(cache, cacheKey, networkRequest) {
-    try {
-        const networkResponse = await fetch(networkRequest);
-        if (networkResponse?.ok) {
-            await cache.put(cacheKey, networkResponse.clone());
-            return networkResponse;
-        }
-    } catch (error) {
-        console.warn('Service worker: network-first fetch failed, using cache', error);
-    }
-
-    return cache.match(cacheKey);
-}
-
 async function onFetch(event) {
-    // PR previews live under /pr-preview/ on the same origin. Never intercept them —
-    // otherwise this root-scoped worker serves the production index.html for those URLs.
-    const requestUrl = new URL(event.request.url);
-    if (requestUrl.pathname.startsWith('/pr-preview/')) {
-        return fetch(event.request);
+    const request = event.request;
+    const url = new URL(request.url);
+
+    // A root worker can receive preview requests before a preview has its own
+    // worker. A preview worker must still handle requests within its own scope.
+    if (request.method !== 'GET' || url.origin !== baseUrl.origin ||
+        !url.href.startsWith(baseUrl.href) ||
+        (baseUrl.pathname === '/' && url.pathname.startsWith('/pr-preview/'))) {
+        return fetch(request);
     }
 
-    if (event.request.method !== 'GET') {
-        return fetch(event.request);
-    }
+    // Serve one complete published version until the replacement worker is
+    // activated. Mixing a network index or framework file with this worker's
+    // cached assets can start incompatible versions together.
+    const cacheKey = request.mode === 'navigate'
+        ? new URL('index.html', baseUrl).href
+        : request.url;
 
-    const shouldServeIndexHtml = event.request.mode === 'navigate'
-        && !manifestUrlList.some(url => url === event.request.url);
-
-    const cache = await caches.open(cacheName);
-    const cacheKey = shouldServeIndexHtml ? 'index.html' : event.request;
-    const networkRequest = shouldServeIndexHtml
-        ? new Request(new URL('index.html', baseUrl).href, { cache: 'no-cache' })
-        : event.request;
-
-    if (shouldUseNetworkFirst(event.request, requestUrl) || shouldServeIndexHtml) {
-        const networkFirstResponse = await networkFirst(cache, cacheKey, networkRequest);
-        if (networkFirstResponse) {
-            return networkFirstResponse;
-        }
-    } else {
-        const cachedResponse = await cache.match(cacheKey);
-        if (cachedResponse) {
-            return cachedResponse;
+    if (request.mode === 'navigate' || cachedAssetUrls.has(cacheKey)) {
+        const cache = await caches.open(cacheName);
+        const cached = await cache.match(cacheKey);
+        if (cached) {
+            return cached;
         }
     }
 
-    return fetch(event.request);
+    return fetch(request);
 }
