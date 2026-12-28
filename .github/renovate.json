@@ -1,51 +1,19 @@
 {
-    "labels": ["dependencies", "hermes-merge"],
+    "labels": [
+        "dependencies",
+        "hermes-merge"
+    ],
     "automerge": true,
     "automergeType": "pr",
     "platformAutomerge": true,
     "packageRules": [
         {
-            "matchPackagePatterns": "^Verify.*",
-            "groupName": ["Verify and dependencies"],
-            "matchUpdateTypes": [
-                "major",
-                "minor",
-                "patch",
-                "pin",
-                "digest"
-            ]
-        },
-        {
-            "matchPackagePatterns": "^Microsoft.AspNetCore.*",
-            "groupName": ["AspNetCore Packages"],
-            "matchUpdateTypes": [
-                "major",
-                "minor",
-                "patch",
-                "pin",
-                "digest"
-            ]
-        },
-        {
-            "matchPackagePatterns": "^Microsoft.Playwright.*",
-            "groupName": ["Playwright Packages"],
-            "matchUpdateTypes": [
-                "major",
-                "minor",
-                "patch",
-                "pin",
-                "digest"
-            ]
-        },
-        {
-            "matchUpdateTypes": [
-                "major",
-                "minor",
-                "patch",
-                "pin",
-                "digest"
-            ]
-        }        
+            "matchPackageNames": [
+                "*"
+            ],
+            "groupName": "All dependencies",
+            "groupSlug": "all-dependencies"
+        }
     ],
-  "branchConcurrentLimit": 6
+    "branchConcurrentLimit": 6
 }
