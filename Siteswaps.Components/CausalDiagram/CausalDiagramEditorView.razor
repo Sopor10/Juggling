@@ -24,7 +24,9 @@
         <p class="editor-notice" role="status">Der Linkzustand war ungültig oder wird nicht unterstützt. Ein neues Diagramm wurde geladen.</p>
     }
     <div class="wizard-steps causal-wizard-steps">
-      <WizardStepPanel StepIndex="0" IsActive="@(!Embedded && _wizardStep == 1)">
+      @if (!Embedded)
+      {
+      <WizardStepPanel StepIndex="0" IsActive="@(_wizardStep == 1)">
         <section class="editor-setup">
           <div class="editor-setup-grid">
             <section class="editor-field editor-setup-preset" aria-label="Diagrammvorlage">
@@ -109,7 +111,8 @@
           }
         </section>
       </WizardStepPanel>
-      <WizardStepPanel StepIndex="1" IsActive="@(Embedded || _wizardStep == 2)">
+      }
+      <WizardStepPanel Embedded="@Embedded" StepIndex="1" IsActive="@(Embedded || _wizardStep == 2)">
       <div class="diagram-shell">
         @if (ShowOptions)
         {

@@ -1,13 +1,25 @@
 @namespace Siteswaps.Components.Layout
 
+@if (Embedded)
+{
+    <section class="@StepClass">
+        @ChildContent
+    </section>
+}
+else
+{
 <section id="@PanelId"
          class="@StepClass"
          aria-hidden="@AriaHiddenValue"
          aria-labelledby="@LabelledBy">
     @ChildContent
 </section>
+}
 
 @code {
+    [Parameter]
+    public bool Embedded { get; set; }
+
     [Parameter]
     public int StepIndex { get; set; }
 
