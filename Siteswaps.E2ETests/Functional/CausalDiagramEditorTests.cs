@@ -1,8 +1,8 @@
 using FluentAssertions;
 using Microsoft.Playwright;
+using NUnit.Framework;
 using PlaywrightTesting.Infrastructure;
 using Siteswaps.Components.CausalDiagram;
-using NUnit.Framework;
 using Program = Siteswaps.E2ETests.Server.Program;
 
 namespace Siteswaps.E2ETests.Functional;
@@ -669,7 +669,9 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
         catch (TimeoutException exception)
         {
             throw new InvalidOperationException(
-                $"Status {response?.Status}, URL {page.Url}, body: {await page.Locator("body").InnerTextAsync()}", exception);
+                $"Status {response?.Status}, URL {page.Url}, body: {await page.Locator("body").InnerTextAsync()}",
+                exception
+            );
         }
         var diagram = page.Locator(".diagram-scroll");
         try

@@ -44,8 +44,10 @@ internal static class HighgateCausalDiagramPresets
         using var stream = typeof(HighgateCausalDiagramPresets).Assembly.GetManifestResourceStream(
             resourceName
         ) ?? throw new InvalidOperationException($"Missing embedded resource {resourceName}.");
-        var patterns = JsonSerializer.Deserialize(stream, HighgateJsonContext.Default.ListHighgatePatternData)
-            ?? throw new InvalidOperationException("The Highgate pattern data is empty.");
+        var patterns = JsonSerializer.Deserialize(
+            stream,
+            HighgateJsonContext.Default.ListHighgatePatternData
+        ) ?? throw new InvalidOperationException("The Highgate pattern data is empty.");
         if (
             patterns
                 .SelectMany(pattern => pattern.Throws)
@@ -134,5 +136,8 @@ internal static class HighgateCausalDiagramPresets
 }
 
 [System.Text.Json.Serialization.JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true)]
-[System.Text.Json.Serialization.JsonSerializable(typeof(List<HighgateCausalDiagramPresets.HighgatePatternData>))]
-internal sealed partial class HighgateJsonContext : System.Text.Json.Serialization.JsonSerializerContext { }
+[System.Text.Json.Serialization.JsonSerializable(
+    typeof(List<HighgateCausalDiagramPresets.HighgatePatternData>)
+)]
+internal sealed partial class HighgateJsonContext
+    : System.Text.Json.Serialization.JsonSerializerContext { }
