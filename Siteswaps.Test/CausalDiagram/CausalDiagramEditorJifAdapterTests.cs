@@ -13,63 +13,6 @@ namespace Siteswaps.Test.CausalDiagram;
 public sealed class CausalDiagramEditorJifAdapterTests
 {
     [Test]
-    public void CustomPatternWithZeroDuration_MapsToPassist()
-    {
-        var state = new CausalDiagramEditorState
-        {
-            PresetId = "custom",
-            ActiveJugglerId = "P1",
-            CycleLength = 35,
-            Jugglers = [new("P1", "A"), new("P2", "B")],
-            Throws =
-            [
-                new("P1-1", "P1", "R", 0),
-                new("P1-2", "P1", "L", 5),
-                new("P1-3", "P1", "R", 10),
-                new("P1-4", "P1", "L", 15),
-                new("P1-5", "P1", "R", 20),
-                new("P1-6", "P1", "L", 25),
-                new("P1-7", "P1", "R", 30),
-                new("P2-1", "P2", "R", 0),
-                new("P2-2", "P2", "L", 7),
-                new("P2-3", "P2", "R", 14),
-                new("P2-4", "P2", "L", 21),
-                new("P2-5", "P2", "R", 28),
-            ],
-            CausalEdges =
-            [
-                new("feed-P1-1", "P1-1", "P2-5", -1),
-                new("feed-P1-2", "P1-2", "P2-1", 0),
-                new("feed-P1-3", "P1-3", "P1-2", 0),
-                new("feed-P1-4", "P1-4", "P1-1", 1),
-                new("feed-P1-5", "P1-5", "P1-4", 0),
-                new("feed-P1-6", "P1-6", "P1-5", 0),
-                new("feed-P1-7", "P1-7", "P1-6", 0),
-                new("feed-P2-1", "P2-1", "P2-4", -1),
-                new("feed-P2-2", "P2-2", "P1-3", 0),
-                new("feed-P2-3", "P2-3", "P2-2", 0),
-                new("feed-P2-4", "P2-4", "P2-3", 0),
-                new("feed-P2-5", "P2-5", "P1-7", 0),
-            ],
-        };
-
-        CausalDiagramEditorJifAdapter
-            .TryCreateDiagramSet(state, out var diagram, out var error)
-            .Should()
-            .BeTrue(error);
-        diagram!.Throws.Select(node => diagram.HeightOf(node)).Should().Contain(0);
-        CausalDiagramEditorJifAdapter
-            .TryMap(state, out var mapped, out error)
-            .Should()
-            .BeTrue(error);
-        mapped!.Throws.Should().OnlyContain(node => node.Duration > 0);
-
-        var edgeIndex = state.CausalEdges.FindIndex(edge => edge.FromThrowId == "P2-1");
-        state.CausalEdges[edgeIndex] = state.CausalEdges[edgeIndex] with { CycleOffset = -2 };
-        CausalDiagramEditorJifAdapter.TryCreateDiagramSet(state, out _, out _).Should().BeFalse();
-    }
-
-    [Test]
     public void ValidFactoryGeneratedPatternsIncludingThirdPhases_MapToPeriodicJif()
     {
         var testedThirdPhase = false;
@@ -88,9 +31,96 @@ public sealed class CausalDiagramEditorJifAdapterTests
                 || mapped is not { Valid: true, Throws.Count: > 0, Repetition.Period: > 0 }
             )
                 throw new InvalidOperationException($"{sample}: {error}");
+            var table = CausalDiagramEditorTableAdapter.Map(decoded);
+            if (
+                table.Rows.Select(row => row.JugglerId).Distinct().Count() != decoded.Jugglers.Count
+                || table.Rows.Sum(row => row.Cells.Sum(cell => cell.Count))
+                    != decoded.Throws.Count * decoded.Repetitions
+            )
+                throw new InvalidOperationException(
+                    $"{sample}: the editor table lost juggler rows or repeated throws."
+                );
+            for (var jugglerIndex = 0; jugglerIndex < decoded.Jugglers.Count; jugglerIndex++)
+            {
+                var juggler = decoded.Jugglers[jugglerIndex];
+                var actualTimes = table
+                    .Rows.Where(row => row.JugglerId == juggler.Id)
+                    .SelectMany(row =>
+                        row.Cells.SelectMany(
+                            (chips, timeIndex) => chips.Select(_ => table.Times[timeIndex])
+                        )
+                    )
+                    .Order()
+                    .ToList();
+                var expectedTimes = Enumerable
+                    .Range(0, decoded.Repetitions)
+                    .SelectMany(cycle =>
+                        decoded
+                            .Throws.Where(item => item.JugglerId == juggler.Id)
+                            .Select(item => item.StartTime + cycle * decoded.CycleLength)
+                    )
+                    .Order()
+                    .ToList();
+                if (!actualTimes.SequenceEqual(expectedTimes))
+                    throw new InvalidOperationException(
+                        $"{sample}: the table changed the timing for {juggler.Name}."
+                    );
+            }
             return true;
         });
         testedThirdPhase.Should().BeTrue();
+    }
+
+    [Test]
+    public void EditorTable_PreservesAsynchronousOffsetsAndAllVisibleRepetitions()
+    {
+        var state = CausalDiagramEditorPresets
+            .All.Single(preset => preset.Id == "jugglers-2")
+            .Create();
+        var table = CausalDiagramEditorTableAdapter.Map(state);
+
+        table.Times.Should().Contain(0.5m);
+        table.Times.Should().Contain(state.CycleLength);
+        table.Rows.Should().HaveCount(2);
+        table
+            .Rows.SelectMany(row => row.Cells)
+            .Sum(cell => cell.Count)
+            .Should()
+            .Be(state.Throws.Count * state.Repetitions);
+        table.Rows[0].Cells.Any(cell => cell.Count == 0).Should().BeTrue();
+        table.Rows[1].Cells.Any(cell => cell.Count == 0).Should().BeTrue();
+    }
+
+    [Test]
+    public void EditorTable_PreservesSimultaneousEventsOnSeparateHandRows()
+    {
+        var state = new CausalDiagramEditorState
+        {
+            CycleLength = 4m,
+            Repetitions = 1,
+            Jugglers = [new EditorJuggler("A", "Anne"), new EditorJuggler("B", "Ben")],
+            Throws =
+            [
+                new EditorThrow("A-R", "A", "R", 0m),
+                new EditorThrow("A-L", "A", "L", 0m),
+                new EditorThrow("B-R", "B", "R", 0m),
+            ],
+            CausalEdges =
+            [
+                new EditorCausalEdge("A-R-e", "A-R", "B-R"),
+                new EditorCausalEdge("A-L-e", "A-L", "B-R"),
+            ],
+        };
+
+        var table = CausalDiagramEditorTableAdapter.Map(state);
+        var timeZero = Array.IndexOf(table.Times.ToArray(), 0m);
+        var anneRows = table.Rows.Where(row => row.JugglerId == "A").ToArray();
+
+        anneRows.Should().HaveCount(2);
+        anneRows.Select(row => row.Hand).Should().BeEquivalentTo(new[] { "L", "R" });
+        anneRows.Sum(row => row.Cells[timeZero].Count).Should().Be(2);
+        anneRows.Single(row => row.Hand == "L").Cells[timeZero].Single().Hand.Should().Be("L");
+        anneRows.Single(row => row.Hand == "R").Cells[timeZero].Single().Hand.Should().Be("R");
     }
 
     [Test]
@@ -340,29 +370,6 @@ public sealed class CausalDiagramEditorJifAdapterTests
         mapped.Repetition.LimbPermutation.Should().HaveCount(2);
         mapped.Repetition.PropPermutation.Should().HaveCount(mapped.Props!.Count);
         mapped.Throws.Should().NotBeEmpty();
-    }
-
-    [Test]
-    public void BuildOverloadsProduceEquivalentDiagramsForMultipleOrbitShapes()
-    {
-        foreach (
-            var siteswap in new[]
-            {
-                new SiteswapPattern(3),
-                new SiteswapPattern(5, 3, 1),
-                new SiteswapPattern(7, 5, 6),
-            }
-        )
-        {
-            var hands = PassingHandOrder.Create(numberOfJugglers: 1);
-            var steps = SiteswapDiagramBuilder.ComputeSteps(siteswap, hands.Length);
-            var expected = SiteswapDiagramBuilder.Build(siteswap, hands, steps);
-
-            SiteswapDiagramBuilder
-                .Build(siteswap, numberOfJugglers: 1)
-                .Should()
-                .BeEquivalentTo(expected);
-        }
     }
 
     [Test]

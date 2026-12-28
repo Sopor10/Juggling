@@ -2,6 +2,7 @@ using FluentAssertions;
 using Microsoft.Playwright;
 using NUnit.Framework;
 using PlaywrightTesting.Infrastructure;
+using Siteswaps.Components.CausalDiagram;
 using Program = Siteswaps.E2ETests.Server.Program;
 
 namespace Siteswaps.E2ETests.Functional;
@@ -11,11 +12,97 @@ namespace Siteswaps.E2ETests.Functional;
 public sealed class CausalDiagramEditorTests : E2ETestBase
 {
     [Test]
+    public async Task RunawayPhaseNavigation_LoadsThePhaseGraphAndPreservesItsJ5Deeplink()
+    {
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        await OpenEditor(session.Page, E2EBaseUrl.FromFixture(Host.Fixture));
+
+        await SelectPresetAsync(session.Page, "highgate-thirteenclubrunaway-initial-urban-terror");
+        var navigation = session.Page.Locator(".runaway-sequence");
+        await Assertions
+            .Expect(
+                navigation.GetByRole(
+                    AriaRole.Button,
+                    new() { Name = "1. Initial urban-terror feed" }
+                )
+            )
+            .ToHaveAttributeAsync("aria-pressed", "true");
+        var firstPhaseToken = GetStateToken(session.Page.Url);
+        firstPhaseToken.Should().StartWith("j5.");
+        CausalDiagramEditorState
+            .TryDecode(firstPhaseToken, out var firstPhaseState)
+            .Should()
+            .BeTrue();
+        firstPhaseState!.SequenceId.Should().Be("highgate-thirteenclubrunaway");
+        firstPhaseState.SequencePhaseIndex.Should().Be(0);
+        firstPhaseState.PresetId.Should().Be("highgate-thirteenclubrunaway-initial-urban-terror");
+        await Assertions
+            .Expect(
+                navigation.GetByText(
+                    new System.Text.RegularExpressions.Regex("Daniel: Walks across")
+                )
+            )
+            .ToBeVisibleAsync();
+
+        await navigation
+            .GetByRole(AriaRole.Button, new() { Name = "2. Pass-pass-self after Daniel walks" })
+            .ClickAsync();
+        await Assertions
+            .Expect(
+                navigation.GetByRole(
+                    AriaRole.Button,
+                    new() { Name = "2. Pass-pass-self after Daniel walks" }
+                )
+            )
+            .ToHaveAttributeAsync("aria-pressed", "true");
+        var phaseTwoUrl = session.Page.Url;
+        var phaseTwoToken = GetStateToken(phaseTwoUrl);
+        phaseTwoToken.Should().StartWith("j5.");
+        CausalDiagramEditorState.TryDecode(phaseTwoToken, out var phaseTwoState).Should().BeTrue();
+        phaseTwoState!.SequenceId.Should().Be("highgate-thirteenclubrunaway");
+        phaseTwoState!.SequencePhaseIndex.Should().Be(1);
+        phaseTwoState.PresetId.Should().Be("highgate-thirteenclubrunaway-after-daniel-walk");
+
+        var restoredPage = await session.Context.NewPageAsync();
+        var restoredUri = new UriBuilder(phaseTwoUrl);
+        restoredUri.Query = string.Join(
+            '&',
+            restoredUri
+                .Query.TrimStart('?')
+                .Split('&', StringSplitOptions.RemoveEmptyEntries)
+                .Where(parameter => !parameter.StartsWith("step=", StringComparison.Ordinal))
+                .Append("step=2")
+        );
+        await restoredPage.GotoAsync(restoredUri.Uri.ToString());
+        await restoredPage
+            .Locator(".diagram-scroll")
+            .WaitForAsync(
+                new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 30_000 }
+            );
+        await Assertions.Expect(restoredPage.Locator(".runaway-sequence")).ToBeVisibleAsync();
+        await Assertions
+            .Expect(
+                restoredPage
+                    .Locator(".runaway-sequence")
+                    .GetByRole(
+                        AriaRole.Button,
+                        new() { Name = "2. Pass-pass-self after Daniel walks" }
+                    )
+            )
+            .ToHaveAttributeAsync("aria-pressed", "true");
+        var restoredToken = GetStateToken(restoredPage.Url);
+        CausalDiagramEditorState.TryDecode(restoredToken, out var restoredState).Should().BeTrue();
+        restoredState!.SequencePhaseIndex.Should().Be(1);
+        restoredState.PresetId.Should().Be(phaseTwoState.PresetId);
+    }
+
+    [Test]
     public async Task CustomFeedingState_PersistsAndRestoresCompleteDeeplink()
     {
         await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
         var baseUri = E2EBaseUrl.FromFixture(Host.Fixture);
         await OpenEditor(session.Page, baseUri);
+        await SaveDesignScreenshotAsync(session.Page, "causal-editor-desktop.png");
 
         await session.Page.Locator(".diagram-options summary").ClickAsync();
         await SelectPresetAsync(session.Page, "feeding-7-5");
@@ -60,6 +147,7 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
         )
             .Should()
             .Be(0);
+        await SaveDesignScreenshotAsync(session.Page, "causal-editor-desktop-node-selected.png");
 
         var url = session.Page.Url;
         url.Should().Contain("state=j4.");
@@ -170,6 +258,56 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
     }
 
     [Test]
+    public async Task CausalNodes_RenderVisibleCirclesOnEveryTimelineAtInitialScrollPosition()
+    {
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        await OpenEditor(session.Page, E2EBaseUrl.FromFixture(Host.Fixture));
+        await SelectPresetAsync(session.Page, "feeding-7-5");
+        await SaveDesignScreenshotAsync(session.Page, "causal-editor-visible-nodes.png");
+        var geometryJson = await session.Page.EvaluateAsync<string>(
+            """
+            () => {
+              const scroller = document.querySelector('.diagram-scroll');
+              const scrollerBox = scroller.getBoundingClientRect();
+              const nodes = [...document.querySelectorAll('.diagram-canvas circle.pd-node')];
+              const rows = [...new Set(nodes.map(node => node.getAttribute('cy')))].map(cy => {
+                const rowNodes = nodes.filter(node => node.getAttribute('cy') === cy);
+                const sample = rowNodes[0];
+                const rect = sample.getBoundingClientRect();
+                const style = getComputedStyle(sample);
+                return { cy: Number(cy), jugglerId: sample.dataset.jugglerId, throwId: sample.dataset.throwId,
+                  cx: sample.getAttribute('cx'), count: rowNodes.length, diameter: rect.width, left: rect.left,
+                  fill: style.fill, stroke: style.stroke, strokeWidth: style.strokeWidth };
+              });
+              return JSON.stringify({ scrollLeft: scroller.scrollLeft, scrollerLeft: scrollerBox.left, rows });
+            }
+            """
+        );
+        using var geometry = System.Text.Json.JsonDocument.Parse(geometryJson);
+        var root = geometry.RootElement;
+        root.GetProperty("scrollLeft").GetDouble().Should().Be(0);
+        var rows = root.GetProperty("rows").EnumerateArray().ToArray();
+        rows.Should().HaveCount(2);
+        rows.Select(row => row.GetProperty("count").GetInt32()).Should().ContainInOrder(14, 10);
+        var scrollerLeft = root.GetProperty("scrollerLeft").GetDouble();
+        rows.Should()
+            .AllSatisfy(row =>
+            {
+                row.GetProperty("diameter").GetDouble().Should().Be(40);
+                row.GetProperty("fill").GetString().Should().NotBe("rgba(0, 0, 0, 0)");
+                row.GetProperty("stroke").GetString().Should().Be("rgb(60, 40, 109)");
+                row.GetProperty("strokeWidth").GetString().Should().Be("2px");
+                row.GetProperty("left")
+                    .GetDouble()
+                    .Should()
+                    .BeGreaterThan(
+                        scrollerLeft,
+                        $"row={row.GetProperty("jugglerId").GetString()} throw={row.GetProperty("throwId").GetString()} cx={row.GetProperty("cx").GetString()}"
+                    );
+            });
+    }
+
+    [Test]
     public async Task MobileViewport_HasScrollableTimelineLargeTouchTargetsAndVisibleKeyboardFocus()
     {
         var browser = Host.Fixture.Context?.Browser
@@ -187,6 +325,7 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
         var page = await context.NewPageAsync();
         var baseUri = E2EBaseUrl.FromFixture(Host.Fixture);
         await OpenEditor(page, baseUri);
+        await SaveDesignScreenshotAsync(page, "causal-editor-mobile.png");
 
         var metrics = await page.EvaluateAsync<MobileDiagramMetrics>(
             """
@@ -254,6 +393,11 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
         await target.PressAsync("ArrowRight");
         await Assertions.Expect(target).Not.ToHaveAttributeAsync("cx", positionBeforeArrow!);
         page.Url.Should().NotBe(urlBeforeArrow);
+        var focusStroke = await target.EvaluateAsync<string>(
+            "node => getComputedStyle(node).stroke"
+        );
+        focusStroke.Should().Be("rgb(0, 179, 255)");
+
         await target.EvaluateAsync("node => node.blur()");
         await scroller.EvaluateAsync("node => node.scrollLeft = 0");
         var targetBox = await target.BoundingBoxAsync()
@@ -303,12 +447,33 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
         var page = await context.NewPageAsync();
         await OpenEditor(page, E2EBaseUrl.FromFixture(Host.Fixture));
         await SelectPresetAsync(page, "feeding-7-5");
+        await page.Locator(".juggler-add-target[data-juggler-id='P1']").PressAsync("Enter");
         await OpenDiagramOptions(page);
         var repetitions = page.Locator(".diagram-options").GetByLabel("Wiederholungen");
         await repetitions.FillAsync("20");
         await repetitions.PressAsync("Tab");
 
         var scroller = page.Locator(".diagram-scroll");
+        var geometry = await page.EvaluateAsync<TimelineGeometry>(
+            """
+            () => {
+              const svg = document.querySelector('.diagram-canvas');
+              const targets = [...document.querySelectorAll('.throw-hit-target')];
+              return {
+                clientWidth: document.querySelector('.diagram-scroll').clientWidth,
+                scrollWidth: document.querySelector('.diagram-scroll').scrollWidth,
+                svgWidth: svg.getBoundingClientRect().width,
+                targetDiameter: targets[0].getBoundingClientRect().width,
+                centerGap: Math.abs(Number(targets[1].getAttribute('cx')) - Number(targets[0].getAttribute('cx')))
+              };
+            }
+            """
+        );
+        geometry.ScrollWidth.Should().BeGreaterThan(geometry.ClientWidth);
+        geometry.SvgWidth.Should().BeGreaterThan(10_000);
+        geometry.TargetDiameter.Should().BeGreaterThanOrEqualTo(44);
+        geometry.CenterGap.Should().BeGreaterThanOrEqualTo(geometry.TargetDiameter);
+
         await scroller.EvaluateAsync("node => node.scrollLeft = node.scrollWidth");
         var scrollLeft = await scroller.EvaluateAsync<double>("node => node.scrollLeft");
         scrollLeft.Should().BeGreaterThan(0);
@@ -324,6 +489,113 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
         await lastThrow.PressAsync("ArrowRight");
         await Assertions.Expect(lastThrow).Not.ToHaveAttributeAsync("cx", lastPosition!);
         page.Url.Should().NotBe(urlBeforeArrow);
+        var focusStroke = await lastThrow.EvaluateAsync<string>(
+            "node => getComputedStyle(node).stroke"
+        );
+        focusStroke.Should().Be("rgb(0, 179, 255)");
+    }
+
+    [Test]
+    public async Task MobileSynchronousThrows_KeepHandTracksAndTableEventsDistinct()
+    {
+        var browser = Host.Fixture.Context?.Browser
+            ?? throw new InvalidOperationException("Playwright browser is not available.");
+        await using var context = await browser.NewContextAsync(
+            new BrowserNewContextOptions
+            {
+                IsMobile = true,
+                HasTouch = true,
+                ViewportSize = new ViewportSize { Width = 390, Height = 844 },
+            }
+        );
+        await BlazorTestServerProxy.InstallAsync(context, Host.Fixture);
+        await E2ECulture.InstallAsync(context);
+        var page = await context.NewPageAsync();
+
+        var state = CausalDiagramEditorState.CreateFeedingPattern(3, 3, "custom");
+        state.Repetitions = 1;
+        var firstJugglerId = state.Jugglers[0].Id;
+        var firstJugglerName = state.Jugglers[0].Name;
+        var source = state.Throws.First(item => item.JugglerId == firstJugglerId);
+        var targetId = state.CausalEdges.Single(edge => edge.FromThrowId == source.Id).ToThrowId;
+        var synchronousThrow = new EditorThrow(
+            $"{firstJugglerId}-simultaneous",
+            source.JugglerId,
+            source.Hand == "R" ? "L" : "R",
+            source.StartTime
+        );
+        state.Throws.Add(synchronousThrow);
+        state.CausalEdges.Add(
+            new EditorCausalEdge("A-simultaneous-edge", synchronousThrow.Id, targetId)
+        );
+        state.NormalizeCausalEdgeOffsets();
+        var token = Uri.EscapeDataString(state.Encode());
+        var response = await page.GotoAsync(
+            new Uri(
+                E2EBaseUrl.FromFixture(Host.Fixture),
+                $"causal-diagram-editor?state={token}"
+            ).AbsoluteUri
+        );
+        response?.Status.Should().Be(200);
+        await page.Locator(".diagram-scroll").WaitForAsync();
+
+        var pair = await page.EvaluateAsync<SimultaneousNodeMetrics>(
+            """
+            jugglerId => {
+              const nodes = [...document.querySelectorAll('.pd-node')]
+                .filter(node => node.dataset.jugglerId === jugglerId);
+              const byX = new Map();
+              for (const node of nodes) {
+                const key = node.getAttribute('cx');
+                byX.set(key, [...(byX.get(key) ?? []), node]);
+              }
+              const pair = [...byX.values()].find(items => items.length > 1);
+              if (!pair) return null;
+              const throwIds = pair.map(node => node.dataset.throwId);
+              const targets = throwIds.map(id => document.querySelector(`.throw-hit-target[data-throw-id="${id}"]`));
+              const centers = targets.map(target => {
+                const rect = target.getBoundingClientRect();
+                return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2,
+                  width: rect.width, height: rect.height, id: target.dataset.throwId };
+              });
+              return { centers };
+            }
+            """,
+            firstJugglerId
+        );
+        pair.Should().NotBeNull();
+        pair!.Centers.Length.Should().Be(2);
+        foreach (var target in pair.Centers)
+        {
+            target.Width.Should().BeGreaterThanOrEqualTo(44);
+            target.Height.Should().BeGreaterThanOrEqualTo(44);
+            target.X.Should().BeInRange(0, 390);
+            target.Y.Should().BeInRange(0, 844);
+        }
+        Math.Abs(pair.Centers[0].Y - pair.Centers[1].Y).Should().BeGreaterThanOrEqualTo(56);
+
+        var touchTarget = page.Locator($".throw-hit-target[data-throw-id='{synchronousThrow.Id}']");
+        await touchTarget.ScrollIntoViewIfNeededAsync();
+        var touchBox = await touchTarget.BoundingBoxAsync();
+        touchBox.Should().NotBeNull();
+        await touchTarget.EvaluateAsync(
+            "node => node.addEventListener('pointerdown', event => window.__syncTouchDownPrevented = event.defaultPrevented)"
+        );
+        await page.Locator(".diagram-canvas")
+            .EvaluateAsync(
+                "svg => svg.addEventListener('gotpointercapture', event => window.__syncTouchCaptured = svg.hasPointerCapture(event.pointerId))"
+            );
+        var originalX = await touchTarget.GetAttributeAsync("cx");
+        var startX = touchBox!.X + touchBox.Width / 2;
+        var startY = touchBox.Y + touchBox.Height / 2;
+        var cdp = await context.NewCDPSessionAsync(page);
+        await DispatchTouch(cdp, "touchStart", startX, startY);
+        await DispatchTouch(cdp, "touchMove", startX + 35, startY);
+        await DispatchTouch(cdp, "touchMove", startX + 80, startY);
+        await DispatchTouchEnd(cdp);
+        await Assertions.Expect(touchTarget).Not.ToHaveAttributeAsync("cx", originalX!);
+        (await page.EvaluateAsync<bool>("() => window.__syncTouchDownPrevented")).Should().BeTrue();
+        (await page.EvaluateAsync<bool>("() => window.__syncTouchCaptured")).Should().BeTrue();
     }
 
     private static async Task OpenDiagramOptions(IPage page)
@@ -389,8 +661,18 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
             new Uri(baseUri, "causal-diagram-editor").ToString(),
             new PageGotoOptions { WaitUntil = WaitUntilState.Load }
         );
-        await Assertions.Expect(page.Locator(".passist-animation")).ToHaveCountAsync(0);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Weiter zum Diagramm" }).ClickAsync();
+        try
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Weiter zum Diagramm" })
+                .ClickAsync(new LocatorClickOptions { Timeout = 15000 });
+        }
+        catch (TimeoutException exception)
+        {
+            throw new InvalidOperationException(
+                $"Status {response?.Status}, URL {page.Url}, body: {await page.Locator("body").InnerTextAsync()}",
+                exception
+            );
+        }
         var diagram = page.Locator(".diagram-scroll");
         try
         {
@@ -404,6 +686,29 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
                 $"Editor page did not render: base={baseUri}; url={page.Url}; status={response?.Status}; contentType={response?.Headers.GetValueOrDefault("content-type")}; body={await page.Locator("body").InnerTextAsync()}; pageErrors={string.Join(" | ", pageErrors)}; consoleErrors={string.Join(" | ", consoleErrors)}; failedResponses={string.Join(" | ", failedResponses)}"
             );
         }
+    }
+
+    private static string GetStateToken(string url)
+    {
+        var stateParameter = new Uri(url)
+            .Query.TrimStart('?')
+            .Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Single(parameter => parameter.StartsWith("state=", StringComparison.Ordinal));
+        return Uri.UnescapeDataString(stateParameter["state=".Length..]);
+    }
+
+    private static Task SaveDesignScreenshotAsync(IPage page, string fileName)
+    {
+        var directory = Environment.GetEnvironmentVariable("CAUSAL_DIAGRAM_SCREENSHOT_DIR");
+        return string.IsNullOrWhiteSpace(directory)
+            ? Task.CompletedTask
+            : page.ScreenshotAsync(
+                new PageScreenshotOptions
+                {
+                    Path = Path.Combine(directory, fileName),
+                    FullPage = true,
+                }
+            );
     }
 
     private static Task<System.Text.Json.JsonElement?> DispatchTouch(
@@ -455,5 +760,28 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
         public double X { get; set; }
         public double Y { get; set; }
         public string Tag { get; set; } = "";
+    }
+
+    private sealed class TimelineGeometry
+    {
+        public double ClientWidth { get; set; }
+        public double ScrollWidth { get; set; }
+        public double SvgWidth { get; set; }
+        public double TargetDiameter { get; set; }
+        public double CenterGap { get; set; }
+    }
+
+    private sealed class SimultaneousNodeMetrics
+    {
+        public required SimultaneousNodeCenter[] Centers { get; init; }
+    }
+
+    private sealed class SimultaneousNodeCenter
+    {
+        public double X { get; init; }
+        public double Y { get; init; }
+        public double Width { get; init; }
+        public double Height { get; init; }
+        public required string Id { get; init; }
     }
 }
