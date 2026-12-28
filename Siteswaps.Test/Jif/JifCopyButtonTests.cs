@@ -13,7 +13,8 @@ public sealed class JifCopyButtonTests
         using var context = DesignFixtureTestSupport.CreateContext();
         const string json = """{"name":"test"}""";
         var cut = context.Render<JifCopyButton>(parameters =>
-            parameters.Add(component => component.JifJson, json));
+            parameters.Add(component => component.JifJson, json)
+        );
 
         await cut.Find("button").ClickAsync();
 
