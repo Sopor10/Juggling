@@ -233,16 +233,16 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
         var stage = animation.Locator(".passist-animation-stage");
         await Assertions.Expect(stage).ToBeVisibleAsync();
         await Assertions
-            .Expect(stage.Locator(".test-passist-widget"))
+            .Expect(animation.FrameLocator(".passist-animation-frame").Locator(".test-passist-widget"))
             .ToHaveAttributeAsync("data-time-scale", "2");
         await Assertions
-            .Expect(stage.Locator(".test-passist-widget"))
+            .Expect(animation.FrameLocator(".passist-animation-frame").Locator(".test-passist-widget"))
             .ToHaveAttributeAsync("data-throws", "60");
 
         await SelectPresetAsync(session.Page, "siteswap-3");
         await Assertions.Expect(stage).ToBeVisibleAsync();
         await Assertions
-            .Expect(stage.Locator(".test-passist-widget"))
+            .Expect(animation.FrameLocator(".passist-animation-frame").Locator(".test-passist-widget"))
             .ToHaveAttributeAsync("data-time-scale", "1");
         await SelectPresetAsync(session.Page, "custom");
         await Assertions
@@ -253,8 +253,44 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
         await SelectPresetAsync(session.Page, "feeding-7-5");
         await Assertions.Expect(stage).ToBeVisibleAsync();
         await Assertions
-            .Expect(stage.Locator(".test-passist-widget"))
+            .Expect(animation.FrameLocator(".passist-animation-frame").Locator(".test-passist-widget"))
             .ToHaveAttributeAsync("data-throws", "24");
+    }
+
+    [Test]
+    public async Task MobileLayoutDrag_UpdatesPositionAndKeepsAnimationAvailable()
+    {
+        var browser = Host.Fixture.Context?.Browser
+            ?? throw new InvalidOperationException("Playwright browser is not available.");
+        await using var context = await browser.NewContextAsync(new BrowserNewContextOptions
+        {
+            IsMobile = true,
+            HasTouch = true,
+            ViewportSize = new ViewportSize { Width = 390, Height = 844 },
+        });
+        await BlazorTestServerProxy.InstallAsync(context, Host.Fixture);
+        await E2ECulture.InstallAsync(context);
+        var page = await context.NewPageAsync();
+        await OpenEditor(page, E2EBaseUrl.FromFixture(Host.Fixture));
+        await SelectPresetAsync(page, "feeding-7-5");
+        await page.Locator(".juggler-layout-customize").ClickAsync();
+        var dialog = page.Locator(".juggler-layout-dialog");
+        await Assertions.Expect(dialog).ToBeVisibleAsync();
+        var person = dialog.Locator(".juggler-layout-person-group").First;
+        await person.ScrollIntoViewIfNeededAsync();
+        var before = await person.GetAttributeAsync("transform");
+        var box = await person.Locator(".juggler-layout-person").BoundingBoxAsync()
+            ?? throw new InvalidOperationException("The person has no layout box.");
+        var cdp = await context.NewCDPSessionAsync(page);
+        var x = box.X + box.Width / 2;
+        var y = box.Y + box.Height / 2;
+        await DispatchTouch(cdp, "touchStart", x, y);
+        await DispatchTouch(cdp, "touchMove", x + 20, y + 10);
+        await DispatchTouch(cdp, "touchMove", x + 35, y + 15);
+        await DispatchTouchEnd(cdp);
+        await Assertions.Expect(person).Not.ToHaveAttributeAsync("transform", before!);
+        await dialog.Locator(".juggler-layout-dialog-close").ClickAsync();
+        await Assertions.Expect(page.Locator(".passist-animation-frame")).ToHaveCountAsync(1);
     }
 
     [Test]
@@ -442,6 +478,8 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
                 ViewportSize = new ViewportSize { Width = 390, Height = 844 },
             }
         );
+        await BlazorTestServerProxy.InstallAsync(context, Host.Fixture);
+        await E2ECulture.InstallAsync(context);
         await BlazorTestServerProxy.InstallAsync(context, Host.Fixture);
         await E2ECulture.InstallAsync(context);
         var page = await context.NewPageAsync();
