@@ -40,7 +40,13 @@ public class JifMapperTests
         actual.Valid.Should().BeTrue();
         actual.HighLevelDescription!.Description.Should().Be(notation);
         actual.Jugglers.Should().HaveCount(jugglers);
+        actual.Jugglers.Should().OnlyContain(juggler =>
+            juggler.Name != null
+            && juggler.Position != null
+            && juggler.LookAt != null
+        );
         actual.Limbs.Should().HaveCount(jugglers * 2);
+        actual.Limbs.Should().OnlyContain(limb => limb.Type == "left hand" || limb.Type == "right hand");
         actual.Props.Should().HaveCount(props);
         actual.Throws.Should().NotBeEmpty();
         actual.Repetition!.Period.Should().Be(actual.Throws!.Count);
