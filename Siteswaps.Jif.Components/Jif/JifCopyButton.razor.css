@@ -1,13 +1,17 @@
 .jif-copy-control {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
     margin: 10px 0 16px;
 }
 
 .jif-copy-button {
     appearance: none;
-    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    text-decoration: none;
     padding: 6px 12px;
     border: 1px solid var(--decision-color-border);
     border-radius: 999px;
