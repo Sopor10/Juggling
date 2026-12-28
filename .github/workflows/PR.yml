@@ -72,6 +72,19 @@ jobs:
           -p:GHPages=true
           -p:GHPagesBase=https://siteswaps.passing.zone
 
+      - name: Check published Blazor startup
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          for name in ("index.html", "404.html"):
+              html = (Path("publish/wwwroot") / name).read_text()
+              starts = len(re.findall(r"Blazor\.start\s*\(", html))
+              if starts != 1 or "brotliloader.min.js" in html:
+                  raise SystemExit(f"{name} must start Blazor exactly once")
+          PY
+
       - name: Upload published site
         uses: actions/upload-artifact@v7
         with:
