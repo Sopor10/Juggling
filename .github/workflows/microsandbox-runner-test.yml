@@ -1,0 +1,25 @@
+name: Microsandbox runner test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runner-smoke-test:
+    runs-on: [self-hosted, msb-ephemeral-v2, image-juggling-runner:latest, "msb-${{ github.run_id }}-runner-smoke"]
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          clean: false
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify disposable runner
+        run: |
+          test -f README.md
+          echo "Runner hostname: $(hostname)"
+          echo "Runner kernel: $(uname -a)"
+          echo "Juggling account runner is ready."

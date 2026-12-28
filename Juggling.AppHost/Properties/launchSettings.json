@@ -10,7 +10,6 @@
         "ASPNETCORE_ENVIRONMENT": "Development",
         "DOTNET_ENVIRONMENT": "Development",
         "ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL": "https://localhost:21198",
-        "ASPIRE_DASHBOARD_MCP_ENDPOINT_URL": "http://localhost:23138",
         "ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL": "https://localhost:22242",
         "ASPIRE_ALLOW_UNSECURED_TRANSPORT": "true"
       }
@@ -24,7 +23,6 @@
         "ASPNETCORE_ENVIRONMENT": "Development",
         "DOTNET_ENVIRONMENT": "Development",
         "ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL": "http://localhost:19116",
-        "ASPIRE_DASHBOARD_MCP_ENDPOINT_URL": "http://localhost:18135",
         "ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL": "http://localhost:20270"
       }
     }

@@ -13,7 +13,9 @@ public sealed class PassingEditorState
 
     public PassingEditorState(int? maxThrowHeight = null)
     {
-        MaxThrowHeight = SettingsDto.ClampMaxHeight(maxThrowHeight ?? new SettingsDto().MaxHeight);
+        MaxThrowHeight = ThrowHeightLimits.ClampMaximum(
+            maxThrowHeight ?? ThrowHeightLimits.DefaultMaximum
+        );
         var heights = ParseHeights("53143")
             .Select(height => Math.Min(height, MaxThrowHeight))
             .ToList();
@@ -51,7 +53,9 @@ public sealed class PassingEditorState
 
     public PassingEditorState(string notation, int? maxThrowHeight = null)
     {
-        MaxThrowHeight = SettingsDto.ClampMaxHeight(maxThrowHeight ?? new SettingsDto().MaxHeight);
+        MaxThrowHeight = ThrowHeightLimits.ClampMaximum(
+            maxThrowHeight ?? ThrowHeightLimits.DefaultMaximum
+        );
         var heights = ParseHeights(notation)
             .Select(height => Math.Min(height, MaxThrowHeight))
             .ToList();
@@ -180,22 +184,6 @@ public sealed class PassingEditorState
 
     public void SelectCell(int person, int beat) => SetSelection(person, beat);
 
-    public void ApplyChipDrop(int sourcePerson, int sourceBeat, int targetPerson, int targetBeat)
-    {
-        if (sourcePerson == targetPerson && sourceBeat == targetBeat)
-        {
-            SetSelection(sourcePerson, sourceBeat);
-            return;
-        }
-
-        if (SetLandingTarget(sourcePerson, sourceBeat, targetPerson, targetBeat))
-        {
-            return;
-        }
-
-        SetSelection(sourcePerson, sourceBeat);
-    }
-
     public void ToggleCellSelection(int person, int beat)
     {
         person = Math.Clamp(person, 0, _people.Count - 1);
@@ -213,7 +201,7 @@ public sealed class PassingEditorState
 
     public void ApplyMaxThrowHeight(int maxThrowHeight)
     {
-        MaxThrowHeight = SettingsDto.ClampMaxHeight(maxThrowHeight);
+        MaxThrowHeight = ThrowHeightLimits.ClampMaximum(maxThrowHeight);
     }
 
     public void SetPersonCount(int count)
@@ -274,6 +262,30 @@ public sealed class PassingEditorState
         NormalizeTargets();
     }
 
+    internal void InitializeTimeZones(IReadOnlyList<int> timeZones)
+    {
+        ArgumentNullException.ThrowIfNull(timeZones);
+        if (timeZones.Count != _people.Count)
+        {
+            throw new ArgumentException(
+                "A time zone is required for every person.",
+                nameof(timeZones)
+            );
+        }
+
+        for (var person = 0; person < _people.Count; person++)
+        {
+            var timeZone = timeZones[person];
+            if (timeZone < 0 || timeZone >= PhaseCount)
+                throw new ArgumentOutOfRangeException(nameof(timeZones));
+
+            _people[person].TimeZone = timeZone;
+        }
+
+        LastTargetAdjustment = null;
+        NormalizeTargets();
+    }
+
     public ClubHands StartingClubsFor(int person) =>
         StartingClubDistribution.ForPerson(this, person);
 
@@ -317,37 +329,6 @@ public sealed class PassingEditorState
         SetHeight(person, beat, cell.Height + direction * HeightPeriodStep);
     }
 
-    public bool CanSetLandingTarget(
-        int sourcePerson,
-        int sourceBeat,
-        int targetPerson,
-        int targetBeat
-    ) => TryFindLandingHeight(sourcePerson, sourceBeat, targetPerson, targetBeat, out _);
-
-    public bool SetLandingTarget(int sourcePerson, int sourceBeat, int targetPerson, int targetBeat)
-    {
-        if (
-            !TryFindLandingHeight(
-                sourcePerson,
-                sourceBeat,
-                targetPerson,
-                targetBeat,
-                out var height
-            )
-        )
-        {
-            return false;
-        }
-
-        var source = _people[sourcePerson];
-        var cell = source.Cells[sourceBeat];
-        cell.Height = height;
-        cell.TargetPerson = targetPerson;
-        SetSelection(sourcePerson, sourceBeat);
-        LastTargetAdjustment = null;
-        return true;
-    }
-
     public int LandingBeatForHeight(int person, int beat, int height)
     {
         var source = _people[person];
@@ -363,14 +344,8 @@ public sealed class PassingEditorState
             || person >= _people.Count
             || beat < 0
             || beat >= Period
-            || !AvailableTargetsFor(person, beat, _people[person].Cells[beat].Height)
-                .Contains(targetPerson)
+            || !CanLandOnPerson(person, _people[person].Cells[beat].Height, targetPerson)
         )
-        {
-            return false;
-        }
-
-        if (!CanSetTarget(person, beat, targetPerson))
         {
             return false;
         }
@@ -413,8 +388,18 @@ public sealed class PassingEditorState
     }
 
     public bool CanSetTarget(int person, int beat, int targetPerson) =>
-        AvailableTargetsFor(person, beat, _people[person].Cells[beat].Height)
-            .Contains(targetPerson);
+        CanLandOnPerson(person, _people[person].Cells[beat].Height, targetPerson);
+
+    private bool CanLandOnPerson(int sourcePerson, int height, int targetPerson)
+    {
+        var landingTimeZone = PositiveModulo(
+            _people[sourcePerson].TimeZone + height,
+            ActiveTimeZoneCount
+        );
+        return targetPerson >= 0
+            && targetPerson < _people.Count
+            && _people[targetPerson].TimeZone == landingTimeZone;
+    }
 
     public IReadOnlyList<int> AvailableTargetsFor(int sourcePerson, int sourceBeat, int height)
     {
@@ -591,70 +576,6 @@ public sealed class PassingEditorState
 
     private int LandingBeatFor(int person, int beat) =>
         LandingBeatForHeight(person, beat, _people[person].Cells[beat].Height);
-
-    private bool TryFindLandingHeight(
-        int sourcePerson,
-        int sourceBeat,
-        int targetPerson,
-        int targetBeat,
-        out int height
-    )
-    {
-        height = 0;
-        if (
-            sourcePerson < 0
-            || sourcePerson >= _people.Count
-            || sourceBeat < 0
-            || sourceBeat >= Period
-            || targetPerson < 0
-            || targetPerson >= _people.Count
-            || targetBeat < 0
-            || targetBeat >= Period
-        )
-        {
-            return false;
-        }
-
-        var source = _people[sourcePerson];
-        var sourceTimeZone = source.TimeZone;
-        var targetTimeZone = _people[targetPerson].TimeZone;
-        var deltaBeats = PositiveModulo(targetBeat - sourceBeat, Period);
-        var timeZoneOffset = PositiveModulo(targetTimeZone - sourceTimeZone, ActiveTimeZoneCount);
-
-        for (var span = deltaBeats; span < deltaBeats + Period * 8; span += Period)
-        {
-            var minHeight = span * ActiveTimeZoneCount - sourceTimeZone;
-            var remainder = PositiveModulo(minHeight, ActiveTimeZoneCount);
-            if (remainder != timeZoneOffset)
-            {
-                minHeight += PositiveModulo(timeZoneOffset - remainder, ActiveTimeZoneCount);
-            }
-
-            for (
-                var candidate = Math.Max(0, minHeight);
-                candidate <= MaxThrowHeight;
-                candidate += ActiveTimeZoneCount
-            )
-            {
-                if (LandingBeatForHeight(sourcePerson, sourceBeat, candidate) != targetBeat)
-                {
-                    continue;
-                }
-
-                if (
-                    !AvailableTargetsFor(sourcePerson, sourceBeat, candidate).Contains(targetPerson)
-                )
-                {
-                    continue;
-                }
-
-                height = candidate;
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     private void SetSelection(int person, int beat)
     {

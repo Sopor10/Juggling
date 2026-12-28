@@ -6,7 +6,7 @@ namespace Siteswaps.Generator.Components.WizardPage;
 
 /// <summary>
 /// Which "screen" of the wizard page is currently shown. Kept as a simple enum on a
-/// plain C# object instead of Fluxor state, per the vertical-slice constraints for this page.
+/// plain C# object, per the vertical-slice constraints for this page.
 /// </summary>
 public enum WizardPhase
 {
@@ -22,7 +22,7 @@ public sealed record WizardFilterEntry(int Id, IFilterInformation Filter);
 
 /// <summary>
 /// The entire state of the wizard page (all steps, the filter list, the generation results).
-/// A plain mutable class - no Fluxor - held as a single instance in the
+/// A plain mutable class held as a single instance in the
 /// WizardPage code-behind and passed down to child components via parameters/EventCallbacks.
 /// </summary>
 public sealed class WizardState

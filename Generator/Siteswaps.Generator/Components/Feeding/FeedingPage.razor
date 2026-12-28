@@ -93,7 +93,7 @@
                                                 var partnerLabel = partner;
                                                 <button type="button"
                                                         class="feeding-chip @(assigned == partnerLabel ? "active" : null)"
-                                                        aria-pressed="@(assigned == partnerLabel)"
+                                                        aria-pressed="@(assigned == partnerLabel ? "true" : "false")"
                                                         aria-label="@L["Assign beat {0} to {1}", beatIndex + 1, partnerLabel]"
                                                         @onclick="() => AssignPass(beatIndex, partnerLabel)">@partnerLabel</button>
                                             }

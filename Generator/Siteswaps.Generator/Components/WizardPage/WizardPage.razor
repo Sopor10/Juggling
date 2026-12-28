@@ -9,6 +9,7 @@
     <ProgressDots Total="WizardState.ProgressStepCount"
                   Current="HeaderStep"
                   Visited="HeaderVisitedSteps"
+                  RenderedPanels="RenderedWizardPanels"
                   StepSelected="OnProgressStepSelectedAsync" />
     <p class="wizard-swipe-hint @(State.Phase == WizardPhase.Editing ? null : "wizard-invisible")"
        aria-hidden="@(State.Phase == WizardPhase.Editing ? null : "true")">

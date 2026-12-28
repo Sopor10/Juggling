@@ -42,6 +42,7 @@
   <data name="Remove last beat, Period" xml:space="preserve"><value>Letzten Schlag entfernen, Periode</value></data>
   <data name="Append beat, Period" xml:space="preserve"><value>Schlag anhängen, Periode</value></data>
   <data name="Pass" xml:space="preserve"><value>Pass</value></data>
+  <data name="Pass destinations" xml:space="preserve"><value>Pass-Ziele</value></data>
   <data name="Self" xml:space="preserve"><value>Self</value></data>
   <data name="Passing configuration" xml:space="preserve"><value>Passing-Konfiguration</value></data>
   <data name="People" xml:space="preserve"><value>Personen</value></data>
@@ -90,4 +91,10 @@
   <data name="Lands from" xml:space="preserve"><value>Landet von</value></data>
   <data name="No throws land here." xml:space="preserve"><value>Kein Wurf landet hier.</value></data>
   <data name="{0} {1}, {2} beat {3}. Lands on selected cell at {4} beat {5}." xml:space="preserve"><value>{0} {1}, {2} Beat {3}. Landet auf der ausgewählten Zelle bei {4} Beat {5}.</value></data>
+  <data name="Pattern visualizations" xml:space="preserve"><value>Mustervorschauen</value></data>
+  <data name="Show JIF animation" xml:space="preserve"><value>JIF-Animation anzeigen</value></data>
+  <data name="Hide JIF animation" xml:space="preserve"><value>JIF-Animation ausblenden</value></data>
+  <data name="Show causal diagram" xml:space="preserve"><value>Kausales Diagramm anzeigen</value></data>
+  <data name="Hide causal diagram" xml:space="preserve"><value>Kausales Diagramm ausblenden</value></data>
+  <data name="The causal diagram is unavailable for this pattern." xml:space="preserve"><value>Für dieses Muster ist kein kausales Diagramm verfügbar.</value></data>
 </root>

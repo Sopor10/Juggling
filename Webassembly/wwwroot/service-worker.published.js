@@ -6,18 +6,24 @@ self.addEventListener('install', event => event.waitUntil(onInstall(event)));
 self.addEventListener('activate', event => event.waitUntil(onActivate(event)));
 self.addEventListener('fetch', event => event.respondWith(onFetch(event)));
 self.addEventListener('message', event => {
+    if (event.origin !== self.location.origin) {
+        return;
+    }
+
     if (event.data?.type === 'SKIP_WAITING') {
-        self.skipWaiting();
+        event.waitUntil(self.skipWaiting());
     }
 });
 
-const cacheNamePrefix = 'offline-cache-';
+// Production and per-PR previews share this origin. Keep each worker's
+// Blazor-managed offline cache isolated to its own scope.
+const cacheNamePrefix = `offline-cache-${encodeURIComponent(self.registration.scope)}-`;
 const cacheName = `${cacheNamePrefix}${self.assetsManifest.version}`;
 const offlineAssetsInclude = [ /\.dll$/, /\.pdb$/, /\.wasm/, /\.html/, /\.js$/, /\.json$/, /\.css$/, /\.woff$/, /\.png$/, /\.jpe?g$/, /\.gif$/, /\.ico$/, /\.blat$/, /\.dat$/, /\.br$/ ];
 const offlineAssetsExclude = [ /^service-worker\.js$/ ];
 
-// Replace with your base path if you are hosting on a subfolder. Ensure there is a trailing '/'.
-const base = "/";
+// The app is hosted at the root and under per-PR GitHub Pages paths.
+const base = self.registration.scope;
 const baseUrl = new URL(base, self.origin);
 const manifestUrlList = self.assetsManifest.assets.map(asset => new URL(asset.url, baseUrl).href);
 

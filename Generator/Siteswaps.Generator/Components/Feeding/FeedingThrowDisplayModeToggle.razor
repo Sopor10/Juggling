@@ -1,27 +1,26 @@
 @namespace Siteswaps.Generator.Components.Feeding
-@using Blazored.LocalStorage
-@inject ILocalStorageService LocalStorage
+@inject IBrowserLocalStorage LocalStorage
 @inject IStringLocalizer<FeedingThrowDisplayModeToggle> L
 
 <div class="feeding-throw-mode" role="radiogroup" aria-label="@L["Throw display"]">
     <button type="button"
             role="radio"
             class="@ModeClass(FeedingThrowDisplay.Mode.Local)"
-            aria-checked="@(_mode == FeedingThrowDisplay.Mode.Local)"
+            aria-checked="@(_mode == FeedingThrowDisplay.Mode.Local ? "true" : "false")"
             @onclick="() => SetModeAsync(FeedingThrowDisplay.Mode.Local)">
         @L["Local"]
     </button>
     <button type="button"
             role="radio"
             class="@ModeClass(FeedingThrowDisplay.Mode.Global)"
-            aria-checked="@(_mode == FeedingThrowDisplay.Mode.Global)"
+            aria-checked="@(_mode == FeedingThrowDisplay.Mode.Global ? "true" : "false")"
             @onclick="() => SetModeAsync(FeedingThrowDisplay.Mode.Global)">
         @L["Global"]
     </button>
     <button type="button"
             role="radio"
             class="@ModeClass(FeedingThrowDisplay.Mode.Name)"
-            aria-checked="@(_mode == FeedingThrowDisplay.Mode.Name)"
+            aria-checked="@(_mode == FeedingThrowDisplay.Mode.Name ? "true" : "false")"
             @onclick="() => SetModeAsync(FeedingThrowDisplay.Mode.Name)">
         @L["Names"]
     </button>
@@ -38,7 +37,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var settings = await LocalStorage.GetItemAsync<SettingsDto>("settings");
+        var settings = await LocalStorage.GetItemAsync("settings", GeneratorStorageJsonContext.Default.SettingsDto);
         _mode = FeedingThrowDisplay.ParseMode(settings?.ThrowDisplayMode);
         if (_mode != Mode)
         {
@@ -61,9 +60,9 @@
         _mode = mode;
         await ModeChanged.InvokeAsync(mode);
 
-        var settings = await LocalStorage.GetItemAsync<SettingsDto>("settings") ?? new SettingsDto();
+        var settings = await LocalStorage.GetItemAsync("settings", GeneratorStorageJsonContext.Default.SettingsDto) ?? new SettingsDto();
         settings.ThrowDisplayMode = mode.ToString();
-        await LocalStorage.SetItemAsync("settings", settings);
+        await LocalStorage.SetItemAsync("settings", settings, GeneratorStorageJsonContext.Default.SettingsDto);
     }
 
     private string? ModeClass(FeedingThrowDisplay.Mode mode) =>

@@ -9,15 +9,17 @@ namespace Siteswaps.Generator.Components.WizardPage;
 /// Builds a stable localStorage key from the wizard inputs that feed SiteswapGenerator.
 /// The key is the canonical JSON serialization of those inputs (namespaced).
 /// </summary>
-internal static class WizardGenerationCacheKey
+internal static partial class WizardGenerationCacheKey
 {
     private const string Prefix = "pz-wizard-gen:";
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = JsonIgnoreCondition.Never,
-    };
+    [JsonSerializable(typeof(WizardGenerationInputDto))]
+    [JsonSerializable(typeof(CacheFilterNode))]
+    [JsonSourceGenerationOptions(
+        PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    )]
+    private sealed partial class CacheJsonContext : JsonSerializerContext { }
 
     public static string From(WizardState state)
     {
@@ -36,30 +38,34 @@ internal static class WizardGenerationCacheKey
             FilterTree = SerializeNode(state.FilterTree.Root),
         };
 
-        return Prefix + JsonSerializer.Serialize(dto, JsonOptions);
+        return Prefix
+            + JsonSerializer.Serialize(dto, CacheJsonContext.Default.WizardGenerationInputDto);
     }
 
-    private static object? SerializeNode(FilterNode? node) =>
+    private static CacheFilterNode? SerializeNode(FilterNode? node) =>
         node switch
         {
             null => null,
-            FilterLeaf leaf => new
-            {
-                kind = "leaf",
-                filter = WizardFilterTree.Unwrap(leaf.Filter).Display(),
-            },
-            AndNode andNode => new
-            {
-                kind = "and",
-                children = andNode.Children.Select(SerializeNode).ToArray(),
-            },
-            OrNode orNode => new
-            {
-                kind = "or",
-                children = orNode.Children.Select(SerializeNode).ToArray(),
-            },
+            FilterLeaf leaf => new CacheFilterNode(
+                "leaf",
+                Filter: WizardFilterTree.Unwrap(leaf.Filter).Display()
+            ),
+            AndNode andNode => new CacheFilterNode(
+                "and",
+                Children: andNode.Children.Select(SerializeNode).ToArray()
+            ),
+            OrNode orNode => new CacheFilterNode(
+                "or",
+                Children: orNode.Children.Select(SerializeNode).ToArray()
+            ),
             _ => null,
         };
+
+    private sealed record CacheFilterNode(
+        string Kind,
+        string? Filter = null,
+        CacheFilterNode?[]? Children = null
+    );
 
     private sealed class WizardGenerationInputDto
     {
@@ -69,6 +75,6 @@ internal static class WizardGenerationCacheKey
         public int ClubsMax { get; init; }
         public bool ShowThrowNames { get; init; }
         public string[] Throws { get; init; } = [];
-        public object? FilterTree { get; init; }
+        public CacheFilterNode? FilterTree { get; init; }
     }
 }

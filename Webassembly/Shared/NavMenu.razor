@@ -9,7 +9,7 @@
             <img class="pznav-logo" src="images/brand/passing_zone_short_logo.svg" width="52" height="32" alt="Passing Zone" />
             <span class="pznav-brand-text">@CurrentSectionTitle</span>
         </a>
-        <button @ref="_menuButton" type="button" title="@L["Navigation menu"]" aria-label="@L["Navigation menu"]" aria-controls="pznav-links" class="pznav-menu-button" aria-expanded="@(!collapseNavMenu)" @onclick="ToggleNavMenu">
+        <button @ref="_menuButton" type="button" title="@L["Navigation menu"]" aria-label="@L["Navigation menu"]" aria-controls="pznav-links" class="pznav-menu-button" aria-expanded="@(!collapseNavMenu ? "true" : "false")" @onclick="ToggleNavMenu">
             <span class="pznav-toggler-icon" aria-hidden="true"></span>
         </button>
         <div @ref="_menu" id="pznav-links" class="@NavMenuCssClass pznav-links">

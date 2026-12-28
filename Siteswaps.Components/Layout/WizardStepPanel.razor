@@ -18,9 +18,14 @@
     public string? AdditionalClass { get; set; }
 
     [Parameter]
+    public string? IdPrefix { get; set; }
+
+    [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
-    private string PanelId => $"wizard-panel-{StepIndex}";
+    private string PanelId => string.IsNullOrWhiteSpace(IdPrefix)
+        ? $"wizard-panel-{StepIndex}"
+        : $"{IdPrefix}-panel-{StepIndex}";
 
     private string LabelledBy => $"wizard-step-tab-{StepIndex}";
 

@@ -10,6 +10,7 @@ namespace Siteswaps.Design.Tests;
 
 [TestFixture]
 [Parallelizable(ParallelScope.Children)]
+[Category("Ui")]
 public sealed class UiDesignTests
 {
     private const double DefaultThreshold = 0.0055;

@@ -86,7 +86,10 @@ public partial class ConfiguredGenerationWorkflow : ComponentBase, IDisposable
         _isGenerating = true;
         var epoch = _generationEpoch;
         var session = _session;
-        _generationCts?.Cancel();
+        if (_generationCts is not null)
+        {
+            await _generationCts.CancelAsync();
+        }
         _generationCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var token = _generationCts.Token;
 

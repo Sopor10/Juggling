@@ -9,11 +9,6 @@ internal static class HighgateCausalDiagramPresets
         "Siteswaps.Components.CausalDiagram.Data.highgate-causal-patterns.json";
     private const string WorkInProgressResourceName =
         "Siteswaps.Components.CausalDiagram.Data.highgate-causal-patterns-work-in-progress.json";
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-    };
-
     private static readonly List<HighgatePatternData> SourcePatterns = Load(ResourceName);
     private static readonly List<HighgatePatternData> Patterns = SourcePatterns
         .Where(pattern => !IsBareSiteswap(pattern.Label))
@@ -49,7 +44,7 @@ internal static class HighgateCausalDiagramPresets
         using var stream = typeof(HighgateCausalDiagramPresets).Assembly.GetManifestResourceStream(
             resourceName
         ) ?? throw new InvalidOperationException($"Missing embedded resource {resourceName}.");
-        var patterns = JsonSerializer.Deserialize<List<HighgatePatternData>>(stream, JsonOptions)
+        var patterns = JsonSerializer.Deserialize(stream, HighgateJsonContext.Default.ListHighgatePatternData)
             ?? throw new InvalidOperationException("The Highgate pattern data is empty.");
         if (
             patterns
@@ -109,7 +104,7 @@ internal static class HighgateCausalDiagramPresets
         return state;
     }
 
-    private sealed record HighgatePatternData(
+    internal sealed record HighgatePatternData(
         string Id,
         string Label,
         string Group,
@@ -122,9 +117,9 @@ internal static class HighgateCausalDiagramPresets
         List<SourceData>? SourceLinks = null
     );
 
-    private sealed record JugglerData(string Id, string Name);
+    internal sealed record JugglerData(string Id, string Name);
 
-    private sealed record ThrowData(
+    internal sealed record ThrowData(
         string Id,
         string JugglerId,
         string Hand,
@@ -133,7 +128,11 @@ internal static class HighgateCausalDiagramPresets
         bool HeightIsExplicit = false
     );
 
-    private sealed record EdgeData(string From, string To, int CycleOffset);
+    internal sealed record EdgeData(string From, string To, int CycleOffset);
 
-    private sealed record SourceData(string Edition, string Url, int? PrintedPage, int PdfPage);
+    internal sealed record SourceData(string Edition, string Url, int? PrintedPage, int PdfPage);
 }
+
+[System.Text.Json.Serialization.JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true)]
+[System.Text.Json.Serialization.JsonSerializable(typeof(List<HighgateCausalDiagramPresets.HighgatePatternData>))]
+internal sealed partial class HighgateJsonContext : System.Text.Json.Serialization.JsonSerializerContext { }

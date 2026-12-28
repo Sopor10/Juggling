@@ -1,6 +1,6 @@
 ---
 name: dotnet-trace-collect
-description: Use for targeted .NET CPU and GC profiling of generator benchmark processes in the Devcontainer.
+description: Use for targeted .NET CPU and GC profiling of generator benchmark processes.
 license: MIT (adapted from dotnet/skills)
 ---
 
@@ -12,9 +12,9 @@ This repository adapts the official [.NET `dotnet-trace-collect` skill](https://
 
 Use this only to explain a benchmark result after QuickBench/BenchmarkDotNet has isolated a scenario. Do not mix trace collection with timing claims.
 
-## Container workflow
+## Workflow
 
-Install the diagnostic tool inside the Devcontainer, not on the host:
+Install the diagnostic tools in the environment where the benchmark process runs:
 
 ```bash
 dotnet tool install --global dotnet-trace
@@ -51,7 +51,7 @@ dotnet-trace collect -p <PID> \
   --output /tmp/siteswap-generation-gc.nettrace
 ```
 
-Use `dotnet-counters monitor -p <PID> --counters System.Runtime` for live signals such as allocation rate and GC counts. Capture the runtime version, container image, commit, PID, exact command, and artifact path with every trace.
+Use `dotnet-counters monitor -p <PID> --counters System.Runtime` for live signals such as allocation rate and GC counts. Capture the runtime version, environment, commit, PID, exact command, and artifact path with every trace.
 
 Do not treat a trace as proof of a speedup. Verify the candidate again with the deterministic benchmark and result-count gate after the change.
 

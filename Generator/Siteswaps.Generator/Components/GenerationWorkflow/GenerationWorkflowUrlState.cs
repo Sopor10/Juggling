@@ -10,7 +10,7 @@ using Siteswaps.Generator.Core.Generator.Filter;
 namespace Siteswaps.Generator.Components.GenerationWorkflow;
 
 /// <summary>Compact host state for generation inputs that can be shared in a URL.</summary>
-internal static class GenerationWorkflowUrlState
+internal static partial class GenerationWorkflowUrlState
 {
     private const int MaxPayloadLength = 48_000;
     private static readonly JsonSerializerOptions Options = new() { MaxDepth = 32 };
@@ -45,6 +45,10 @@ internal static class GenerationWorkflowUrlState
         int[]? State = null
     );
 
+    [System.Text.Json.Serialization.JsonSerializable(typeof(Snapshot))]
+    private sealed partial class UrlStateJsonContext
+        : System.Text.Json.Serialization.JsonSerializerContext { }
+
     public static string? Encode(GenerationWorkflowSession session)
     {
         try
@@ -57,7 +61,7 @@ internal static class GenerationWorkflowUrlState
                 ToNode(session.EditableFilterTree.Root),
                 state.ShowThrowNames
             );
-            var json = JsonSerializer.Serialize(snapshot, Options);
+            var json = JsonSerializer.Serialize(snapshot, UrlStateJsonContext.Default.Snapshot);
             return json.Length <= MaxPayloadLength ? json : null;
         }
         catch (Exception)
@@ -75,7 +79,7 @@ internal static class GenerationWorkflowUrlState
 
         try
         {
-            var snapshot = JsonSerializer.Deserialize<Snapshot>(json, Options);
+            var snapshot = JsonSerializer.Deserialize(json, UrlStateJsonContext.Default.Snapshot);
             if (snapshot is not { } validSnapshot || !Valid(validSnapshot))
                 return false;
 

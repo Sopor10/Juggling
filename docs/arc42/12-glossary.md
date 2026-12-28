@@ -39,7 +39,6 @@
 
 | Term | Definition |
 |------|------------|
-| **MCP** | Model Context Protocol - standard for AI tool integration |
 | **Blazor** | .NET framework for building interactive web UIs |
 | **WebAssembly (WASM)** | Binary format enabling languages like C# to run in browsers |
 | **Component** | Reusable UI element with its own logic and rendering |
@@ -51,7 +50,6 @@
 
 | Acronym | Full Form | Context |
 |---------|-----------|---------|
-| **MCP** | Model Context Protocol | AI integration |
 | **WASM** | WebAssembly | Browser runtime |
 | **UI** | User Interface | Presentation layer |
 | **API** | Application Programming Interface | Library interface |

@@ -161,6 +161,3 @@ Alle rotiert als **p,s,p** (Pass-Self-Pass):
 - Beschreibung: A hat 4 Keulen und macht anspruchsvolles Muster. B hat nur 2 und macht leichtes Muster.
 
 ---
-
-*Generiert mit dem Siteswap Generator MCP Server*
-

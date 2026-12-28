@@ -31,18 +31,6 @@ public partial class FilterTestSuite
     }
 
     [Test]
-    [TestCase(10, 10, 10, 0, 4, 2)]
-    [TestCase(9, 7, 2)]
-    [TestCase(9, 7, 2, 9, 7, 2)]
-    [Ignore("not ready yet")]
-    public void LocallyValidFilterWorksTrue(params int[] input)
-    {
-        var sut = new LocallyValidFilter(2, 0);
-
-        sut.CanFulfill(new PartialSiteswap(input.Select(x => (int)x).ToArray())).Should().BeTrue();
-    }
-
-    [Test]
     [TestCase(10, 10, 10, 0, 3, 3)]
     [TestCase(10, 10, 7, 5, 3, 1)]
     public void LocallyValidFilterWorksFalse(params int[] input)

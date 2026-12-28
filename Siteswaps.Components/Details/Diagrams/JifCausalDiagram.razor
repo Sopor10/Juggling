@@ -33,7 +33,7 @@
         {
             var pattern = Jif.Match(
                 structured => structured.Value,
-                json => JsonSerializer.Deserialize<JifPattern>(json.Value)
+                json => JsonSerializer.Deserialize(json.Value, ComponentsJsonContext.Default.JifPattern)
                     ?? throw new JsonException("The JIF JSON contains no document.")
             );
             _diagram = JifCausalDiagramMapper.Map(pattern);

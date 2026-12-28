@@ -134,7 +134,7 @@ Useful project mapping:
 - `Siteswaps.Test` for `Siteswap.Details`.
 - `Generator/Siteswaps.Generator.Test` for generator, filters, workflow, state,
   feeding, and generator-component contracts.
-- `Siteswaps.Mcp.Server.Test` for MCP and Filter DSL.
+- Generator and domain test projects for generator and Filter DSL behavior.
 - `Siteswaps.E2ETests` for browser-observable behavior.
 - Architecture analyzers and architecture tests for dependency changes.
 

@@ -595,12 +595,6 @@
     display: block;
 }
 
-.feeding-steps ::deep .feeding-juggler-throws {
-    transform: translateX(
-        calc(var(--feeding-stagger, 0) * (44px + 8px) / var(--feeding-jugglers, 1))
-    );
-}
-
 .feeding-steps ::deep .wizard-dualrange {
     max-width: 100%;
     overflow: visible;

@@ -10,7 +10,7 @@ using System.Diagnostics.CodeAnalysis;
 [assembly: SuppressMessage(
     "Performance",
     "CA1822",
-    Justification = "CreateFilterFromThrowList is part of the Fluxor/state record surface and must remain an instance member.",
+    Justification = "CreateFilterFromThrowList is part of the mutable generator state and remains an instance member.",
     Scope = "member",
     Target = "~P:Siteswaps.Generator.Components.State.GeneratorState.CreateFilterFromThrowList"
 )]

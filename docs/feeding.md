@@ -459,7 +459,7 @@ Der Dev-Betrieb läuft **ausschließlich über den Aspire AppHost**, siehe
 
 ```powershell
 aspire ps            # läuft schon eine Instanz?
-aspire run           # startet Webassembly + McpServer
+aspire run           # startet die Web-App
 aspire stop
 ```
 

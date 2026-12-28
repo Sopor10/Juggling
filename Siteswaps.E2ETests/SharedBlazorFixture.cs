@@ -1,6 +1,5 @@
 using Microsoft.Playwright;
 using PlaywrightTesting.Infrastructure;
-using Xunit;
 using Program = Siteswaps.E2ETests.Server.Program;
 
 namespace Siteswaps.E2ETests;
@@ -9,7 +8,7 @@ namespace Siteswaps.E2ETests;
 /// Class fixture that shares one <see cref="BlazorWebassemblyFixture{TEntryPoint}"/> across
 /// parallel test classes. Startup uses <c>Lazy&lt;Task&lt;T&gt;&gt;</c>; teardown is ref-counted.
 /// </summary>
-public sealed class SharedBlazorFixture : IAsyncLifetime
+public sealed class SharedBlazorFixture
 {
     private static Lazy<Task<BlazorWebassemblyFixture<Program>>> Host = CreateHost();
     private static int Users;
@@ -23,7 +22,7 @@ public sealed class SharedBlazorFixture : IAsyncLifetime
         Interlocked.Increment(ref Users);
     }
 
-    public async Task DisposeAsync()
+    public static async Task DisposeAsync()
     {
         if (Interlocked.Decrement(ref Users) != 0)
         {

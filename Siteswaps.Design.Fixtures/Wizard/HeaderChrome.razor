@@ -6,10 +6,14 @@
 <WizardShell />
 
 <SectionContent SectionName="@WizardShellSections.Header">
-    <ProgressDots Total="4" Current="0" Visited="_visited" />
+    <ProgressDots Total="4" Current="Current" Visited="Visited" />
     <p class="wizard-swipe-hint">← swipe left/right →</p>
 </SectionContent>
 
 @code {
-    private static readonly IReadOnlySet<int> _visited = new HashSet<int> { 0 };
+    [Parameter]
+    public int Current { get; set; }
+
+    [Parameter]
+    public IReadOnlySet<int> Visited { get; set; } = new HashSet<int> { 0 };
 }

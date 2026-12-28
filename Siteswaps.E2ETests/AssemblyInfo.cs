@@ -1,4 +1,5 @@
-using Xunit;
+using NUnit.Framework;
 
-// Parallelize across test classes; each test uses its own browser context.
-[assembly: CollectionBehavior(DisableTestParallelization = false, MaxParallelThreads = 4)]
+// Allow up to four E2E fixture classes to share the host concurrently.
+[assembly: LevelOfParallelism(4)]
+[assembly: Parallelizable(ParallelScope.Fixtures)]

@@ -1,0 +1,68 @@
+.lab-throw-editor {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 140px;
+    min-height: 124px;
+    padding: 8px;
+    border: 1px solid var(--decision-color-border-subtle);
+    border-radius: var(--decision-radius-control);
+    background: var(--decision-color-white);
+    box-sizing: border-box;
+}
+
+.lab-throw-steps,
+.lab-throw-targets {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.lab-throw-step,
+.lab-throw-target {
+    min-width: 44px;
+    min-height: 44px;
+    border: 1px solid var(--decision-color-border-subtle);
+    border-radius: var(--decision-radius-compact);
+    background: var(--decision-color-surface-page);
+    color: var(--decision-color-brand-strong);
+    font: 800 1rem var(--decision-font-display);
+    cursor: pointer;
+}
+
+.lab-throw-step {
+    font-size: 1.4rem;
+    background: var(--decision-color-border-subtle);
+}
+
+.lab-throw-step:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.lab-throw-target {
+    padding: 4px 8px;
+}
+
+.lab-throw-target[aria-pressed="true"] {
+    background: var(--decision-color-brand-strong);
+    color: var(--decision-color-white);
+}
+
+button:focus-visible {
+    outline: 3px solid var(--decision-color-focus);
+    outline-offset: 2px;
+}
+
+@container lab-overview (max-width: 650px) {
+    .lab-throw-editor {
+        width: 100%;
+        flex-direction: row;
+        flex-wrap: wrap;
+        min-height: 60px;
+    }
+}

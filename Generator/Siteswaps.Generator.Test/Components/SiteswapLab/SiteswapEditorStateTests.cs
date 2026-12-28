@@ -104,37 +104,6 @@ public class PassingEditorStateTests
     }
 
     [Test]
-    public void SetLandingTarget_Computes_Height_For_Clicked_Landing_Slot()
-    {
-        var state = new PassingEditorState();
-        state.SetPersonCount(2);
-        state.InitializeThrowsForFirstEntry();
-        state.SelectCell(0, 0);
-        var landingBeat = state.LandingFor(0, 0).TargetBeat;
-
-        state.SetLandingTarget(0, 0, 1, landingBeat).Should().BeTrue();
-
-        state.People[0].Cells[0].TargetPerson.Should().Be(1);
-        state.LandingFor(0, 0).TargetBeat.Should().Be(landingBeat);
-        state.LandingFor(0, 0).TargetPerson.Should().Be(1);
-    }
-
-    [Test]
-    public void SetLandingTarget_Can_Redirect_To_Another_Person_At_Landing_Beat()
-    {
-        var state = CreateThreePersonIndexTimeZoneState();
-        state.InitializeThrowsForFirstEntry();
-        state.SelectCell(0, 0);
-        var landingBeat = state.LandingFor(0, 0).TargetBeat;
-        state.People[0].Cells[0].TargetPerson.Should().Be(0);
-
-        state.SetLandingTarget(0, 0, 2, landingBeat).Should().BeTrue();
-
-        state.People[0].Cells[0].TargetPerson.Should().Be(2);
-        state.LandingFor(0, 0).TargetBeat.Should().Be(landingBeat);
-    }
-
-    [Test]
     public void AdjustHeightByPeriod_Keeps_Landing_Beat()
     {
         var state = new PassingEditorState("531");
@@ -207,6 +176,23 @@ public class PassingEditorStateTests
         state.People.Select(person => person.Name).Should().Equal("A", "B", "C", "D", "E", "F");
         state.People.Select(person => person.TimeZone).Should().Equal(0, 1, 1, 3, 4, 5);
         state.PhaseCount.Should().Be(6);
+    }
+
+    [Test]
+    public void Height_Steps_Move_Landing_Across_Periods_Without_Changing_Selection()
+    {
+        var state = CreateThreePersonIndexTimeZoneState();
+        state.SelectCell(0, 0);
+        state.SetHeight(0, 0, 1);
+        state.LandingFor(0, 0).TargetBeat.Should().Be(0);
+
+        state.SetHeight(0, 0, 3);
+        state.LandingFor(0, 0).TargetBeat.Should().Be(1);
+
+        state.SetHeight(0, 0, 1 + state.HeightPeriodStep);
+        state.LandingFor(0, 0).TargetBeat.Should().Be(0);
+        state.SelectedPerson.Should().Be(0);
+        state.SelectedBeat.Should().Be(0);
     }
 
     [Test]
@@ -492,171 +478,6 @@ public class PassingEditorStateTests
 
         state.People[0].Cells.Select(cell => cell.Height).Should().Equal(3, 1, 5);
         state.SelectedBeat.Should().Be(0);
-    }
-
-    [Test]
-    public void ApplyChipDrop_Keeps_Source_Selected_When_Dropping_On_Source_Cell()
-    {
-        var state = new PassingEditorState();
-        state.InitializeThrowsForFirstEntry();
-        state.SelectCell(0, 0);
-
-        state.ApplyChipDrop(0, 0, 0, 0);
-
-        state.HasSelection.Should().BeTrue();
-        state.SelectedPerson.Should().Be(0);
-        state.SelectedBeat.Should().Be(0);
-    }
-
-    [Test]
-    public void ApplyChipDrop_Redirects_Landing_Target_Like_SetLandingTarget()
-    {
-        var state = CreateThreePersonIndexTimeZoneState();
-        state.InitializeThrowsForFirstEntry();
-        state.SelectCell(0, 0);
-        var landingBeat = state.LandingFor(0, 0).TargetBeat;
-        state.People[0].Cells[0].TargetPerson.Should().Be(0);
-
-        state.ApplyChipDrop(0, 0, 2, landingBeat);
-
-        state.People[0].Cells[0].TargetPerson.Should().Be(2);
-        state.LandingFor(0, 0).TargetBeat.Should().Be(landingBeat);
-        state.HasSelection.Should().BeTrue();
-        state.SelectedPerson.Should().Be(0);
-        state.SelectedBeat.Should().Be(0);
-    }
-
-    [Test]
-    public void ApplyChipDrop_Sets_Landing_On_Any_Valid_Cell()
-    {
-        var state = new PassingEditorState();
-        state.InitializeThrowsForFirstEntry();
-        state.SelectCell(0, 0);
-        state.People[0].Cells[0].TargetPerson.Should().Be(0);
-        var landingBeat = state.LandingFor(0, 0).TargetBeat;
-        landingBeat.Should().NotBe(1);
-
-        state.ApplyChipDrop(0, 0, 0, 1);
-
-        state.People[0].Cells[0].TargetPerson.Should().Be(0);
-        state.LandingFor(0, 0).TargetBeat.Should().Be(1);
-        state.HasSelection.Should().BeTrue();
-        state.SelectedPerson.Should().Be(0);
-        state.SelectedBeat.Should().Be(0);
-    }
-
-    [Test]
-    public void CanSetLandingTarget_Matches_SetLandingTarget_Without_Mutating_State()
-    {
-        var template = new PassingEditorState();
-        template.InitializeThrowsForFirstEntry();
-
-        for (var sourcePerson = 0; sourcePerson < template.People.Count; sourcePerson++)
-        {
-            for (var sourceBeat = 0; sourceBeat < template.Period; sourceBeat++)
-            {
-                for (var targetPerson = 0; targetPerson < template.People.Count; targetPerson++)
-                {
-                    for (var targetBeat = 0; targetBeat < template.Period; targetBeat++)
-                    {
-                        var probe = new PassingEditorState();
-                        probe.InitializeThrowsForFirstEntry();
-                        var canSet = probe.CanSetLandingTarget(
-                            sourcePerson,
-                            sourceBeat,
-                            targetPerson,
-                            targetBeat
-                        );
-
-                        var trial = new PassingEditorState();
-                        trial.InitializeThrowsForFirstEntry();
-                        trial
-                            .SetLandingTarget(sourcePerson, sourceBeat, targetPerson, targetBeat)
-                            .Should()
-                            .Be(canSet);
-                    }
-                }
-            }
-        }
-    }
-
-    [Test]
-    public void CanSetLandingTarget_Returns_False_When_MaxThrowHeight_Blocks_Landing()
-    {
-        var state = new PassingEditorState(maxThrowHeight: 1);
-        state.InitializeThrowsForFirstEntry();
-
-        state.MaxThrowHeight.Should().Be(1);
-        state.CanSetLandingTarget(0, 0, 0, 1).Should().BeFalse();
-        state.SetLandingTarget(0, 0, 0, 1).Should().BeFalse();
-    }
-
-    [Test]
-    public void CanSetLandingTarget_Allows_Changing_Height_To_Reach_Different_Target_Person()
-    {
-        var state = CreateThreePersonIndexTimeZoneState();
-        state.InitializeThrowsForFirstEntry();
-        state.SetHeight(0, 0, 1);
-
-        state.AvailableTargetsFor(0, 0, 1).Should().Equal(1);
-        state.CanSetLandingTarget(0, 0, 2, 0).Should().BeTrue();
-    }
-
-    [Test]
-    public void CanSetLandingTarget_Marks_Unreachable_Beats_Invalid_When_MaxThrowHeight_Is_Low()
-    {
-        var state = new PassingEditorState(maxThrowHeight: 8);
-        state.InitializeThrowsForFirstEntry();
-
-        state.CanSetLandingTarget(1, 0, 0, 0).Should().BeFalse();
-    }
-
-    [Test]
-    public void CanSetLandingTarget_Allows_Every_Other_Cell_In_Default_Three_Person_Pattern()
-    {
-        var state = new PassingEditorState();
-        state.InitializeThrowsForFirstEntry();
-
-        for (var person = 0; person < state.People.Count; person++)
-        {
-            for (var beat = 0; beat < state.Period; beat++)
-            {
-                if (person == 0 && beat == 0)
-                {
-                    continue;
-                }
-
-                state.CanSetLandingTarget(0, 0, person, beat).Should().BeTrue();
-            }
-        }
-    }
-
-    [Test]
-    public void ApplyChipDrop_Keeps_Source_Selected_When_Landing_Cannot_Be_Set()
-    {
-        var state = new PassingEditorState(maxThrowHeight: 0);
-        state.InitializeThrowsForFirstEntry();
-        state.SelectCell(0, 0);
-
-        state.ApplyChipDrop(0, 0, 0, 1);
-
-        state.HasSelection.Should().BeTrue();
-        state.SelectedPerson.Should().Be(0);
-        state.SelectedBeat.Should().Be(0);
-    }
-
-    [Test]
-    public void ApplyChipDrop_Keeps_Dragged_Source_Selected_When_Landing_Cannot_Be_Set()
-    {
-        var state = new PassingEditorState(maxThrowHeight: 0);
-        state.InitializeThrowsForFirstEntry();
-        state.SelectCell(0, 0);
-
-        state.ApplyChipDrop(0, 1, 0, 0);
-
-        state.HasSelection.Should().BeTrue();
-        state.SelectedPerson.Should().Be(0);
-        state.SelectedBeat.Should().Be(1);
     }
 
     [Test]

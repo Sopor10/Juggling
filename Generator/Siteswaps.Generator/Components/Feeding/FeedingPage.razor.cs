@@ -32,6 +32,7 @@ public partial class FeedingPage : ComponentBase, IAsyncDisposable
     private string? _activeRole;
     private IJSObjectReference? _jsModule;
     private DotNetObjectReference<FeedingPage>? _selfReference;
+    private readonly string _historyKey = Guid.NewGuid().ToString("N");
     private bool _historyReady;
     private ElementReference _setupTitle;
     private FeedingLocalResultsView? _resultsView;
@@ -150,7 +151,12 @@ public partial class FeedingPage : ComponentBase, IAsyncDisposable
             "./_content/Siteswaps.Generator/Components/Feeding/FeedingPage.razor.js"
         );
         _selfReference = DotNetObjectReference.Create(this);
-        await _jsModule.InvokeVoidAsync("initHistory", _selfReference, _phase.ToString());
+        await _jsModule.InvokeVoidAsync(
+            "initHistory",
+            _historyKey,
+            _selfReference,
+            _phase.ToString()
+        );
         _historyReady = true;
         await PersistStateAsync(push: false);
     }
@@ -376,7 +382,7 @@ public partial class FeedingPage : ComponentBase, IAsyncDisposable
         using var output = new MemoryStream();
         using (var gzip = new GZipStream(output, CompressionLevel.Fastest, leaveOpen: true))
         {
-            JsonSerializer.Serialize(gzip, state);
+            JsonSerializer.Serialize(gzip, state, FeedingJsonContext.Default.FeedingUrlState);
         }
 
         return Convert
@@ -410,7 +416,10 @@ public partial class FeedingPage : ComponentBase, IAsyncDisposable
                 }
                 output.Write(buffer, 0, read);
             }
-            return JsonSerializer.Deserialize<FeedingUrlState>(output.ToArray());
+            return JsonSerializer.Deserialize(
+                output.ToArray(),
+                FeedingJsonContext.Default.FeedingUrlState
+            );
         }
         catch (Exception ex)
             when (ex is FormatException or InvalidDataException or JsonException or IOException)
@@ -508,6 +517,9 @@ public partial class FeedingPage : ComponentBase, IAsyncDisposable
         [JsonPropertyName("w")]
         public string? WorkflowSnapshot { get; set; }
     }
+
+    [JsonSerializable(typeof(FeedingUrlState))]
+    private sealed partial class FeedingJsonContext : JsonSerializerContext { }
 
     private async Task AssignPass(int beatIndex, string partner)
     {
@@ -848,7 +860,7 @@ public partial class FeedingPage : ComponentBase, IAsyncDisposable
             {
                 if (_selfReference is not null)
                 {
-                    await _jsModule.InvokeVoidAsync("disposeHistory", _selfReference);
+                    await _jsModule.InvokeVoidAsync("disposeHistory", _historyKey);
                 }
 
                 await _jsModule.DisposeAsync();

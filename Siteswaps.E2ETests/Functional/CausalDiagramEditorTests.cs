@@ -2,19 +2,20 @@ using FluentAssertions;
 using Microsoft.Playwright;
 using PlaywrightTesting.Infrastructure;
 using Siteswaps.Components.CausalDiagram;
-using Xunit;
+using NUnit.Framework;
 using Program = Siteswaps.E2ETests.Server.Program;
 
 namespace Siteswaps.E2ETests.Functional;
 
-public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
-    : IClassFixture<SharedBlazorFixture>
+[TestFixture]
+[Category("Ui")]
+public sealed class CausalDiagramEditorTests : E2ETestBase
 {
-    [Fact]
+    [Test]
     public async Task RunawayPhaseNavigation_LoadsThePhaseGraphAndPreservesItsJ5Deeplink()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
-        await OpenEditor(session.Page, E2EBaseUrl.FromFixture(host.Fixture));
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        await OpenEditor(session.Page, E2EBaseUrl.FromFixture(Host.Fixture));
 
         await SelectPresetAsync(session.Page, "highgate-thirteenclubrunaway-initial-urban-terror");
         var navigation = session.Page.Locator(".runaway-sequence");
@@ -95,11 +96,11 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         restoredState.PresetId.Should().Be(phaseTwoState.PresetId);
     }
 
-    [Fact]
+    [Test]
     public async Task CustomFeedingState_PersistsAndRestoresCompleteDeeplink()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
-        var baseUri = E2EBaseUrl.FromFixture(host.Fixture);
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        var baseUri = E2EBaseUrl.FromFixture(Host.Fixture);
         await OpenEditor(session.Page, baseUri);
         await SaveDesignScreenshotAsync(session.Page, "causal-editor-desktop.png");
 
@@ -174,7 +175,7 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         }
         catch (PlaywrightException exception)
         {
-            throw new Xunit.Sdk.XunitException(
+            throw new AssertionException(
                 $"status={response?.Status}; url={sharedPage.Url}; errors={string.Join(" | ", browserErrors)}; console={string.Join(" | ", consoleErrors)}; body={await sharedPage.Locator("body").InnerTextAsync()}; {exception.Message}"
             );
         }
@@ -194,11 +195,11 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         (await sharedPage.Locator(".causal-arrow").CountAsync()).Should().BeGreaterThan(0);
     }
 
-    [Fact]
+    [Test]
     public async Task UnlinkedFeedingThrow_DoesNotDisplayAnIndependentHeight()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
-        await OpenEditor(session.Page, E2EBaseUrl.FromFixture(host.Fixture));
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        await OpenEditor(session.Page, E2EBaseUrl.FromFixture(Host.Fixture));
         await session.Page.Locator(".diagram-options summary").ClickAsync();
         await SelectPresetAsync(session.Page, "custom");
         await session.Page.Locator(".juggler-add-target[data-juggler-id='A']").PressAsync("Enter");
@@ -222,11 +223,11 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         (await session.Page.Locator(".node-inspector").CountAsync()).Should().Be(0);
     }
 
-    [Fact]
+    [Test]
     public async Task PassistAnimation_UsesMappedEditorStateAndShowsUnavailableForIncompleteGraph()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
-        await OpenEditor(session.Page, E2EBaseUrl.FromFixture(host.Fixture));
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        await OpenEditor(session.Page, E2EBaseUrl.FromFixture(Host.Fixture));
         var animation = session.Page.Locator(".causal-editor-animation");
         await Assertions.Expect(animation).ToBeVisibleAsync();
         var stage = animation.Locator(".passist-animation-stage");
@@ -256,11 +257,11 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
             .ToHaveAttributeAsync("data-throws", "24");
     }
 
-    [Fact]
+    [Test]
     public async Task CausalNodes_RenderVisibleCirclesOnEveryTimelineAtInitialScrollPosition()
     {
-        await using var session = await WizardBrowserSession.CreateAsync(host.Fixture);
-        await OpenEditor(session.Page, E2EBaseUrl.FromFixture(host.Fixture));
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        await OpenEditor(session.Page, E2EBaseUrl.FromFixture(Host.Fixture));
         await SelectPresetAsync(session.Page, "feeding-7-5");
         await SaveDesignScreenshotAsync(session.Page, "causal-editor-visible-nodes.png");
         var geometryJson = await session.Page.EvaluateAsync<string>(
@@ -306,10 +307,10 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
             });
     }
 
-    [Fact]
+    [Test]
     public async Task MobileViewport_HasScrollableTimelineLargeTouchTargetsAndVisibleKeyboardFocus()
     {
-        var browser = host.Fixture.Context?.Browser
+        var browser = Host.Fixture.Context?.Browser
             ?? throw new InvalidOperationException("Playwright browser is not available.");
         await using var context = await browser.NewContextAsync(
             new BrowserNewContextOptions
@@ -319,10 +320,10 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
                 ViewportSize = new ViewportSize { Width = 390, Height = 844 },
             }
         );
-        await BlazorTestServerProxy.InstallAsync(context, host.Fixture);
+        await BlazorTestServerProxy.InstallAsync(context, Host.Fixture);
         await E2ECulture.InstallAsync(context);
         var page = await context.NewPageAsync();
-        var baseUri = E2EBaseUrl.FromFixture(host.Fixture);
+        var baseUri = E2EBaseUrl.FromFixture(Host.Fixture);
         await OpenEditor(page, baseUri);
         await SaveDesignScreenshotAsync(page, "causal-editor-mobile.png");
 
@@ -428,10 +429,10 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
             .Be(scrollTopBeforeTouchDrag);
     }
 
-    [Fact]
+    [Test]
     public async Task MobileTimeline_TwentyRepetitionsKeepNodesSpacedAndFocusableAfterScroll()
     {
-        var browser = host.Fixture.Context?.Browser
+        var browser = Host.Fixture.Context?.Browser
             ?? throw new InvalidOperationException("Playwright browser is not available.");
         await using var context = await browser.NewContextAsync(
             new BrowserNewContextOptions
@@ -441,10 +442,10 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
                 ViewportSize = new ViewportSize { Width = 390, Height = 844 },
             }
         );
-        await BlazorTestServerProxy.InstallAsync(context, host.Fixture);
+        await BlazorTestServerProxy.InstallAsync(context, Host.Fixture);
         await E2ECulture.InstallAsync(context);
         var page = await context.NewPageAsync();
-        await OpenEditor(page, E2EBaseUrl.FromFixture(host.Fixture));
+        await OpenEditor(page, E2EBaseUrl.FromFixture(Host.Fixture));
         await SelectPresetAsync(page, "feeding-7-5");
         await page.Locator(".juggler-add-target[data-juggler-id='P1']").PressAsync("Enter");
         await OpenDiagramOptions(page);
@@ -494,10 +495,10 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         focusStroke.Should().Be("rgb(0, 179, 255)");
     }
 
-    [Fact]
+    [Test]
     public async Task MobileSynchronousThrows_KeepHandTracksAndTableEventsDistinct()
     {
-        var browser = host.Fixture.Context?.Browser
+        var browser = Host.Fixture.Context?.Browser
             ?? throw new InvalidOperationException("Playwright browser is not available.");
         await using var context = await browser.NewContextAsync(
             new BrowserNewContextOptions
@@ -507,7 +508,7 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
                 ViewportSize = new ViewportSize { Width = 390, Height = 844 },
             }
         );
-        await BlazorTestServerProxy.InstallAsync(context, host.Fixture);
+        await BlazorTestServerProxy.InstallAsync(context, Host.Fixture);
         await E2ECulture.InstallAsync(context);
         var page = await context.NewPageAsync();
 
@@ -528,20 +529,14 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
             new EditorCausalEdge("A-simultaneous-edge", synchronousThrow.Id, targetId)
         );
         state.NormalizeCausalEdgeOffsets();
-        var anneLeftThrows = state.Throws.Count(item =>
-            item.JugglerId == firstJugglerId && item.Hand == "L"
-        );
-        var anneRightThrows = state.Throws.Count(item =>
-            item.JugglerId == firstJugglerId && item.Hand == "R"
-        );
         var token = Uri.EscapeDataString(state.Encode());
         var response = await page.GotoAsync(
             new Uri(
-                E2EBaseUrl.FromFixture(host.Fixture),
+                E2EBaseUrl.FromFixture(Host.Fixture),
                 $"causal-diagram-editor?state={token}"
             ).AbsoluteUri
         );
-        Assert.Equal(200, response?.Status);
+        response?.Status.Should().Be(200);
         await page.Locator(".diagram-scroll").WaitForAsync();
 
         var pair = await page.EvaluateAsync<SimultaneousNodeMetrics>(
@@ -568,45 +563,21 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
             """,
             firstJugglerId
         );
-        Assert.NotNull(pair);
-        Assert.Equal(2, pair!.Centers.Length);
-        Assert.All(pair.Centers, target =>
+        pair.Should().NotBeNull();
+        pair!.Centers.Length.Should().Be(2);
+        foreach (var target in pair.Centers)
         {
-            Assert.True(target.Width >= 44);
-            Assert.True(target.Height >= 44);
-            Assert.InRange(target.X, 0, 390);
-            Assert.InRange(target.Y, 0, 844);
-        });
-        Assert.True(Math.Abs(pair.Centers[0].Y - pair.Centers[1].Y) >= 56);
-
-        await page.GetByRole(AriaRole.Button, new() { Name = "Tabelle einblenden" })
-            .ScrollIntoViewIfNeededAsync();
-        var tableToggle = page.GetByRole(AriaRole.Button, new() { Name = "Tabelle einblenden" });
-        var toggleBox = await tableToggle.BoundingBoxAsync();
-        Assert.NotNull(toggleBox);
-        await page.Touchscreen.TapAsync(
-            (float)(toggleBox!.X + toggleBox.Width / 2),
-            (float)(toggleBox.Y + toggleBox.Height / 2)
-        );
-        var leftRowHeader = page.GetByRole(
-            AriaRole.Rowheader,
-            new() { Name = $"{firstJugglerName} · L" }
-        );
-        var rightRowHeader = page.GetByRole(
-            AriaRole.Rowheader,
-            new() { Name = $"{firstJugglerName} · R" }
-        );
-        await Assertions.Expect(leftRowHeader).ToBeVisibleAsync();
-        await Assertions.Expect(rightRowHeader).ToBeVisibleAsync();
-        var leftRow = leftRowHeader.Locator("..");
-        var rightRow = rightRowHeader.Locator("..");
-        Assert.Equal(anneLeftThrows, await leftRow.Locator(".sdv-beat").CountAsync());
-        Assert.Equal(anneRightThrows, await rightRow.Locator(".sdv-beat").CountAsync());
+            target.Width.Should().BeGreaterThanOrEqualTo(44);
+            target.Height.Should().BeGreaterThanOrEqualTo(44);
+            target.X.Should().BeInRange(0, 390);
+            target.Y.Should().BeInRange(0, 844);
+        }
+        Math.Abs(pair.Centers[0].Y - pair.Centers[1].Y).Should().BeGreaterThanOrEqualTo(56);
 
         var touchTarget = page.Locator($".throw-hit-target[data-throw-id='{synchronousThrow.Id}']");
         await touchTarget.ScrollIntoViewIfNeededAsync();
         var touchBox = await touchTarget.BoundingBoxAsync();
-        Assert.NotNull(touchBox);
+        touchBox.Should().NotBeNull();
         await touchTarget.EvaluateAsync(
             "node => node.addEventListener('pointerdown', event => window.__syncTouchDownPrevented = event.defaultPrevented)"
         );
@@ -623,8 +594,8 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
         await DispatchTouch(cdp, "touchMove", startX + 80, startY);
         await DispatchTouchEnd(cdp);
         await Assertions.Expect(touchTarget).Not.ToHaveAttributeAsync("cx", originalX!);
-        Assert.True(await page.EvaluateAsync<bool>("() => window.__syncTouchDownPrevented"));
-        Assert.True(await page.EvaluateAsync<bool>("() => window.__syncTouchCaptured"));
+        (await page.EvaluateAsync<bool>("() => window.__syncTouchDownPrevented")).Should().BeTrue();
+        (await page.EvaluateAsync<bool>("() => window.__syncTouchCaptured")).Should().BeTrue();
     }
 
     private static async Task OpenDiagramOptions(IPage page)
@@ -690,7 +661,16 @@ public sealed class CausalDiagramEditorTests(SharedBlazorFixture host)
             new Uri(baseUri, "causal-diagram-editor").ToString(),
             new PageGotoOptions { WaitUntil = WaitUntilState.Load }
         );
-        await page.GetByRole(AriaRole.Button, new() { Name = "Weiter zum Diagramm" }).ClickAsync();
+        try
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Weiter zum Diagramm" })
+                .ClickAsync(new LocatorClickOptions { Timeout = 15000 });
+        }
+        catch (TimeoutException exception)
+        {
+            throw new InvalidOperationException(
+                $"Status {response?.Status}, URL {page.Url}, body: {await page.Locator("body").InnerTextAsync()}", exception);
+        }
         var diagram = page.Locator(".diagram-scroll");
         try
         {

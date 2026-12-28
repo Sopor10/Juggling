@@ -45,9 +45,8 @@ Browser assignment:
 - Playwright CLI session: {SESSION}
 - Output directory: {ARTIFACT_DIR}/playwright
 - Run headless and use only this session.
-- Set PLAYWRIGHT_MCP_HEADLESS=true and
-  PLAYWRIGHT_MCP_OUTPUT_DIR={ARTIFACT_DIR}/playwright for Playwright CLI
-  commands.
+- Set PLAYWRIGHT_HEADLESS=true and PLAYWRIGHT_OUTPUT_DIR={ARTIFACT_DIR}/playwright
+  for Playwright CLI commands.
 - The coordinator already started the latest application. Do not start,
   restart, or stop Aspire.
 - Read .claude/skills/playwright-cli/SKILL.md before browser work.

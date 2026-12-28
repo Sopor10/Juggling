@@ -30,8 +30,8 @@
     );
 
     private string JifJson => JsonSerializer.Serialize(
-            JifDocument,
-            new JsonSerializerOptions { WriteIndented = true }
-        );
+        JifDocument,
+        ComponentsJsonContext.Default.JifPattern
+    );
 
 }

@@ -186,7 +186,7 @@ FilterFunctionRegistry
 
 ### 5.1 API-Facade
 
-**Ziel:** Einfache API für den MCP-Server
+**Ziel:** Eine einfache API für aufrufende Anwendungen
 
 ```
 FilterParser
@@ -196,28 +196,9 @@ FilterParser
 ```
 
 **Zusammenhänge:**
-- `CreateFilter` ist die Hauptmethode für den MCP-Server
+- `CreateFilter` ist der öffentliche Einstiegspunkt für Aufrufer
 - Kombiniert Parsing → Validierung → Kompilierung
 - Gibt aussagekräftige Fehler zurück
-
-### 5.2 MCP-Tool-Integration
-
-**Ziel:** `generate_siteswaps` Tool anpassen
-
-- Alten `filter`-Parameter durch neuen DSL-String ersetzen
-- Alte Parameter (`minOccurrence`, `pattern`, etc.) als deprecated markieren
-- Abwärtskompatibilität: Alte Parameter intern zu DSL konvertieren
-- Fehlerausgabe im neuen strukturierten Format
-
-### 5.3 Ressourcen-Dokumentation
-
-**Ziel:** DSL-Dokumentation als MCP-Ressourcen bereitstellen
-
-- `filter:dsl:syntax` → Syntax-Referenz
-- `filter:dsl:functions` → Funktions-Übersicht
-- `filter:dsl:examples` → Anwendungsbeispiele
-
----
 
 ## Phase 6: Testing
 
@@ -290,92 +271,4 @@ FilterParser
 
 ## Architektur-Übersicht
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        MCP Server                                │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │                 GenerateSiteswapsTool                      │  │
-│  │                                                            │  │
-│  │   filter: "(minOcc(7,2) OR exactOcc(9,1)) AND ground"     │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                              │                                   │
-│                              ▼                                   │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │                     FilterParser                           │  │
-│  │  ┌─────────────┐  ┌─────────────┐  ┌─────────────────┐   │  │
-│  │  │   Lexer     │→ │   Parser    │→ │    Validator    │   │  │
-│  │  │  (Pidgin)   │  │  (Pidgin)   │  │   (Registry)    │   │  │
-│  │  └─────────────┘  └─────────────┘  └─────────────────┘   │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                              │                                   │
-│                              ▼                                   │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │                         AST                                │  │
-│  │                                                            │  │
-│  │   AndExpression                                            │  │
-│  │   ├── OrExpression                                         │  │
-│  │   │   ├── FunctionCall("minOcc", [7, 2])                  │  │
-│  │   │   └── FunctionCall("exactOcc", [9, 1])                │  │
-│  │   └── FunctionCall("ground", [])                          │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                              │                                   │
-│                              ▼                                   │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │                    FilterEvaluator                         │  │
-│  │  ┌─────────────┐  ┌─────────────┐  ┌─────────────────┐   │  │
-│  │  │ Occurrence  │  │   Pattern   │  │      State      │   │  │
-│  │  │  Evaluator  │  │  Evaluator  │  │    Evaluator    │   │  │
-│  │  └─────────────┘  └─────────────┘  └─────────────────┘   │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                              │                                   │
-│                              ▼                                   │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │                   Siteswap Generator                       │  │
-│  │                                                            │  │
-│  │   Generiert Siteswaps → Filtert mit Evaluator → Ergebnis  │  │
-│  └───────────────────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## Zeitschätzung
-
-| Phase | Aufwand | Abhängigkeiten |
-|-------|---------|----------------|
-| 1. Grundlagen & Architektur | 2-3 Tage | - |
-| 2. Lexer & Parser | 3-4 Tage | Phase 1 |
-| 3. Semantische Analyse | 2-3 Tage | Phase 2 |
-| 4. Evaluator | 3-4 Tage | Phase 3 |
-| 5. Integration | 2-3 Tage | Phase 4 |
-| 6. Testing | 3-4 Tage | Parallel zu Phase 2-5 |
-| 7. Dokumentation & Rollout | 2-3 Tage | Phase 5 |
-
-**Gesamt: ~17-24 Tage**
-
----
-
-## Risiken & Mitigationen
-
-| Risiko | Wahrscheinlichkeit | Mitigation |
-|--------|-------------------|------------|
-| Pidgin-Lernkurve | Mittel | Dokumentation studieren, kleine Beispiele erst |
-| Performance bei komplexen Filtern | Niedrig | Compile-Schritt für Optimierung |
-| Abwärtskompatibilität | Mittel | Alte Parameter intern zu DSL konvertieren |
-| Unerwartete Grammatik-Ambiguitäten | Niedrig | Frühzeitig viele Edge Cases testen |
-
----
-
-## Erfolgskriterien
-
-1. ✅ Alle in der DSL-Spezifikation definierten Funktionen sind implementiert
-2. ✅ Parser liefert aussagekräftige Fehlermeldungen mit Position
-3. ✅ Performance ist vergleichbar oder besser als aktuelle Lösung
-4. ✅ Testabdeckung > 90% für Parser und Evaluator
-5. ✅ Dokumentation ist vollständig und mit Beispielen versehen
-6. ✅ Migration von alten Parametern ist dokumentiert
-
----
-
-*Erstellt: 21. Dezember 2025*
-
+Der FilterParser kompiliert DSL-Ausdrücke zu Filterfunktionen für den Generator.

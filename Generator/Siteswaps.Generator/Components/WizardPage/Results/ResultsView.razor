@@ -1,10 +1,9 @@
-@using Blazored.LocalStorage
 @using Microsoft.AspNetCore.Components.Sections
 @using Siteswaps.Generator.Components.Internal
 @using Microsoft.JSInterop
 @implements IDisposable
 @inject IStringLocalizer<ResultsView> L
-@inject ILocalStorageService LocalStorage
+@inject IBrowserLocalStorage LocalStorage
 
 <div class="wizard-results @(_denseMode ? "dense" : "")">
     <div class="wizard-results-scroll">
@@ -152,7 +151,7 @@
 
         try
         {
-            _denseMode = await LocalStorage.GetItemAsync<bool>(DenseModeStorageKey, _cts.Token);
+            _denseMode = await LocalStorage.GetItemAsync(DenseModeStorageKey, GeneratorStorageJsonContext.Default.Boolean, _cts.Token);
             await InvokeAsync(StateHasChanged);
         }
         catch (OperationCanceledException)
@@ -165,7 +164,7 @@
         _denseMode = !_denseMode;
         try
         {
-            await LocalStorage.SetItemAsync(DenseModeStorageKey, _denseMode, _cts.Token);
+            await LocalStorage.SetItemAsync(DenseModeStorageKey, _denseMode, GeneratorStorageJsonContext.Default.Boolean, _cts.Token);
         }
         catch (OperationCanceledException)
         {

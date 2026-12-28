@@ -19,6 +19,7 @@ try {
 }
 catch {
     # Still mark on parse failures — any agent edit should count
+    Write-Verbose "Could not parse hook stdin; marking edited file anyway: $($_.Exception.Message)"
 }
 
 New-Item -ItemType Directory -Force -Path $stateDir | Out-Null

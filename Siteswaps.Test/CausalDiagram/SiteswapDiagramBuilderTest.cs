@@ -39,4 +39,31 @@ public class SiteswapDiagramBuilderTest
         firstLadder.Step.Should().Be(7);
         firstLadder.To.Time.Should().Be(7);
     }
+
+    [Test]
+    public void HeightOf_UsesValueEqualityForThrows_AndBatchHeightsRespectDiagramCopies()
+    {
+        Siteswap.Details.Siteswap.TryCreate("757245", out var siteswap).Should().BeTrue();
+        var diagram = SiteswapDiagramBuilder.Build(siteswap!, numberOfJugglers: 2);
+        var firstCausal = diagram.CausalArrows[0];
+
+        diagram.HeightOf(firstCausal.From).Should().Be(7);
+        diagram.HeightOf(firstCausal.From with { }).Should().Be(7);
+        diagram.GetThrowHeights()[firstCausal.From].Should().Be(7);
+
+        var changedDiagram = diagram with
+        {
+            CausalArrows = diagram.CausalArrows.SetItem(
+                0,
+                firstCausal with
+                {
+                    Step = firstCausal.Step + 1,
+                }
+            ),
+        };
+
+        changedDiagram.HeightOf(firstCausal.From).Should().Be(8);
+        changedDiagram.GetThrowHeights()[firstCausal.From].Should().Be(8);
+        diagram.HeightOf(firstCausal.From).Should().Be(7);
+    }
 }

@@ -1,5 +1,4 @@
 @page "/siteswap-lab"
-@using Blazored.LocalStorage
 @using Microsoft.AspNetCore.Components.Sections
 @using Microsoft.AspNetCore.Components.Web
 @using Siteswaps.Generator.Components.Feeding
@@ -11,8 +10,9 @@
 @using Siteswaps.Components.Details
 @using Siteswaps.Jif.Components
 @using System.Text.Json
+@using System.Text.Json.Serialization
 @inject IStringLocalizer<SiteswapLabPage> L
-@inject ILocalStorageService LocalStorage
+@inject IBrowserLocalStorage LocalStorage
 @inject UrlStateNavigation UrlStateNavigation
 
 <PageTitle>@L["Siteswap lab"]</PageTitle>
@@ -117,10 +117,11 @@
         </WizardStepPanel>
 
         <WizardStepPanel StepIndex="1" IsActive="@IsStepActive(1)">
+            @if (_cellsStep == 1)
+            {
             <div class="wizard-measure">
-                    <div class="lab-passing-overview" @ref="_dragScope" style="@($"--lab-period:{_direct.Period}")">
+                    <div class="lab-passing-overview" style="@($"--lab-period:{_direct.Period}")">
                         <PatternTable Rows="LabTableRows" Class="lab-pattern-table" RowClass="lab-overview-row"
-                                      RowClassFor="LabRowClass"
                                       MetaClass="lab-overview-meta"
                                       StartClubsClass="lab-start-props" StartClubsHandClass="lab-start-props-hand" ThrowsClass="lab-overview-throws">
                             <Toolbar>
@@ -142,45 +143,39 @@
                             </LabelTemplate>
                             <RowTemplate Context="tableRow">
                                 @{ var personIndex = PersonIndex(tableRow.Label); }
-                                    <FeedingThrowChipRow Chips="PassingChipsFor(personIndex)"
-                                                         AriaLabel="@L["Throws {0}", tableRow.Label]"
-                                                         SelectedLocalBeat="@SelectedBeatFor(personIndex)"
-                                                         LandingLocalBeat="@LandingBeatFor(personIndex)"
-                                                         EnableDragDrop="true"
-                                                         RowPersonIndex="@personIndex"
-                                                         DragScope="_dragScope"
-                                                         ShowHeightSteppers="@(_direct.HasSelection && _direct.SelectedPerson == personIndex)"
-                                                         CanIncreaseHeight="@CanIncreaseSelectedHeight(personIndex)"
-                                                         CanDecreaseHeight="@CanDecreaseSelectedHeight(personIndex)"
-                                                         HeightIncreaseAriaLabel="@L["Increase throw"].Value"
-                                                         HeightDecreaseAriaLabel="@L["Decrease throw"].Value"
-                                                         HeightIncreaseRequested="IncreaseSelectedHeight"
-                                                         HeightDecreaseRequested="DecreaseSelectedHeight"
-                                                         TargetPills="SelectedTargetPillsFor(personIndex)"
-                                                         SelectedTargetPerson="@SelectedTargetPersonFor(personIndex)"
-                                                         TargetGroupAriaLabel="@SelectedTargetGroupAriaLabel(personIndex)"
-                                                         TargetPillAriaLabel="SelectedTargetPillAriaLabel"
-                                                         TargetPersonSelected="OnSelectedTargetPersonChanged"
-                                                         DragSourceBeat="@DragSourceBeatFor(personIndex)"
-                                                         ActiveDragSourcePerson="@_dragSourcePerson"
-                                                         ActiveDragSourceBeat="@_dragSourceBeat"
-                                                         DropTargetBeat="@DropTargetBeatFor(personIndex)"
-                                                         IsValidDropTarget="beat => IsValidDropTargetForDrag(personIndex, beat)"
-                                                         ChipClicked="beat => OnChipClicked(personIndex, beat)"
-                                                         ChipDragStarted="beat => OnChipDragStarted(personIndex, beat)"
-                                                         ChipDragEntered="beat => OnChipDragEntered(personIndex, beat)"
-                                                         ChipDragTargetEntered="OnChipDragTargetEntered"
-                                                         ChipDropped="beat => OnChipDropped(personIndex, beat)"
-                                                         ChipDragTargetDropped="OnChipDragTargetDropped"
-                                                         ChipDragEnded="OnChipDragEnded"
-                                                         AccessibleName="chip => PassingChipAccessibleName(personIndex, chip)"
-                                                         StateClass="chip => PassingChipStateClass(personIndex, chip.LocalBeat)"
-                                                         KindName="PassingKindName" />
+                                <FeedingThrowChipRow Chips="PassingChipsFor(personIndex)"
+                                                     AriaLabel="@L["Throws {0}", tableRow.Label]"
+                                                     SelectedLocalBeat="@SelectedBeatFor(personIndex)"
+                                                     LandingLocalBeat="@LandingBeatFor(personIndex)"
+                                                     ShowPassDestinations="_showPassDestinations"
+                                                     ChipClicked="beat => OnChipClicked(personIndex, beat)"
+                                                     AccessibleName="chip => PassingChipAccessibleName(personIndex, chip)"
+                                                     StateClass="chip => PassingChipStateClass(personIndex, chip.LocalBeat)"
+                                                     KindName="PassingKindName" />
                             </RowTemplate>
+                            <RowsEditor>
+                                @if (_direct.HasSelection)
+                                {
+                                    <PassingThrowEditor CanIncrease="@CanIncreaseSelectedHeight(_direct.SelectedPerson)"
+                                                        CanDecrease="@CanDecreaseSelectedHeight(_direct.SelectedPerson)"
+                                                        Increase="IncreaseSelectedHeight" Decrease="DecreaseSelectedHeight"
+                                                        Targets="SelectedTargetPillsFor(_direct.SelectedPerson)"
+                                                        SelectedTarget="@SelectedTargetPersonFor(_direct.SelectedPerson)"
+                                                        TargetSelected="OnSelectedTargetPersonChanged"
+                                                        IncreaseLabel="@L["Increase throw"].Value"
+                                                        DecreaseLabel="@L["Decrease throw"].Value"
+                                                        TargetLabel="@L["Choose landing target"].Value"
+                                                        TargetAriaLabel="SelectedTargetPillAriaLabel" />
+                                }
+                            </RowsEditor>
                             <Legend>
                                 <div class="lab-pattern-footer">
-                                    <button type="button" class="lab-legend-toggle" aria-expanded="@_showThrowLegend" @onclick="() => _showThrowLegend = !_showThrowLegend">
+                                    <button type="button" class="lab-legend-toggle" aria-expanded="@(_showThrowLegend ? "true" : "false")" @onclick="() => _showThrowLegend = !_showThrowLegend">
                                         @(_showThrowLegend ? "Legende ausblenden" : "Legende einblenden")
+                                    </button>
+                                    <button type="button" class="lab-destination-toggle @(_showPassDestinations ? "active" : null)"
+                                            aria-pressed="@(_showPassDestinations ? "true" : "false")" @onclick="TogglePassDestinationsAsync">
+                                        @L["Pass destinations"]
                                     </button>
                                     <FeedingThrowDisplayModeToggle Mode="_throwDisplayMode" ModeChanged="OnThrowDisplayModeChanged" />
                                 </div>
@@ -200,25 +195,54 @@
                             </Legend>
                         </PatternTable>
                     </div>
-                    @if (_direct.ThrowsInitialized)
-                    {
-                        var jifJson = PassingJifJson;
-                        <section class="lab-jif" aria-label="JIF animation">
+                    <section class="lab-visualizations" aria-label="@L["Pattern visualizations"]">
+                        <div class="lab-visualization-actions">
+                            <button type="button"
+                                        class="wizard-btn-ghost lab-visualization-toggle"
+                                        aria-expanded="@(_showPassingAnimation ? "true" : "false")"
+                                        aria-controls="lab-jif-animation"
+                                        @onclick="TogglePassingAnimation">
+                                    @L[_showPassingAnimation ? "Hide JIF animation" : "Show JIF animation"]
+                            </button>
+                            <button type="button"
+                                        class="wizard-btn-ghost lab-visualization-toggle"
+                                        aria-expanded="@(_showCausalDiagram ? "true" : "false")"
+                                        aria-controls="lab-causal-diagram"
+                                        @onclick="ToggleCausalDiagram">
+                                    @L[_showCausalDiagram ? "Hide causal diagram" : "Show causal diagram"]
+                            </button>
+                        </div>
+                    </section>
+                    <section id="lab-jif-animation" class="lab-jif" aria-label="JIF animation" hidden="@(!_showPassingAnimation)">
+                        @if (_showPassingAnimation)
+                        {
+                            var jifJson = PassingJifJson;
                             <h3>JIF-Animation</h3>
                             @if (_passingJifError is null)
                             {
                                 <PassistAnimation Jif="@(new JifInput.Json(jifJson))"
-                                                  ShowSpeedLabel="false"
-                                                  JugglerNames="@(_direct.People.Select(person => person.Name).ToArray())"
-                                                  TimeZones="@(_direct.People.Select(person => person.TimeZone).ToArray())"
-                                                  LayoutPoses="_layoutPoses"
-                                                  LayoutPreset="_layoutPreset"
-                                                  LayoutChanged="OnLayoutChanged" />
+                                                      ShowSpeedLabel="false"
+                                                      JugglerNames="@(_direct.People.Select(person => person.Name).ToArray())"
+                                                      TimeZones="@(_direct.People.Select(person => person.TimeZone).ToArray())"
+                                                      LayoutPoses="_layoutPoses"
+                                                      LayoutPreset="_layoutPreset"
+                                                      LayoutChanged="OnLayoutChanged" />
                                 <JifCopyButton JifJson="jifJson" />
-                                <section class="jif-causal-diagram" aria-label="Kausales Diagramm">
-                                    <h3 class="sdv-section-title">Kausales Diagramm</h3>
-                                    <CausalDiagramEditorView Embedded="true"
-                                                              ExternalState="@PassingDiagramState"
+                            }
+                            else
+                            {
+                                <p role="alert">Dieses Muster hat keinen periodisch darstellbaren JIF-Prop-Fluss: @_passingJifError</p>
+                            }
+                        }
+                    </section>
+                    <section id="lab-causal-diagram" class="jif-causal-diagram" aria-label="Kausales Diagramm" hidden="@(!_showCausalDiagram)">
+                        @if (_showCausalDiagram)
+                        {
+                            <h3 class="sdv-section-title">Kausales Diagramm</h3>
+                            @if (_cachedPassingDiagramState is not null)
+                            {
+                                <CausalDiagramEditorView Embedded="true"
+                                                              ExternalState="@_cachedPassingDiagramState"
                                                               ShowOptions="false"
                                                               ShowAnimation="false"
                                                               AllowNodeMove="false"
@@ -226,15 +250,15 @@
                                                               AllowJugglerActions="false"
                                                               AllowArrowEditing="false"
                                                               ShowConnectionIssues="false" />
-                                </section>
                             }
                             else
                             {
-                                <p role="alert">Dieses Muster hat keinen periodisch darstellbaren JIF-Prop-Fluss: @_passingJifError</p>
+                                <p role="alert">@L["The causal diagram is unavailable for this pattern."]</p>
                             }
-                        </section>
-                    }
+                        }
+                    </section>
             </div>
+            }
         </WizardStepPanel>
     </div>
 </SectionContent>
@@ -273,87 +297,203 @@
     private int _cellsStep;
     [Parameter, SupplyParameterFromQuery(Name = "state")]
     public string? StateQuery { get; set; }
-    private ElementReference _dragScope;
-    private int? _dragSourcePerson;
-    private int? _dragSourceBeat;
-    private int? _dropTargetPerson;
-    private int? _dropTargetBeat;
-    private string? _passingJifError;
     private bool _showThrowLegend;
+    private bool _showPassDestinations;
+    private bool _showPassingAnimation;
+    private bool _showCausalDiagram;
     private bool _stateInitialized;
     private string? _lastAppliedState;
+    private bool _patternDataIsCurrent;
+    private bool _passingDiagramIsCurrent;
+    private bool _passingJifIsCurrent;
+    private string _cachedPassingJifJson = "{}";
+    private CausalDiagramEditorState? _cachedPassingDiagramState;
+    private IReadOnlyList<PatternTable.PatternRow> _cachedLabTableRows = [];
+    private IReadOnlySet<PassingLandingSlot> _cachedCollisionTargets = new HashSet<PassingLandingSlot>();
+    private IReadOnlySet<PassingLandingSlot> _cachedEmptyTargets = new HashSet<PassingLandingSlot>();
+    private HashSet<(int Person, int Beat)> _cachedIncomingSources = [];
+    private string? _cachedPassingJifError;
 
     private string PassingJifJson
     {
         get
         {
-            try
-            {
-                _passingJifError = null;
-                return SiteswapLabJifMapper.MapViaCausalDiagram(
-                    _direct.People.Select(person => person.TimeZone).ToArray(),
-                    _direct.People.Select(person => (IReadOnlyList<int>)person.Cells.Select(cell => cell.Height).ToArray()).ToArray(),
-                    _direct.People.Select((person, index) => (IReadOnlyList<int>)person.Cells.Select(cell => cell.TargetPerson ?? index).ToArray()).ToArray(),
-                    propType: "club",
-                    layout: _layoutPoses
-                );
-            }
-            catch (ArgumentException exception)
-            {
-                _passingJifError = exception.Message;
-            }
-            catch (InvalidOperationException exception)
-            {
-                _passingJifError = exception.Message;
-            }
-
-            return "{}";
+            EnsurePassingJif();
+            return _cachedPassingJifJson;
         }
     }
 
-    private CausalDiagramEditorState PassingDiagramState => CausalDiagramEditorState.CreatePassingPattern(
-        _direct.People.Select(person => person.TimeZone).ToArray(),
-        _direct.People.Select(person => (IReadOnlyList<int>)person.Cells.Select(cell => cell.Height).ToArray()).ToArray(),
-        _direct.People.Select((person, index) => (IReadOnlyList<int>)person.Cells.Select(cell => cell.TargetPerson ?? index).ToArray()).ToArray()
-    );
+    private string? _passingJifError => _cachedPassingJifError;
 
     private IReadOnlyList<PatternTable.PatternRow> LabTableRows
     {
         get
         {
-            var causalStarts = SiteswapLabJifMapper.CalculateCausalStartProps(
-                _direct.People.Select(person => person.TimeZone).ToArray(),
-                _direct.People.Select(person => (IReadOnlyList<int>)person.Cells.Select(cell => cell.Height).ToArray()).ToArray(),
-                _direct.People.Select((person, index) =>
-                    (IReadOnlyList<int>)person.Cells.Select(cell => cell.TargetPerson ?? index).ToArray()).ToArray()
+            EnsureDerivedData();
+            return _cachedLabTableRows;
+        }
+    }
+
+    private void EnsureDerivedData()
+    {
+        if (_patternDataIsCurrent)
+        {
+            return;
+        }
+
+        var people = _direct.People;
+        var timeZones = people.Select(person => person.TimeZone).ToArray();
+        IReadOnlyList<IReadOnlyList<int>> heights = people
+            .Select(person => (IReadOnlyList<int>)person.Cells.Select(cell => cell.Height).ToArray())
+            .ToArray();
+        IReadOnlyList<IReadOnlyList<int>> targets = people
+            .Select((person, index) =>
+                (IReadOnlyList<int>)person.Cells.Select(cell => cell.TargetPerson ?? index).ToArray()
+            )
+            .ToArray();
+
+        var causalStarts = SiteswapLabJifMapper.CalculateCausalStartProps(
+            timeZones,
+            heights,
+            targets
+        );
+        _cachedLabTableRows = people.Select((person, index) =>
+        {
+            causalStarts.TryGetValue(person.Name, out var clubs);
+            return new PatternTable.PatternRow(
+                person.Name,
+                Phase: _direct.TimelinePhaseFor(index),
+                PhaseCount: _direct.ActiveTimeZoneCount,
+                LeftClubs: clubs?.Left,
+                RightClubs: clubs?.Right,
+                TimeZone: person.TimeZone,
+                StartClubsAriaLabel: clubs is null
+                    ? null
+                    : L["Start clubs {0}: left {1}, right {2}", person.Name, clubs.Left, clubs.Right].Value
             );
-            return _direct.People.Select((person, index) =>
-            {
-                var clubs = causalStarts[person.Name];
-                return new PatternTable.PatternRow(
-                    person.Name,
-                    Phase: _direct.TimelinePhaseFor(index),
-                    PhaseCount: _direct.ActiveTimeZoneCount,
-                    LeftClubs: clubs.Left,
-                    RightClubs: clubs.Right,
-                    TimeZone: person.TimeZone,
-                    StartClubsAriaLabel: L["Start clubs {0}: left {1}, right {2}", person.Name, clubs.Left, clubs.Right].Value
-                );
-            }).ToList();
+        }).ToList();
+        _cachedCollisionTargets = _direct.CollisionTargets;
+        _cachedEmptyTargets = _direct.EmptyTargets;
+        _cachedIncomingSources = _direct.HasSelection
+            ? _direct.SourcesLandingAt(_direct.SelectedPerson, _direct.SelectedBeat)
+                .Select(landing => (landing.SourcePerson, landing.SourceBeat))
+                .ToHashSet()
+            : [];
+        _patternDataIsCurrent = true;
+    }
+
+    private void EnsurePassingDiagram()
+    {
+        if (_passingDiagramIsCurrent)
+        {
+            return;
+        }
+
+        var people = _direct.People;
+        var timeZones = people.Select(person => person.TimeZone).ToArray();
+        IReadOnlyList<IReadOnlyList<int>> heights = people
+            .Select(person => (IReadOnlyList<int>)person.Cells.Select(cell => cell.Height).ToArray())
+            .ToArray();
+        IReadOnlyList<IReadOnlyList<int>> targets = people
+            .Select((person, index) =>
+                (IReadOnlyList<int>)person.Cells.Select(cell => cell.TargetPerson ?? index).ToArray()
+            )
+            .ToArray();
+
+        _cachedPassingDiagramState = null;
+        try
+        {
+            _cachedPassingDiagramState = CausalDiagramEditorState.CreatePassingPattern(
+                timeZones,
+                heights,
+                targets
+            );
+        }
+        catch (ArgumentException)
+        {
+            // An incomplete draft may not have a diagram yet.
+        }
+        catch (InvalidOperationException)
+        {
+            // An incomplete draft may not have a diagram yet.
+        }
+
+        _passingDiagramIsCurrent = true;
+    }
+
+    private void EnsurePassingJif()
+    {
+        if (_passingJifIsCurrent)
+        {
+            return;
+        }
+
+        var people = _direct.People;
+        var timeZones = people.Select(person => person.TimeZone).ToArray();
+        IReadOnlyList<IReadOnlyList<int>> heights = people
+            .Select(person => (IReadOnlyList<int>)person.Cells.Select(cell => cell.Height).ToArray())
+            .ToArray();
+        IReadOnlyList<IReadOnlyList<int>> targets = people
+            .Select((person, index) =>
+                (IReadOnlyList<int>)person.Cells.Select(cell => cell.TargetPerson ?? index).ToArray()
+            )
+            .ToArray();
+
+        _cachedPassingJifJson = "{}";
+        _cachedPassingJifError = null;
+        try
+        {
+            _cachedPassingJifJson = SiteswapLabJifMapper.MapViaCausalDiagram(
+                timeZones,
+                heights,
+                targets,
+                propType: "club",
+                layout: _layoutPoses
+            );
+        }
+        catch (ArgumentException exception)
+        {
+            _cachedPassingJifError = exception.Message;
+        }
+        catch (InvalidOperationException exception)
+        {
+            _cachedPassingJifError = exception.Message;
+        }
+
+        _passingJifIsCurrent = true;
+    }
+
+    private void InvalidatePatternData()
+    {
+        _patternDataIsCurrent = false;
+        _passingDiagramIsCurrent = false;
+        _passingJifIsCurrent = false;
+    }
+
+    private void InvalidateSelectionData() => _patternDataIsCurrent = false;
+
+    private void InvalidatePassingJif() => _passingJifIsCurrent = false;
+
+    private void TogglePassingAnimation() => _showPassingAnimation = !_showPassingAnimation;
+
+    private void ToggleCausalDiagram()
+    {
+        _showCausalDiagram = !_showCausalDiagram;
+        if (_showCausalDiagram)
+        {
+            EnsurePassingDiagram();
         }
     }
 
     private int PersonIndex(string label) =>
         _direct.People.Select((person, index) => (person, index)).First(item => item.person.Name == label).index;
 
-    private string? LabRowClass(PatternTable.PatternRow row) =>
-        _direct.HasSelection && PersonIndex(row.Label) == _direct.SelectedPerson ? "is-editing-throw" : null;
-
     protected override async Task OnInitializedAsync()
     {
-        var settings = await LocalStorage.GetItemAsync<SettingsDto>("settings");
+        var settings = await LocalStorage.GetItemAsync("settings", GeneratorStorageJsonContext.Default.SettingsDto);
         _direct = new PassingEditorState(maxThrowHeight: settings?.MaxHeight);
         _throwDisplayMode = FeedingThrowDisplay.ParseMode(settings?.ThrowDisplayMode);
+        _showPassDestinations = settings?.ShowPassDestinations ?? false;
         var restored = TryRestoreState(StateQuery, settings?.MaxHeight);
         _stateInitialized = true;
         _lastAppliedState = StateQuery;
@@ -378,11 +518,13 @@
         }
 
         TryRestoreState(StateQuery, _direct.MaxThrowHeight);
+        InvalidatePatternData();
     }
     private void SetPersonCount(int count)
     {
         _direct.SetPersonCount(count);
         RebuildLayoutForCurrentPreset();
+        InvalidatePatternData();
         SaveStateToUrl();
     }
 
@@ -390,12 +532,14 @@
     {
         _direct.CycleTimeZone(person);
         RebuildLayoutForCurrentPreset();
+        InvalidatePatternData();
         SaveStateToUrl();
     }
 
     private void Rotate(int steps)
     {
         _direct.Rotate(steps);
+        InvalidatePatternData();
         SaveStateToUrl();
     }
 
@@ -417,6 +561,7 @@
             _direct.RemoveBeat();
         }
 
+        InvalidatePatternData();
         SaveStateToUrl();
     }
 
@@ -447,6 +592,7 @@
 
         _direct.InitializeThrowsForFirstEntry();
         _direct.SelectCell(0, 0);
+        InvalidatePatternData();
         _visitedCellsSteps.Add(1);
         _cellsStep = 1;
         SaveStateToUrl();
@@ -481,107 +627,14 @@
         )
         {
             _direct.ToggleCellSelection(person, beat);
+            InvalidateSelectionData();
             SaveStateToUrl();
             return;
         }
 
         _direct.SelectCell(person, beat);
+        InvalidateSelectionData();
         SaveStateToUrl();
-    }
-
-    private void OnChipDragStarted(int person, int beat)
-    {
-        if (_dragSourcePerson == person && _dragSourceBeat == beat)
-        {
-            return;
-        }
-
-        if (_dragSourcePerson is not null && _dragSourceBeat is not null)
-        {
-            return;
-        }
-
-        _dragSourcePerson = person;
-        _dragSourceBeat = beat;
-        _dropTargetPerson = null;
-        _dropTargetBeat = null;
-    }
-
-    private void OnChipDragEntered(int person, int beat) =>
-        ApplyDragTarget(person, beat);
-
-    private void OnChipDragTargetEntered(FeedingThrowChipDragTarget target) =>
-        ApplyDragTarget(target.Person, target.Beat);
-
-    private void ApplyDragTarget(int person, int beat)
-    {
-        if (_dragSourcePerson is null || _dragSourceBeat is null)
-        {
-            return;
-        }
-
-        if (beat < 0)
-        {
-            if (person < 0 || _dropTargetPerson == person)
-            {
-                _dropTargetPerson = null;
-                _dropTargetBeat = null;
-            }
-
-            return;
-        }
-
-        _dropTargetPerson = person;
-        _dropTargetBeat = beat;
-    }
-
-    private void OnChipDragTargetDropped(FeedingThrowChipDragTarget target) =>
-        OnChipDropped(target.Person, target.Beat);
-
-    private void OnChipDropped(int person, int beat)
-    {
-        if (_dragSourcePerson is not int sourcePerson || _dragSourceBeat is not int sourceBeat)
-        {
-            return;
-        }
-
-        _direct.ApplyChipDrop(sourcePerson, sourceBeat, person, beat);
-        ClearDragState();
-        SaveStateToUrl();
-    }
-
-    private void OnChipDragEnded()
-    {
-        if (_dragSourcePerson is int sourcePerson && _dragSourceBeat is int sourceBeat)
-        {
-            _direct.SelectCell(sourcePerson, sourceBeat);
-        }
-
-        ClearDragState();
-    }
-
-    private void ClearDragState()
-    {
-        _dragSourcePerson = null;
-        _dragSourceBeat = null;
-        _dropTargetPerson = null;
-        _dropTargetBeat = null;
-    }
-
-    private int? DragSourceBeatFor(int person) =>
-        _dragSourcePerson == person ? _dragSourceBeat : null;
-
-    private int? DropTargetBeatFor(int person) =>
-        _dropTargetPerson == person ? _dropTargetBeat : null;
-
-    private bool IsValidDropTargetForDrag(int person, int beat)
-    {
-        if (_dragSourcePerson is not int sourcePerson || _dragSourceBeat is not int sourceBeat)
-        {
-            return false;
-        }
-
-        return _direct.CanSetLandingTarget(sourcePerson, sourceBeat, person, beat);
     }
 
     private int? SelectedBeatFor(int person) =>
@@ -599,6 +652,7 @@
     private void OnSelectedTargetPersonChanged(int target)
     {
         _direct.SetTarget(_direct.SelectedPerson, _direct.SelectedBeat, target);
+        InvalidatePatternData();
         SaveStateToUrl();
     }
 
@@ -609,30 +663,20 @@
             return [];
         }
 
-        return _direct
-            .AvailableTargetsFor(
-                _direct.SelectedPerson,
-                _direct.SelectedBeat,
-                SelectedPassingCell.Height
-            )
-            .Select(index => new FeedingThrowChipTargetPill(index, _direct.People[index].Name))
-            .ToArray();
+        var targets = _direct.AvailableTargetsFor(
+            _direct.SelectedPerson,
+            _direct.SelectedBeat,
+            SelectedPassingCell.Height
+        );
+        return targets.Count > 1
+            ? targets.Select(index => new FeedingThrowChipTargetPill(index, _direct.People[index].Name)).ToArray()
+            : [];
     }
 
     private int? SelectedTargetPersonFor(int person) =>
         _direct.HasSelection && _direct.SelectedPerson == person
             ? SelectedPassingCell.TargetPerson
             : null;
-
-    private string? SelectedTargetGroupAriaLabel(int person)
-    {
-        if (!_direct.HasSelection || _direct.SelectedPerson != person)
-        {
-            return null;
-        }
-
-        return L["Choose landing target"].Value;
-    }
 
     private string SelectedTargetPillAriaLabel(FeedingThrowChipTargetPill pill) =>
         L["Land on {0}", pill.Label].Value;
@@ -652,6 +696,7 @@
             _direct.SelectedBeat,
             SelectedPassingCell.Height + delta
         );
+        InvalidatePatternData();
         SaveStateToUrl();
     }
 
@@ -667,10 +712,19 @@
                         ),
                         cell.TargetPerson == person ? PassOrSelf.Self : PassOrSelf.Pass,
                         cell.Height,
-                        beat
+                        beat,
+                        cell.TargetPerson is int targetPerson ? _direct.People[targetPerson].Name : null
                     )
             )
             .ToArray();
+
+    private async Task TogglePassDestinationsAsync()
+    {
+        _showPassDestinations = !_showPassDestinations;
+        var settings = await LocalStorage.GetItemAsync("settings", GeneratorStorageJsonContext.Default.SettingsDto) ?? new SettingsDto();
+        settings.ShowPassDestinations = _showPassDestinations;
+        await LocalStorage.SetItemAsync("settings", settings, GeneratorStorageJsonContext.Default.SettingsDto);
+    }
 
     private int? LandingBeatFor(int person) =>
         _direct.HasSelection && SelectedPassingLanding.TargetPerson == person
@@ -679,31 +733,6 @@
 
     private string PassingChipAccessibleName(int person, FeedingThrowDisplay.Chip chip)
     {
-        if (_dragSourcePerson is int dragPerson && _dragSourceBeat is int dragBeat)
-        {
-            if (person == dragPerson && chip.LocalBeat == dragBeat)
-            {
-                return L[
-                    "Dragging {0} {1}, {2} beat {3}. Drop on another cell to set landing target.",
-                    chip.Display,
-                    PassingKindName(chip.Kind),
-                    _direct.People[person].Name,
-                    chip.LocalBeat + 1
-                ];
-            }
-
-            if (_direct.CanSetLandingTarget(dragPerson, dragBeat, person, chip.LocalBeat))
-            {
-                return L[
-                    "Drop to land dragged throw from {0} beat {1} on {2} beat {3}.",
-                    _direct.People[dragPerson].Name,
-                    dragBeat + 1,
-                    _direct.People[person].Name,
-                    chip.LocalBeat + 1
-                ];
-            }
-        }
-
         var landing = _direct.LandingFor(person, chip.LocalBeat);
         var target =
             landing.TargetPerson is { } targetPerson ? _direct.People[targetPerson].Name : "—";
@@ -788,18 +817,15 @@
 
     private bool IsIncomingSourceForSelection(int person, int beat) =>
         _direct.HasSelection
-        && _direct
-            .SourcesLandingAt(_direct.SelectedPerson, _direct.SelectedBeat)
-            .Any(landing => landing.SourcePerson == person && landing.SourceBeat == beat);
+        && _cachedIncomingSources.Contains((person, beat));
 
     private string LandingSlotStateClass(int person, int beat)
     {
         var slot = new PassingLandingSlot(person, beat);
-        return _direct.CollisionTargets.Contains(slot)
-            ? "collision"
-            : _direct.EmptyTargets.Contains(slot)
-                ? "unfilled"
-                : string.Empty;
+        if (_cachedCollisionTargets.Contains(slot))
+            return "collision";
+
+        return _cachedEmptyTargets.Contains(slot) ? "unfilled" : string.Empty;
     }
 
     private string? LandingSlotStateName(int person, int beat) =>
@@ -819,6 +845,7 @@
         {
             _direct.CycleTimeZone(personIndex);
             RebuildLayoutForCurrentPreset();
+            InvalidatePatternData();
             SaveStateToUrl();
         }
     }
@@ -831,6 +858,7 @@
     {
         _layoutPreset = preset is "circle" or "w-v" ? preset : "w-v";
         _layoutPoses = CreateLayoutPoses(_layoutPreset, _direct.People.Select(person => person.TimeZone).ToArray());
+        InvalidatePassingJif();
         if (save)
         {
             SaveStateToUrl();
@@ -877,6 +905,7 @@
     {
         _layoutPreset = change.Preset;
         _layoutPoses = change.Poses.ToArray();
+        InvalidatePassingJif();
         if (change.Commit)
         {
             SaveStateToUrl();
@@ -890,6 +919,7 @@
         {
             return;
         }
+
 
         var snapshot = new LabDeepLinkState(
             1,
@@ -907,7 +937,7 @@
             _layoutPreset,
             _layoutPoses
         );
-        var json = JsonSerializer.Serialize(snapshot);
+        var json = JsonSerializer.Serialize(snapshot, LabJsonContext.Default.LabDeepLinkState);
         var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json))
             .TrimEnd('=')
             .Replace('+', '-')
@@ -928,7 +958,7 @@
             var base64 = encoded.Replace('-', '+').Replace('_', '/');
             base64 += new string('=', (4 - base64.Length % 4) % 4);
             var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(base64));
-            var state = JsonSerializer.Deserialize<LabDeepLinkState>(json);
+            var state = JsonSerializer.Deserialize(json, LabJsonContext.Default.LabDeepLinkState);
             if (state is null || state.Version != 1 || state.TimeZones is null || state.Heights is null || state.Targets is null)
             {
                 return false;
@@ -1050,5 +1080,8 @@
         string? LayoutPreset = null,
         JugglerLayoutPose[]? LayoutPoses = null
     );
+
+    [JsonSerializable(typeof(LabDeepLinkState))]
+    private sealed partial class LabJsonContext : JsonSerializerContext { }
 
 }

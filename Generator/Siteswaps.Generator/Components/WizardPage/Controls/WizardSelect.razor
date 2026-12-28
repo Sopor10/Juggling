@@ -17,28 +17,26 @@
             @onkeydown="OnTriggerKeyDown">
         <span class="wizard-select-label">@SelectedLabel</span>
     </button>
-    @if (_open)
-    {
-        <ul id="@(Id)-listbox"
-            class="wizard-select-menu"
-            role="listbox"
-            aria-label="@AriaLabel"
-            @onpointerdown:stopPropagation="true">
-            @foreach (var option in Options)
-            {
-                var selected = string.Equals(option.Value, Value, StringComparison.Ordinal);
-                <li role="presentation">
-                    <button type="button"
-                            class="wizard-select-option @(selected ? "active" : null)"
-                            role="option"
-                            aria-selected="@(selected ? "true" : "false")"
-                            @onclick="() => SelectAsync(option.Value)">
-                        @option.Label
-                    </button>
-                </li>
-            }
-        </ul>
-    }
+    <ul id="@(Id)-listbox"
+        class="wizard-select-menu"
+        role="listbox"
+        aria-label="@AriaLabel"
+        hidden="@(!_open)"
+        @onpointerdown:stopPropagation="true">
+        @foreach (var option in Options)
+        {
+            var selected = string.Equals(option.Value, Value, StringComparison.Ordinal);
+            <li role="presentation">
+                <button type="button"
+                        class="wizard-select-option @(selected ? "active" : null)"
+                        role="option"
+                        aria-selected="@(selected ? "true" : "false")"
+                        @onclick="() => SelectAsync(option.Value)">
+                    @option.Label
+                </button>
+            </li>
+        }
+    </ul>
 </div>
 
 @code {

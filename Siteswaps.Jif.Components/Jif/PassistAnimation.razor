@@ -93,7 +93,7 @@
         }
 
         var sourceJson = Jif.Match(
-            pattern => JsonSerializer.Serialize(pattern.Value),
+            pattern => JsonSerializer.Serialize(pattern.Value, JifJsonContext.Default.JifPattern),
             json => json.Value
         );
 
@@ -103,7 +103,7 @@
             if (_sourceJson != sourceJson)
             {
                 _sourceJson = sourceJson;
-                _pattern = JsonSerializer.Deserialize<JifPattern>(sourceJson);
+                _pattern = JsonSerializer.Deserialize(sourceJson, JifJsonContext.Default.JifPattern);
                 var jugglers = _pattern?.Jugglers ?? [];
                 _layoutPoses = LayoutPoses?.ToArray() ?? JugglerLayoutPresets.ReadPoses(_pattern ?? new JifPattern());
                 _layoutPreset = LayoutPreset;
@@ -124,7 +124,7 @@
             _json = sourceJson;
             if (ShowLayoutEditor && _pattern?.Jugglers is { Count: > 1 } && _layoutPoses.Length == _pattern.Jugglers.Count)
             {
-                _json = JsonSerializer.Serialize(JugglerLayoutPresets.ApplyToJif(_pattern, _layoutPoses));
+                _json = JsonSerializer.Serialize(JugglerLayoutPresets.ApplyToJif(_pattern, _layoutPoses), JifJsonContext.Default.JifPattern);
             }
             _error = null;
         }
@@ -138,10 +138,10 @@
     {
         _layoutPoses = change.Poses.ToArray();
         _layoutPreset = change.Preset;
-        _pattern ??= _sourceJson is null ? null : JsonSerializer.Deserialize<JifPattern>(_sourceJson);
+        _pattern ??= _sourceJson is null ? null : JsonSerializer.Deserialize(_sourceJson, JifJsonContext.Default.JifPattern);
         _json = _pattern is null
             ? _sourceJson
-            : JsonSerializer.Serialize(JugglerLayoutPresets.ApplyToJif(_pattern, _layoutPoses));
+            : JsonSerializer.Serialize(JugglerLayoutPresets.ApplyToJif(_pattern, _layoutPoses), JifJsonContext.Default.JifPattern);
         await LayoutChanged.InvokeAsync(change);
     }
 

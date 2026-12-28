@@ -10,7 +10,7 @@ using Siteswaps.Generator.Core.Generator.Filter.NumberFilter;
 namespace Siteswaps.Generator.Components.WizardPage;
 
 /// <summary>
-/// Fluxor-free adaptation of the filter-tree construction and generator-input building logic
+/// Adaptation of the filter-tree construction and generator-input building logic
 /// from Components/Internal/Generate/GenerateSiteswapEffect.cs. Reuses the wizard's nested
 /// <see cref="FilterTree"/> and the FilterBuilder/ISiteswapFilter machinery from
 /// Siteswaps.Generator.Core to build one SiteswapGenerator per club count.

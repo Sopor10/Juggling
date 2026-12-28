@@ -43,14 +43,14 @@
                 <button type="button"
                         role="radio"
                         class="@(_showPassSelf ? null : "active")"
-                        aria-checked="@(!_showPassSelf)"
+                        aria-checked="@(!_showPassSelf ? "true" : "false")"
                         @onclick="() => _showPassSelf = false">
                     @L["Number"]
                 </button>
                 <button type="button"
                         role="radio"
                         class="@(_showPassSelf ? "active" : null)"
-                        aria-checked="@_showPassSelf"
+                        aria-checked="@(_showPassSelf ? "true" : "false")"
                         @onclick="() => _showPassSelf = true">
                     P/S
                 </button>
@@ -72,7 +72,7 @@
                 <article class="sdv-card sdv-orbit-expand @(isOpen ? "open" : null)">
                     <button type="button"
                             class="sdv-orbit-expand-head"
-                            aria-expanded="@isOpen"
+                            aria-expanded="@(isOpen ? "true" : "false")"
                             @onclick="() => ToggleOrbit(orbit.DisplayValue)">
                         <span class="sdv-orbit-expand-meta">
                             <span class="sdv-orbit-label">Orbit</span>

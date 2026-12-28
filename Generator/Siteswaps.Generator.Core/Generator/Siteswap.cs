@@ -134,8 +134,44 @@ public record Siteswap
 
     public Period Period => new(Items.Length);
 
-    public bool IsValid() =>
-        Items.Select((x, i) => (x + i) % Items.Length).ToHashSet().Count == Items.Length;
+    public bool IsValid()
+    {
+        var items = Items;
+        if (items.Length <= MaxPeriodLength)
+        {
+            Span<bool> landingPositions = stackalloc bool[items.Length];
+            landingPositions.Clear();
+            for (var index = 0; index < items.Length; index++)
+            {
+                var landing = (items[index] + index) % items.Length;
+                if ((uint)landing >= (uint)items.Length)
+                {
+                    return HasUniqueLandingPositions(items);
+                }
+
+                if (landingPositions[landing])
+                    return false;
+
+                landingPositions[landing] = true;
+            }
+
+            return true;
+        }
+
+        return HasUniqueLandingPositions(items);
+    }
+
+    private static bool HasUniqueLandingPositions(ReadOnlySpan<int> items)
+    {
+        var landingPositions = new HashSet<int>();
+        for (var index = 0; index < items.Length; index++)
+        {
+            if (!landingPositions.Add((items[index] + index) % items.Length))
+                return false;
+        }
+
+        return true;
+    }
 }
 
 public record LocalSiteswap(Siteswap Siteswap, int Juggler, int NumberOfJugglers)

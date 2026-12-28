@@ -304,37 +304,6 @@
         </svg>
       </div>
       </div>
-      <section class="causal-editor-table-section" aria-label="Tabellarische Wurfübersicht">
-        <button type="button" class="editor-action causal-editor-table-toggle" aria-expanded="@_showTable"
-                @onclick="() => _showTable = !_showTable">
-          @(_showTable ? "Tabelle ausblenden" : "Tabelle einblenden")
-        </button>
-        @if (_showTable)
-        {
-          <div class="causal-editor-table-scroll" tabindex="0" aria-label="Zeitleiste horizontal scrollen">
-            <table class="causal-editor-pattern-table">
-              <thead><tr><th scope="col">Jongleur</th>@foreach (var time in EditorTable.Times) { <th scope="col">@time.ToString("0.##", CultureInfo.InvariantCulture)</th> }</tr></thead>
-              <tbody>
-                @foreach (var row in EditorTable.Rows)
-                {
-                  <tr>
-                    <th scope="row">@row.Juggler@(row.Hand is null ? "" : $" · {row.Hand}")</th>
-                    @foreach (var chip in row.Cells)
-                    {
-                      <td>
-                        @if (chip.Count > 0)
-                        {
-                          <ThrowChipRow Chips="chip" ColorOrbits="false" AriaLabel="@($"Wurf {row.Juggler}{(row.Hand is null ? "" : $", Hand {row.Hand}")}")" ShowHands="@(row.Hand is null)" />
-                        }
-                      </td>
-                    }
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-      </section>
       @if (ShowAnimation)
       {
       <section class="causal-editor-animation sdv-card" aria-label="Passist-Animation">
@@ -429,16 +398,7 @@
     private (string EdgeId, int SourceCycle, decimal X, decimal Y)? _edgeDragPreview;
     private JifPattern? _animationJif;
     private bool OrbitColorsEnabled { get; set; } = true;
-    private bool _showTable;
     private string _animationUnavailable = "Für dieses Diagramm ist keine Passist-Animation verfügbar.";
-    private sealed record SetupJugglerSettings(
-        string Id,
-        string Name,
-        int BeatCount,
-        string HandOrder,
-        decimal PhaseOffset
-    );
-    private sealed record SetupDraft(string PresetId, SetupJugglerSettings[] Jugglers);
     private sealed record SavedEditorPreset(string Id, string Name, string StateToken);
     private static string EditorBuildVersion =>
         typeof(CausalDiagramEditorView)
@@ -455,7 +415,6 @@
         180,
         CausalDiagramEditorLayout.JugglerY(_state, _state.Jugglers.Count - 1) + 75
     );
-    private CausalDiagramEditorTableAdapter.Table EditorTable => CausalDiagramEditorTableAdapter.Map(_state);
 
     protected override void OnParametersSet()
     {
@@ -1094,7 +1053,7 @@
         offset.ToString("0.##", CultureInfo.InvariantCulture);
 
     private static string EncodeSetupDraft(SetupDraft draft) =>
-        Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(draft))
+        Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(draft, ComponentsJsonContext.Default.SetupDraft))
             .TrimEnd('=')
             .Replace('+', '-')
             .Replace('/', '_');
@@ -1109,7 +1068,7 @@
         {
             var base64 = token.Replace('-', '+').Replace('_', '/');
             base64 = base64.PadRight(base64.Length + (4 - base64.Length % 4) % 4, '=');
-            var decoded = JsonSerializer.Deserialize<SetupDraft>(Convert.FromBase64String(base64));
+            var decoded = JsonSerializer.Deserialize(Convert.FromBase64String(base64), ComponentsJsonContext.Default.SetupDraft);
             if (
                 decoded is null
                 || !CausalDiagramEditorPresets.IsKnownId(decoded.PresetId)

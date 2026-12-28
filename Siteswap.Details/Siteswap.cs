@@ -4,7 +4,7 @@ using Siteswap.Details.StateDiagram;
 
 namespace Siteswap.Details;
 
-public record Siteswap(CyclicArray<int> Items)
+public record Siteswap
 {
     /// <summary>
     /// Upper bound for period length when parsing or iterating user-supplied notation.
@@ -12,11 +12,21 @@ public record Siteswap(CyclicArray<int> Items)
     /// </summary>
     public const int MaxPeriodLength = 64;
 
-    public Siteswap(params int[] items)
-        : this(new CyclicArray<int>(items))
+    public CyclicArray<int> Items { get; }
+
+    public Siteswap(CyclicArray<int> items)
     {
-        IsValid(new CyclicArray<int>(items));
+        ArgumentNullException.ThrowIfNull(items);
+        if (items.Length is < 1 or > MaxPeriodLength || !IsValid(items))
+        {
+            throw new ArgumentException("The values do not form a valid siteswap.", nameof(items));
+        }
+
+        Items = items;
     }
+
+    public Siteswap(params int[] items)
+        : this(new CyclicArray<int>(items)) { }
 
     public int Length => Items.Length;
 
@@ -93,7 +103,8 @@ public record Siteswap(CyclicArray<int> Items)
 
     private static bool IsValid(CyclicArray<int> items)
     {
-        return items
+        return items.EnumerateValues(1).All(value => value >= 0)
+            && items
                 .Enumerate(1)
                 .Select(x => x.value)
                 .Select((x, i) => (x + i) % items.Length)
@@ -226,28 +237,42 @@ public record Siteswap(CyclicArray<int> Items)
 
         var highJackablePassPositions = Items
             .Enumerate(1)
-            .Where((_, value) => value == highJackPassingValue)
+            .Where(item => item.value == highJackPassingValue)
             .Select((i, _) => i)
             .ToList();
+        var generated = new HashSet<Siteswap>();
 
         foreach (var highJackablePassPosition in highJackablePassPositions)
         foreach (var i in Enumerable.Range(0, Period.GetLocalPeriod(numberOfJugglers).Value))
-            yield return Swap(
-                highJackablePassPosition.position,
-                highJackablePassPosition.position + i * numberOfJugglers + 1 // 1 should be 0...numberOfJugglers - 1 instead
-            );
-
-        yield return new Siteswap(5, 8, 8, 8, 2, 5);
+            if (
+                TrySwap(
+                    highJackablePassPosition.position,
+                    highJackablePassPosition.position + i * numberOfJugglers + 1, // 1 should be 0...numberOfJugglers - 1 instead
+                    out var highJack
+                )
+                && highJack is not null
+                && !Equals(highJack)
+                && generated.Add(highJack)
+            )
+                yield return highJack;
     }
 
     public Siteswap Swap(int x, int y)
+    {
+        if (TrySwap(x, y, out var result) && result is not null)
+            return result;
+
+        throw new ArgumentException("The swap does not produce a valid siteswap.");
+    }
+
+    private bool TrySwap(int x, int y, out Siteswap? result)
     {
         x = x % Period.Value;
         y = y % Period.Value;
 
         var items = Items.EnumerateValues(1).ToArray();
         (items[x], items[y]) = (items[y] + y - x, items[x] - (y - x));
-        return new Siteswap(items);
+        return TryCreate(items, out result);
     }
 
     public ImmutableList<PassOrSelf> GetPassOrSelf(int numberOfJuggler) =>

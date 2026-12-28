@@ -1,7 +1,6 @@
 @namespace Siteswaps.Components.Details
-@using Blazored.LocalStorage
 @using Siteswap.Details
-@inject ILocalStorageService LocalStorage
+@inject IBrowserLocalStorage LocalStorage
 @inject IStringLocalizer<JugglerBeatRows> L
 
 @if (Model is null || Model.Jugglers.Count == 0)
@@ -58,13 +57,13 @@
                         <span></span>
                     }
                     <div class="sdv-throw-mode" role="radiogroup" aria-label="Wurf-Anzeige">
-                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Local)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Local)" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Local)">Lokal</button>
-                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Global)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Global)" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Global)">Global</button>
-                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Name)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Name)" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Name)">Namen</button>
+                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Local)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Local ? "true" : "false")" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Local)">Lokal</button>
+                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Global)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Global ? "true" : "false")" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Global)">Global</button>
+                        <button type="button" role="radio" class="@ModeClass(DetailViewModel.ThrowDisplayMode.Name)" aria-checked="@(_mode == DetailViewModel.ThrowDisplayMode.Name ? "true" : "false")" @onclick="() => SetModeAsync(DetailViewModel.ThrowDisplayMode.Name)">Namen</button>
                     </div>
                     <div class="sdv-throw-details-toggle" role="group" aria-label="Zusatzinformationen">
-                        <button type="button" aria-pressed="@_showPassDestinations" class="@(_showPassDestinations ? "active" : null)" @onclick="TogglePassDestinationsAsync">Pass-Ziele</button>
-                        <button type="button" aria-pressed="@_showHands" class="@(_showHands ? "active" : null)" @onclick="ToggleHandsAsync">Hände</button>
+                        <button type="button" aria-pressed="@(_showPassDestinations ? "true" : "false")" class="@(_showPassDestinations ? "active" : null)" @onclick="TogglePassDestinationsAsync">Pass-Ziele</button>
+                        <button type="button" aria-pressed="@(_showHands ? "true" : "false")" class="@(_showHands ? "active" : null)" @onclick="ToggleHandsAsync">Hände</button>
                     </div>
                 </div>
             </Legend>
@@ -105,7 +104,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var settings = await LocalStorage.GetItemAsync<PersistedSettings>(PersistedSettings.StorageKey);
+        var settings = await LocalStorage.GetItemAsync(PersistedSettings.StorageKey, ComponentsStorageJsonContext.Default.PersistedSettings);
         _mode = PersistedSettings.ParseThrowDisplayMode(settings?.ThrowDisplayMode);
         _showPassDestinations = settings?.ShowPassDestinations ?? false;
         _showHands = settings?.ShowThrowingHands ?? false;
@@ -119,10 +118,10 @@
         }
 
         _mode = mode;
-        var settings = await LocalStorage.GetItemAsync<PersistedSettings>(PersistedSettings.StorageKey)
+        var settings = await LocalStorage.GetItemAsync(PersistedSettings.StorageKey, ComponentsStorageJsonContext.Default.PersistedSettings)
                        ?? new PersistedSettings();
         settings.ThrowDisplayMode = mode.ToString();
-        await LocalStorage.SetItemAsync(PersistedSettings.StorageKey, settings);
+        await LocalStorage.SetItemAsync(PersistedSettings.StorageKey, settings, ComponentsStorageJsonContext.Default.PersistedSettings);
     }
 
     private Task TogglePassDestinationsAsync() => SaveToggleAsync(showPassDestinations: !_showPassDestinations);
@@ -133,11 +132,11 @@
     {
         if (showPassDestinations is bool destinations) _showPassDestinations = destinations;
         if (showHands is bool hands) _showHands = hands;
-        var settings = await LocalStorage.GetItemAsync<PersistedSettings>(PersistedSettings.StorageKey)
+        var settings = await LocalStorage.GetItemAsync(PersistedSettings.StorageKey, ComponentsStorageJsonContext.Default.PersistedSettings)
                        ?? new PersistedSettings();
         settings.ShowPassDestinations = _showPassDestinations;
         settings.ShowThrowingHands = _showHands;
-        await LocalStorage.SetItemAsync(PersistedSettings.StorageKey, settings);
+        await LocalStorage.SetItemAsync(PersistedSettings.StorageKey, settings, ComponentsStorageJsonContext.Default.PersistedSettings);
     }
 
     private string? ModeClass(DetailViewModel.ThrowDisplayMode mode) =>

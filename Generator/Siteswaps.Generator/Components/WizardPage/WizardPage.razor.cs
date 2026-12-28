@@ -1,9 +1,9 @@
-using Blazored.LocalStorage;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Localization;
 using Microsoft.JSInterop;
+using Siteswaps.Generator;
 using Siteswaps.Generator.Components;
 using Siteswaps.Generator.Components.GenerationWorkflow;
 using Siteswaps.Generator.Components.State;
@@ -12,13 +12,14 @@ using Siteswaps.Generator.Components.WizardPage.Filters;
 using Siteswaps.Generator.Components.WizardPage.Results;
 using Siteswaps.Generator.Core.Generator;
 using Siteswaps.Jif.Components.Navigation;
+using Siteswaps.Jif.Components.Storage;
 
 namespace Siteswaps.Generator.Components.WizardPage;
 
 /// <summary>
 /// Code-behind for the mobile-first, guided siteswap-generator wizard.
 /// All page state (current step, inputs, flat filter list, generation results) lives in a
-/// single plain <see cref="WizardState"/> instance here - no Fluxor store. Child
+/// single plain <see cref="WizardState"/> instance here. Child
 /// components communicate with this page through parameters and EventCallbacks only.
 /// </summary>
 public partial class WizardPage : ComponentBase, IAsyncDisposable
@@ -34,8 +35,10 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
     private bool _isStepTransitioning;
     private bool _isStartingGeneration;
+    private bool _isDisposed;
     private IJSObjectReference? _jsModule;
     private DotNetObjectReference<WizardPage>? _selfReference;
+    private readonly string _historyKey = Guid.NewGuid().ToString("N");
     private ElementReference _stepHeading0;
     private ElementReference _stepHeading1;
     private ElementReference _stepHeading2;
@@ -64,9 +67,9 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
         InjectedJsRuntime ?? throw new InvalidOperationException("IJSRuntime was not injected.");
 
     [Inject]
-    private ILocalStorageService? InjectedLocalStorage { get; set; }
+    private IBrowserLocalStorage? InjectedLocalStorage { get; set; }
 
-    private ILocalStorageService LocalStorage =>
+    private IBrowserLocalStorage LocalStorage =>
         InjectedLocalStorage
         ?? throw new InvalidOperationException("Local storage was not injected.");
 
@@ -97,6 +100,16 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
         State.Phase is WizardPhase.Results or WizardPhase.Generating
             ? WizardState.ResultsStepIndex
             : State.CurrentStep;
+
+    private IReadOnlySet<int> RenderedWizardPanels =>
+        State.Phase == WizardPhase.Editing ? EditingWizardPanels : ResultsWizardPanels;
+
+    private static readonly IReadOnlySet<int> EditingWizardPanels = new HashSet<int> { 0, 1, 2 };
+
+    private static readonly IReadOnlySet<int> ResultsWizardPanels = new HashSet<int>
+    {
+        WizardState.ResultsStepIndex,
+    };
 
     private IReadOnlySet<int> HeaderVisitedSteps =>
         State.VisitedSteps.Contains(WizardState.ResultsStepIndex)
@@ -162,7 +175,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
     private async Task FocusResultsHeadingAsync()
     {
-        if (_resultsView is null)
+        if (_isDisposed || _resultsView is null)
         {
             return;
         }
@@ -184,7 +197,10 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
     protected override async Task OnInitializedAsync()
     {
-        var settings = await LocalStorage.GetItemAsync<SettingsDto>("settings");
+        var settings = await LocalStorage.GetItemAsync(
+            "settings",
+            GeneratorStorageJsonContext.Default.SettingsDto
+        );
         State.ApplyMaxThrowHeight(settings?.MaxHeight ?? new SettingsDto().MaxHeight);
         if (settings is not null)
         {
@@ -206,6 +222,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
             _selfReference = DotNetObjectReference.Create(this);
             await _jsModule.InvokeVoidAsync(
                 "initHistory",
+                _historyKey,
                 _selfReference,
                 State.CurrentStep,
                 State.Phase == WizardPhase.Results,
@@ -268,7 +285,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
     [JSInvokable]
     public async Task OnBrowserPopState(int step, bool isResults, string url)
     {
-        State.GenerationCancellation?.Cancel();
+        await CancelGenerationAsync();
         _isStartingGeneration = false;
         var restored = RestoreUrlState(url);
         if (!restored)
@@ -464,7 +481,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
         if (State.Phase != WizardPhase.Editing)
         {
-            State.GenerationCancellation?.Cancel();
+            await CancelGenerationAsync();
             State.Phase = WizardPhase.Editing;
             State.CurrentStep = step;
             State.MarkVisited(step);
@@ -552,13 +569,18 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
     private async Task StartGenerationAsync(bool pushHistory = true)
     {
-        if (_isStartingGeneration || State.Phase == WizardPhase.Generating)
+        if (_isDisposed || _isStartingGeneration || State.Phase == WizardPhase.Generating)
         {
             return;
         }
 
         _isStartingGeneration = true;
-        State.GenerationCancellation?.Cancel();
+        await CancelGenerationAsync();
+        if (_isDisposed)
+        {
+            return;
+        }
+
         var cts = new CancellationTokenSource();
         State.GenerationCancellation = cts;
 
@@ -566,7 +588,11 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
         State.WasCancelled = false;
         State.Phase = WizardPhase.Generating;
         State.MarkVisited(WizardState.ResultsStepIndex);
-        await InvokeAsync(StateHasChanged);
+        await RenderIfAliveAsync();
+        if (_isDisposed)
+        {
+            return;
+        }
         if (_jsModule is not null && pushHistory)
         {
             await _jsModule.InvokeVoidAsync(
@@ -594,13 +620,13 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
                 await Task.Delay(remaining);
             }
 
-            if (cts.IsCancellationRequested || State.Phase != WizardPhase.Generating)
+            if (_isDisposed || cts.IsCancellationRequested || State.Phase != WizardPhase.Generating)
             {
                 _isStartingGeneration = false;
                 if (State.Phase == WizardPhase.Generating)
                 {
                     State.Phase = WizardPhase.Results;
-                    await InvokeAsync(StateHasChanged);
+                    await RenderIfAliveAsync();
                 }
 
                 return;
@@ -609,8 +635,8 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
             State.Phase = WizardPhase.Results;
             _isStartingGeneration = false;
             await ReplaceResultsUrlStateAsync();
-            await InvokeAsync(StateHasChanged);
-            if (_jsModule is not null)
+            await RenderIfAliveAsync();
+            if (!_isDisposed && _jsModule is not null)
             {
                 await _jsModule.InvokeVoidAsync("scrollIntoView", ".wizard-results");
             }
@@ -634,6 +660,11 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
                     break;
                 }
 
+                if (_isDisposed)
+                {
+                    return;
+                }
+
                 buffer.Add(siteswap);
                 if (buffer.Count < 10 || Environment.TickCount64 - startedAt < MinSpinnerVisibleMs)
                 {
@@ -642,13 +673,33 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
                 State.Results.AddRange(buffer);
                 buffer.Clear();
-                await InvokeAsync(StateHasChanged);
+                await RenderIfAliveAsync();
+                if (_isDisposed)
+                {
+                    return;
+                }
+
                 await Task.Delay(1, CancellationToken.None);
             }
         }
         catch (OperationCanceledException)
         {
             // Cancellation is surfaced below via cts.IsCancellationRequested.
+        }
+        catch (ObjectDisposedException) when (_isDisposed)
+        {
+            // A cancellation can unwind the generator while its page is being removed.
+            return;
+        }
+        catch (InvalidOperationException) when (_isDisposed)
+        {
+            // Ignore renderer-related continuation failures only during teardown.
+            return;
+        }
+
+        if (_isDisposed)
+        {
+            return;
         }
 
         var elapsed = Environment.TickCount64 - startedAt;
@@ -665,9 +716,9 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
             State.Phase = WizardPhase.Results;
             _isStartingGeneration = false;
             await ReplaceResultsUrlStateAsync();
-            await InvokeAsync(StateHasChanged);
+            await RenderIfAliveAsync();
 
-            if (_jsModule is not null)
+            if (!_isDisposed && _jsModule is not null)
             {
                 await _jsModule.InvokeVoidAsync("scrollIntoView", ".wizard-results");
             }
@@ -682,7 +733,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
             State.Results.AddRange(buffer);
             State.Phase = WizardPhase.Results;
             await ReplaceResultsUrlStateAsync();
-            await InvokeAsync(StateHasChanged);
+            await RenderIfAliveAsync();
             return;
         }
 
@@ -693,7 +744,10 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
     {
         try
         {
-            var cached = await LocalStorage.GetItemAsync<WizardGenerationCacheEntry>(cacheKey);
+            var cached = await LocalStorage.GetItemAsync(
+                cacheKey,
+                GeneratorStorageJsonContext.Default.WizardGenerationCacheEntry
+            );
             if (cached is null)
             {
                 return false;
@@ -733,7 +787,8 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
         {
             await LocalStorage.SetItemAsync(
                 cacheKey,
-                WizardGenerationCacheEntry.FromResults(results)
+                WizardGenerationCacheEntry.FromResults(results),
+                GeneratorStorageJsonContext.Default.WizardGenerationCacheEntry
             );
         }
         catch (Exception)
@@ -742,11 +797,19 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
         }
     }
 
-    private void CancelGeneration() => State.GenerationCancellation?.Cancel();
+    private Task CancelGeneration() => CancelGenerationAsync();
+
+    private async Task CancelGenerationAsync()
+    {
+        if (State.GenerationCancellation is not null)
+        {
+            await State.GenerationCancellation.CancelAsync();
+        }
+    }
 
     private async Task BackToEditing()
     {
-        State.GenerationCancellation?.Cancel();
+        await CancelGenerationAsync();
         if (_loadedResultsDeepLink)
         {
             State.Phase = WizardPhase.Editing;
@@ -871,11 +934,18 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
             return;
         }
 
-        await _jsModule.InvokeVoidAsync(
-            results ? "replaceResultsState" : "pushEditorState",
-            State.CurrentStep,
-            CurrentWizardUrl()
-        );
+        try
+        {
+            await _jsModule.InvokeVoidAsync(
+                results ? "replaceResultsState" : "pushEditorState",
+                State.CurrentStep,
+                CurrentWizardUrl()
+            );
+        }
+        catch (ObjectDisposedException) when (_isDisposed)
+        {
+            State.WasCancelled = true;
+        }
     }
 
     private async Task ReplaceEditorUrlStateAsync()
@@ -896,8 +966,9 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        _isDisposed = true;
+        await CancelGenerationAsync();
         Navigation.LocationChanged -= OnLocationChanged;
-        State.GenerationCancellation?.Cancel();
 
         try
         {
@@ -905,7 +976,7 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
             {
                 if (_selfReference is not null)
                 {
-                    await _jsModule.InvokeVoidAsync("disposeHistory", _selfReference);
+                    await _jsModule.InvokeVoidAsync("disposeHistory", _historyKey);
                 }
 
                 await _jsModule.InvokeVoidAsync("disposeTouchSwipe", _swipeHost);
@@ -919,5 +990,15 @@ public partial class WizardPage : ComponentBase, IAsyncDisposable
 
         _selfReference?.Dispose();
         GC.SuppressFinalize(this);
+    }
+
+    private async Task RenderIfAliveAsync()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        await InvokeAsync(StateHasChanged);
     }
 }

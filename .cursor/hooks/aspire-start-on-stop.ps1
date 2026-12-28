@@ -22,6 +22,7 @@ try {
 }
 catch {
     # stdin optional for this side-effect hook
+    Write-Verbose "Could not read optional hook stdin: $($_.Exception.Message)"
 }
 
 if (-not (Test-Path -LiteralPath $markerPath)) {

@@ -8,8 +8,6 @@ namespace Siteswaps.Generator.Components.SiteswapLab;
 
 public static class SiteswapLabJifMapper
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
-
     public static ImmutableDictionary<
         string,
         JifDetails::Siteswap.Details.CausalDiagram.StartProps
@@ -28,9 +26,20 @@ public static class SiteswapLabJifMapper
                     StringComparer.Ordinal
                 );
 
-        return JifDetails::Siteswap
-            .Details.CausalDiagram.PassingDiagramBuilder.Build(timeZones, heights, targets)
-            .StartProps;
+        try
+        {
+            return JifDetails::Siteswap
+                .Details.CausalDiagram.PassingDiagramBuilder.Build(timeZones, heights, targets)
+                .StartProps;
+        }
+        catch (Exception exception)
+            when (exception is ArgumentException or InvalidOperationException)
+        {
+            return ImmutableDictionary<
+                string,
+                JifDetails::Siteswap.Details.CausalDiagram.StartProps
+            >.Empty;
+        }
     }
 
     public static string MapViaCausalDiagram(
@@ -47,7 +56,7 @@ public static class SiteswapLabJifMapper
             heights,
             targets
         );
-        var jif = JifDetails::Siteswap.Details.Jif.JifMapper.Map(
+        var jif = global::Siteswaps.Components.Details.JifMapper.Map(
             causalDiagram,
             propType,
             name: "Siteswap Lab passing pattern",
@@ -55,6 +64,9 @@ public static class SiteswapLabJifMapper
         );
 
         jif = JugglerLayoutPresets.ApplyToJif(jif, layout);
-        return JsonSerializer.Serialize(jif, JsonOptions);
+        return JsonSerializer.Serialize(
+            jif,
+            global::Siteswaps.Jif.Components.JifJsonContext.Default.JifPattern
+        );
     }
 }

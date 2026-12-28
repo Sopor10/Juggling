@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.IO.Compression;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Siteswaps.Generator.Components.Internal.EasyFilter;
 using Siteswaps.Generator.Components.State;
 using Siteswaps.Generator.Components.State.FilterTrees;
@@ -11,7 +12,7 @@ using StateFilter = Siteswaps.Generator.Components.Internal.EasyFilter.EasyState
 namespace Siteswaps.Generator.Components.WizardPage;
 
 /// <summary>Compact, versioned URL representation of the shareable wizard state.</summary>
-internal static class WizardUrlState
+internal static partial class WizardUrlState
 {
     private const string Prefix = "1.";
     private const int MaxEncodedLength = 24000;
@@ -52,6 +53,9 @@ internal static class WizardUrlState
         int[]? State = null
     );
 
+    [JsonSerializable(typeof(Snapshot))]
+    private sealed partial class WizardUrlJsonContext : JsonSerializerContext { }
+
     public static string? Encode(WizardState state)
     {
         try
@@ -68,7 +72,10 @@ internal static class WizardUrlState
                 state.AllowedThrows.Select(x => x.Height).ToArray(),
                 ToDto(state.FilterTree.Root)
             );
-            var json = JsonSerializer.SerializeToUtf8Bytes(snapshot, JsonOptions);
+            var json = JsonSerializer.SerializeToUtf8Bytes(
+                snapshot,
+                WizardUrlJsonContext.Default.Snapshot
+            );
             if (json.Length > MaxJsonLength)
             {
                 return null;
@@ -130,7 +137,10 @@ internal static class WizardUrlState
                 output.Write(buffer, 0, read);
             }
 
-            var snapshot = JsonSerializer.Deserialize<Snapshot>(output.ToArray(), JsonOptions);
+            var snapshot = JsonSerializer.Deserialize(
+                output.ToArray(),
+                WizardUrlJsonContext.Default.Snapshot
+            );
             return IsValid(snapshot) ? snapshot : null;
         }
         catch (Exception)

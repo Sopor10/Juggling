@@ -4,6 +4,7 @@ using NUnit.Framework;
 using Siteswap.Details;
 using Siteswap.Details.CausalDiagram;
 using Siteswap.Details.Jif;
+using Siteswaps.Components.Details;
 
 namespace Siteswaps.Test.Jif;
 

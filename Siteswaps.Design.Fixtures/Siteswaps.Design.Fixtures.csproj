@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
   <PropertyGroup>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+  <PropertyGroup>
     <RootNamespace>Webassembly.Components.DesignTests</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
