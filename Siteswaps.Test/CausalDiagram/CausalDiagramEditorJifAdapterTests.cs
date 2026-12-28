@@ -15,20 +15,38 @@ public sealed class CausalDiagramEditorJifAdapterTests
     [Test]
     public void DefaultJugglers_UseLocalOnesAndExpandTheHandPeriodForAnimation()
     {
-        var state = CausalDiagramEditorPresets.All.Single(preset => preset.Id == "jugglers-2").Create();
+        var state = CausalDiagramEditorPresets
+            .All.Single(preset => preset.Id == "jugglers-2")
+            .Create();
 
         foreach (var node in state.Throws)
         {
-            state.HeightOf(node.Id).Should().Be(1m / state.GetGlobalBeatDuration()
-                * (state.CycleLength / state.Throws.Count(item => item.JugglerId == node.JugglerId)));
+            state
+                .HeightOf(node.Id)
+                .Should()
+                .Be(
+                    1m
+                        / state.GetGlobalBeatDuration()
+                        * (
+                            state.CycleLength
+                            / state.Throws.Count(item => item.JugglerId == node.JugglerId)
+                        )
+                );
             var edge = state.CausalEdges.Single(item => item.FromThrowId == node.Id);
-            state.Throws.Single(item => item.Id == edge.ToThrowId).JugglerId.Should().Be(node.JugglerId);
+            state
+                .Throws.Single(item => item.Id == edge.ToThrowId)
+                .JugglerId.Should()
+                .Be(node.JugglerId);
         }
 
-        CausalDiagramEditorJifAdapter.TryCreateDiagramSet(state, out var diagram, out var error)
-            .Should().BeTrue(error);
-        CausalDiagramEditorJifAdapter.TryMap(state, out var animation, out error)
-            .Should().BeTrue(error);
+        CausalDiagramEditorJifAdapter
+            .TryCreateDiagramSet(state, out var diagram, out var error)
+            .Should()
+            .BeTrue(error);
+        CausalDiagramEditorJifAdapter
+            .TryMap(state, out var animation, out error)
+            .Should()
+            .BeTrue(error);
         animation!.Repetition!.Period.Should().BeGreaterThan(diagram!.StepCount);
         animation.Throws!.Count.Should().BeGreaterThan(state.Throws.Count);
     }
