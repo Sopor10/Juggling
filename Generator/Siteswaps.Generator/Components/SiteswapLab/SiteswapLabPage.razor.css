@@ -143,7 +143,7 @@
 }
 
 /* Keep unrelated throws available for selection while reducing their emphasis. */
-::deep .feeding-beat.is-unrelated {
+::deep .feeding-beat.is-unrelated:not(.unfilled) {
     background: #f3f3f4;
     border-color: transparent;
     color: #62616a;
@@ -152,7 +152,7 @@
 
 ::deep .feeding-beat.is-unrelated:hover,
 ::deep .feeding-beat.is-unrelated:focus-visible {
-    background: var(--decision-color-border-subtle);
+    background-color: var(--decision-color-border-subtle);
     color: var(--decision-color-text-strong);
 }
 
