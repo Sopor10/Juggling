@@ -32,6 +32,19 @@ export function refreshThumbs(minInput, maxInput) {
 }
 
 export function initTrackTap(container, minInput, maxInput, lowerBound, upperBound) {
+  // Rendering can finish after Blazor has already removed this component.
+  // ElementReference values from that render are then not DOM elements.
+  if (
+    !(container instanceof HTMLElement) ||
+    !(minInput instanceof HTMLInputElement) ||
+    !(maxInput instanceof HTMLInputElement) ||
+    !container.isConnected ||
+    !minInput.isConnected ||
+    !maxInput.isConnected
+  ) {
+    return;
+  }
+
   const onPointerDown = (ev) => {
     if (ev.target === minInput || ev.target === maxInput) {
       return;
