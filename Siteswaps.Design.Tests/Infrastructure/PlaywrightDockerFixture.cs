@@ -27,6 +27,16 @@ public sealed class PlaywrightDockerFixture
         var timing = Timing.Enabled;
         var total = timing ? Stopwatch.StartNew() : null;
 
+        if (Environment.GetEnvironmentVariable("PLAYWRIGHT_LOCAL") == "true")
+        {
+            _playwright = await Playwright.CreateAsync().ConfigureAwait(false);
+            Browser = await _playwright
+                .Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true })
+                .ConfigureAwait(false);
+            Timing.Log(total, "playwright.total");
+            return;
+        }
+
         var wsUrl = Environment.GetEnvironmentVariable("PLAYWRIGHT_WS");
         if (!string.IsNullOrWhiteSpace(wsUrl))
         {

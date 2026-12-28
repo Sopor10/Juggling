@@ -1,64 +1,34 @@
-using Microsoft.Playwright;
 using PlaywrightTesting.Infrastructure;
 using Program = Siteswaps.E2ETests.Server.Program;
 
 namespace Siteswaps.E2ETests;
 
-/// <summary>
-/// Class fixture that shares one <see cref="BlazorWebassemblyFixture{TEntryPoint}"/> across
-/// parallel test classes. Startup uses <c>Lazy&lt;Task&lt;T&gt;&gt;</c>; teardown is ref-counted.
-/// </summary>
+/// <summary>Shares a single host for the lifetime of the E2E test assembly.</summary>
 public sealed class SharedBlazorFixture
 {
-    private static Lazy<Task<BlazorWebassemblyFixture<Program>>> Host = CreateHost();
-    private static int Users;
-    private static readonly object ResetGate = new();
+    private static readonly Lazy<Task<BlazorWebassemblyFixture<Program>>> Host = new(
+        CreateHost,
+        LazyThreadSafetyMode.ExecutionAndPublication
+    );
 
     public BlazorWebassemblyFixture<Program> Fixture { get; private set; } = null!;
 
-    public async Task InitializeAsync()
-    {
-        Fixture = await Host.Value;
-        Interlocked.Increment(ref Users);
-    }
+    public async Task InitializeAsync() => Fixture = await Host.Value.ConfigureAwait(false);
 
     public static async Task DisposeAsync()
     {
-        if (Interlocked.Decrement(ref Users) != 0)
+        if (Host.IsValueCreated && Host.Value.IsCompletedSuccessfully)
         {
-            return;
+            var fixture = await Host.Value.ConfigureAwait(false);
+            await fixture.DisposeAsync().ConfigureAwait(false);
         }
-
-        Task<BlazorWebassemblyFixture<Program>>? hostTask;
-        lock (ResetGate)
-        {
-            if (Users != 0)
-            {
-                return;
-            }
-
-            hostTask = Host.IsValueCreated ? Host.Value : null;
-            Host = CreateHost();
-        }
-
-        if (hostTask is null)
-        {
-            return;
-        }
-
-        var fixture = await hostTask.ConfigureAwait(false);
-        await fixture.DisposeAsync().ConfigureAwait(false);
     }
 
-    private static Lazy<Task<BlazorWebassemblyFixture<Program>>> CreateHost() =>
-        new(
-            async () =>
-            {
-                var fixture = new BlazorWebassemblyFixture<Program>();
-                await fixture.InitializeAsync();
-                await E2ECulture.InstallAsync(fixture.Context);
-                return fixture;
-            },
-            LazyThreadSafetyMode.ExecutionAndPublication
-        );
+    private static async Task<BlazorWebassemblyFixture<Program>> CreateHost()
+    {
+        var fixture = new BlazorWebassemblyFixture<Program>();
+        await fixture.InitializeAsync();
+        await E2ECulture.InstallAsync(fixture.Context);
+        return fixture;
+    }
 }

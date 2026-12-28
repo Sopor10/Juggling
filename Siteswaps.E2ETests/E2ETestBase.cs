@@ -12,7 +12,11 @@ public abstract class E2ETestBase
         Host = new SharedBlazorFixture();
         await Host.InitializeAsync();
     }
+}
 
+[SetUpFixture]
+public sealed class E2EAssemblyLifetime
+{
     [OneTimeTearDown]
-    public async Task DisposeSharedHost() => await SharedBlazorFixture.DisposeAsync();
+    public Task DisposeSharedHost() => SharedBlazorFixture.DisposeAsync();
 }
