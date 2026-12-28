@@ -316,6 +316,8 @@ public class SiteswapLabPageTests
         editor.Should().Contain("Increase").And.Contain("Decrease");
         editorCss.Should().Contain("min-width: 44px").And.Contain("min-height: 44px");
         editorCss.Should().Contain("@container lab-overview");
+        editorCss.Should().Contain("grid-template-rows: 44px 44px");
+        editorCss.Should().Contain("grid-template-columns: repeat(2, minmax(0, 1fr))");
     }
 
     [Test]

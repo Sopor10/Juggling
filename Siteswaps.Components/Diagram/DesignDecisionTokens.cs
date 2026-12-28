@@ -36,7 +36,7 @@ internal static class DesignDecisionTokens
         {
             var values = await module.InvokeAsync<string[]>(
                 "readDecisionTokens",
-                DiagramTokenNames
+                (object)DiagramTokenNames
             );
             if (values.Length != DiagramTokenNames.Length || values.Any(string.IsNullOrWhiteSpace))
             {
