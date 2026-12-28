@@ -1,36 +1,67 @@
-import AnimationWidget from 'https://passist.org/api/animation-widget-standalone.mjs';
-
 const widgets = new WeakMap();
+const updateDelay = 200;
+
+function removeFrame(state) {
+    const frame = state.frame;
+    if (!frame) return;
+    state.frame = undefined;
+    // Release the WebGL context while its canvas is still reachable.
+    frame.contentWindow?.passistFrame?.destroy();
+    frame.remove();
+}
+
+function mountFrame(target, state) {
+    removeFrame(state);
+    const frame = document.createElement('iframe');
+    frame.title = 'Passist-JIF-Animation';
+    frame.className = 'passist-animation-frame';
+    frame.src = new URL('./PassistFrame.html', import.meta.url).href;
+    state.frame = frame;
+    frame.addEventListener('load', async () => {
+        if (state.frame !== frame) return;
+        try {
+            await frame.contentWindow.passistFrame.mount(state.props);
+        } catch (error) {
+            if (state.frame === frame) {
+                frame.contentDocument.body.textContent = 'Passist-Widget konnte nicht geladen werden: ' + error.message;
+            }
+        }
+    }, { once: true });
+    target.appendChild(frame);
+}
 
 export function render(target, jifJson, animationSpeed, teaser = false, enableSettings = true) {
-    const jif = JSON.parse(jifJson);
-    const props = { jif, animationSpeed, teaser, enableSettings };
-    const widget = widgets.get(target);
-    if (widget) {
-        // Keep the Svelte component mounted while the graph changes. Replacing
-        // it for every edit can race its async onMount import and leave the
-        // external renderer initializing against a destroyed canvas.
-        widget.$set(props);
+    const props = { jif: JSON.parse(jifJson), animationSpeed, teaser, enableSettings };
+    let state = widgets.get(target);
+    if (!state) {
+        state = { props };
+        widgets.set(target, state);
+        target.replaceChildren();
+        mountFrame(target, state);
         return;
     }
 
-    target.replaceChildren();
-    widgets.set(target, new AnimationWidget({ target, props }));
+    state.props = props;
+    scheduleFrame(target, state);
+}
+
+function scheduleFrame(target, state) {
+    clearTimeout(state.timer);
+    // Edits can arrive on every pointer move. Render once after the edits settle.
+    state.timer = setTimeout(() => mountFrame(target, state), updateDelay);
 }
 
 export function update(target, animationSpeed) {
-    widgets.get(target)?.$set({ animationSpeed });
+    const state = widgets.get(target);
+    if (!state) return;
+    state.props = { ...state.props, animationSpeed };
+    scheduleFrame(target, state);
 }
 
-export async function destroy(target) {
-    const widget = widgets.get(target);
-    if (!widget) return;
-
-    // Let Passist's deferred mount-time layout measurements finish while the
-    // stage is still connected to the document.
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    if (widgets.get(target) !== widget) return;
-
-    widget.$destroy?.();
+export function destroy(target) {
+    const state = widgets.get(target);
+    if (!state) return;
+    clearTimeout(state.timer);
     widgets.delete(target);
+    removeFrame(state);
 }
