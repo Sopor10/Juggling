@@ -3,7 +3,7 @@ import AnimationWidget from 'https://passist.org/api/animation-widget-standalone
 const widgets = new WeakMap();
 
 export function render(target, jifJson, animationSpeed, teaser = false, enableSettings = true) {
-    const jif = normalizeForPassist(JSON.parse(jifJson));
+    const jif = JSON.parse(jifJson);
     const props = { jif, animationSpeed, teaser, enableSettings };
     const widget = widgets.get(target);
     if (widget) {
@@ -20,43 +20,6 @@ export function render(target, jifJson, animationSpeed, teaser = false, enableSe
 
 export function update(target, animationSpeed) {
     widgets.get(target)?.$set({ animationSpeed });
-}
-
-function normalizeForPassist(jif) {
-    // jif-web calls these objects; Passist's renderer calls them props.
-    if (!jif.props && jif.objects) {
-        jif.props = jif.objects;
-    }
-
-    const jugglers = jif.jugglers ?? [];
-    for (const [index, juggler] of jugglers.entries()) {
-        juggler.name ??= juggler.label ?? String.fromCodePoint(65 + index);
-
-        if (!juggler.position) {
-            if (jugglers.length === 1) {
-                juggler.position = [0, 0, 0];
-            } else {
-                const radius = 1.2 + jugglers.length * 0.2;
-                const angle = Math.PI * 2 * index / jugglers.length;
-                const round = value => Math.round(value * 1000) / 1000;
-                juggler.position = [round(radius * Math.cos(angle)), 0, round(radius * Math.sin(angle))];
-            }
-        }
-
-        juggler.lookAt ??= jugglers.length === 1 ? [0, 0, 1] : [0, 0, 0];
-    }
-
-    for (const limb of jif.limbs ?? []) {
-        if (!limb.type && limb.kind) {
-            limb.type = ({
-                right_hand: 'right hand',
-                left_hand: 'left hand',
-                other: 'other',
-            })[limb.kind] ?? limb.kind.replaceAll('_', ' ');
-        }
-    }
-
-    return jif;
 }
 
 export async function destroy(target) {
