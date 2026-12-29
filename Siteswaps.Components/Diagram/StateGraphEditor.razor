@@ -91,26 +91,24 @@
     private DotNetObjectReference<StateGraphEditor>? _callback;
     private string? _renderedGraphKey;
 
-    private sealed record GraphNode(string Id, string Label, bool Visited, bool Current);
-    private sealed record GraphEdge(string Id, string From, string To, string Label, bool Chosen);
-    private sealed record GraphChoice(string To, int Value);
-    private sealed record GraphData(GraphNode[] Nodes, GraphEdge[] Edges, GraphChoice[] Outgoing, string Current);
-
     private static string StateId(State state) => state.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    private GraphData BuildGraph()
+    private StateGraphNetworkData BuildGraph()
     {
         var outgoing = _walk.CanExtend ? _walk.TransitionsAt(_walk.Steps.Count).ToArray() : [];
         var edges = _walk.Steps.Concat(outgoing).Distinct().ToArray();
         var visited = _walk.Steps.Select(edge => edge.N2).Append(_walk.Start).ToHashSet();
         var nodes = visited.Concat(outgoing.Select(edge => edge.N2)).Distinct()
-            .Select(state => new GraphNode(StateId(state), state.StateRepresentation(), visited.Contains(state), state == _walk.Current))
+            .Select(state => new StateGraphNetworkNode(StateId(state), state.StateRepresentation(), visited.Contains(state), state == _walk.Current))
             .ToArray();
-        return new GraphData(nodes,
-            edges.Select(edge => new GraphEdge($"{StateId(edge.N1)}:{edge.Data}", StateId(edge.N1), StateId(edge.N2),
+        return new StateGraphNetworkData(nodes,
+            edges.Select(edge => new StateGraphNetworkEdge($"{StateId(edge.N1)}:{edge.Data}", StateId(edge.N1), StateId(edge.N2),
                 Siteswap.Transform(edge.Data), _walk.Steps.Contains(edge))).ToArray(),
-            outgoing.Select(edge => new GraphChoice(StateId(edge.N2), edge.Data)).ToArray(), StateId(_walk.Current));
+            outgoing.Select(edge => new StateGraphNetworkChoice(StateId(edge.N2), edge.Data)).ToArray(), StateId(_walk.Current));
     }
+
+    private string GraphJson() => System.Text.Json.JsonSerializer.Serialize(
+        BuildGraph(), StateGraphNetworkJsonContext.Default.StateGraphNetworkData);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -120,13 +118,14 @@
             _graphModule = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Siteswaps.Components/stateGraphEditor.js");
             var decisions = await DesignDecisionTokens.ReadDiagramAsync(JS);
             _callback = DotNetObjectReference.Create(this);
-            await _graphModule.InvokeVoidAsync("create", _networkElement, BuildGraph(), decisions, _callback);
+            var tokens = System.Text.Json.JsonSerializer.Serialize(decisions, StateGraphNetworkJsonContext.Default.DiagramDesignDecisions);
+            await _graphModule.InvokeVoidAsync("create", _networkElement, GraphJson(), tokens, _callback);
             _renderedGraphKey = key;
         }
         else if (_graphModule is not null && _renderedGraphKey != key)
         {
             _renderedGraphKey = key;
-            await _graphModule.InvokeVoidAsync("update", _networkElement, BuildGraph());
+            await _graphModule.InvokeVoidAsync("update", _networkElement, GraphJson());
         }
     }
 
