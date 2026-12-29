@@ -89,10 +89,11 @@ async function onFetch(event) {
     // HTML documents such as the Passist iframe have their own entry points.
     // Only use the app shell for routes without a published HTML document.
     const documentUrl = new URL(url.pathname, url.origin).href;
-    const cacheKey = request.mode === 'navigate'
-        ? (cachedAssetUrls.has(documentUrl) && url.pathname.endsWith('.html')
-            ? documentUrl : new URL('index.html', baseUrl).href)
-        : request.url;
+    let cacheKey = request.url;
+    if (request.mode === 'navigate') {
+        const isPublishedDocument = cachedAssetUrls.has(documentUrl) && url.pathname.endsWith('.html');
+        cacheKey = isPublishedDocument ? documentUrl : new URL('index.html', baseUrl).href;
+    }
 
     if (request.mode === 'navigate' || cachedAssetUrls.has(cacheKey)) {
         const cache = await caches.open(cacheName);
