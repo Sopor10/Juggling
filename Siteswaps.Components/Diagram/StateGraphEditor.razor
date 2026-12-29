@@ -5,7 +5,11 @@
 
 <PageTitle>@L["State graph editor"]</PageTitle>
 <main class="state-editor">
-    <h1>@L["State graph editor"]</h1>
+    <div class="state-heading">
+        <h1>@L["State graph editor"]</h1>
+        <button type="button" class="state-help" aria-label="@L["Graph help"]" aria-expanded="@(_helpOpen ? "true" : "false")"
+                @onclick="() => _helpOpen = !_helpOpen">ⓘ</button>
+    </div>
     <div class="state-settings">
         <label>@L["Objects"]
             <select value="@_balls" @onchange="ChangeBalls">
@@ -26,40 +30,68 @@
             </select>
         </label>
     </div>
-    <p>@L["Choose a throw to open its target state. Select a different throw at an earlier step to change the path. Return to the start state to finish."]</p>
+    @if (_helpOpen)
+    {
+    <p>@L["Select a gray state to take the indicated throw. Use a step below the graph to change the path. Return to the start state to finish."]</p>
+    }
     <div class="state-actions">
         <button type="button" disabled="@(_walk.Steps.Count == 0)" @onclick="_walk.Undo">@L["Undo"]</button>
         <button type="button" disabled="@(_walk.Steps.Count == 0)" @onclick="Reset">@L["Reset"]</button>
     </div>
+    @{ var graph = new StateWalkGraph(_walk); }
     <section class="state-path" aria-label="@L["Graph path"]">
-        @for (var index = 0; index < _walk.Steps.Count + (_walk.CanExtend ? 1 : 0); index++)
-        {
-            var step = index;
-            var state = step == 0 ? _walk.Start : _walk.Steps[step - 1].N2;
-            var selected = step < _walk.Steps.Count ? (int?)_walk.Steps[step].Data : null;
-            <div class="state-step">
-                <div class="state-node @(step == _walk.Steps.Count ? "current" : "")">
-                    <small>@L["Step"] @(step + 1)</small>
-                    <strong>@state.StateRepresentation()</strong>
-                </div>
-                <div class="state-branches">
-                    @foreach (var edge in _walk.TransitionsAt(step))
-                    {
-                        var value = edge.Data;
-                        <button type="button" class="state-edge @(selected == value ? "chosen" : "")"
-                                aria-pressed="@(selected == value ? "true" : "false")"
-                                @onclick="() => _walk.Select(step, value)">
-                            <span>@Siteswap.Transform(value) <span aria-hidden="true">→</span></span>
-                            <strong>@edge.N2.StateRepresentation()</strong>
-                        </button>
-                    }
-                </div>
-            </div>
-        }
-        @if (_walk.IsClosed)
-        {
-            <div class="state-node current"><small>@L["Returned to start"]</small><strong>@_walk.Start.StateRepresentation()</strong></div>
-        }
+        <div class="state-graph">
+            <svg viewBox="0 0 360 @graph.Height" aria-hidden="true">
+                <defs>
+                    <marker id="state-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse">
+                        <path d="M 0 0 L 6 3 L 0 6 Z" fill="#777080" />
+                    </marker>
+                    <marker id="state-arrow-chosen" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse">
+                        <path d="M 0 0 L 6 3 L 0 6 Z" fill="#996800" />
+                    </marker>
+                </defs>
+                @foreach (var line in graph.Lines)
+                {
+                    <path d="@line.Path" class="graph-line @(line.Chosen ? "chosen" : "")"
+                          marker-end="url(#@(line.Chosen ? "state-arrow-chosen" : "state-arrow"))" />
+                }
+                @foreach (var line in graph.Lines)
+                {
+                    <g><text x="@Number(line.LabelX)" y="@Number(line.LabelY)" class="graph-label @(line.Chosen ? "chosen" : "")"
+                          text-anchor="middle" dominant-baseline="central">@Siteswap.Transform(line.Edge.Data)</text></g>
+                }
+            </svg>
+            @foreach (var node in graph.Nodes)
+            {
+                var edge = _walk.CanExtend ? _walk.TransitionsAt(_walk.Steps.Count).FirstOrDefault(e => e.N2 == node.State) : null;
+                var visited = node.State == _walk.Start || _walk.Steps.Any(e => e.N2 == node.State);
+                var position = $"left:{Number(node.X / 360 * 100)}%;top:{Number(node.Y / graph.Height * 100)}%";
+                if (edge is not null)
+                {
+                    var value = edge.Data;
+                    <button type="button" class="graph-node state-edge @(visited ? "visited" : "") @(node.State == _walk.Current ? "current" : "")"
+                            style="@position" aria-label="@($"{L["Throw"]} {Siteswap.Transform(value)} → {node.State.StateRepresentation()}")"
+                            @onclick="() => _walk.Select(_walk.Steps.Count, value)">
+                        <small>@Siteswap.Transform(value) →</small><strong>@node.State.StateRepresentation()</strong>
+                    </button>
+                }
+                else
+                {
+                    <div class="graph-node @(visited ? "visited" : "") @(node.State == _walk.Current ? "current" : "")" style="@position">
+                        <strong>@node.State.StateRepresentation()</strong>
+                    </div>
+                }
+            }
+        </div>
+        <div class="walk-steps">
+            @for (var index = 0; index < _walk.Steps.Count; index++)
+            {
+                var step = index;
+                <button type="button" @onclick="() => _walk.Rewind(step)">
+                    @L["Step"] @(step + 1) · @Siteswap.Transform(_walk.Steps[step].Data)
+                </button>
+            }
+        </div>
     </section>
     @if (_walk.Result is { } result)
     {
@@ -76,6 +108,10 @@
 </main>
 
 @code {
+    private bool _helpOpen;
+
+    private static string Number(double value) => value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+
     private int _balls = 3;
     private int _height = 5;
     private StateGraphWalk _walk = new(State.GroundState(3), 5);

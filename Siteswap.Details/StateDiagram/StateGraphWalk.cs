@@ -48,6 +48,13 @@ public sealed class StateGraphWalk
         _steps.Add(edge);
     }
 
+    public void Rewind(int step)
+    {
+        if (step < 0 || step > _steps.Count)
+            throw new ArgumentOutOfRangeException(nameof(step));
+        _steps.RemoveRange(step, _steps.Count - step);
+    }
+
     public void Undo()
     {
         if (_steps.Count > 0)
