@@ -97,4 +97,10 @@
   <data name="Show causal diagram" xml:space="preserve"><value>Kausales Diagramm anzeigen</value></data>
   <data name="Hide causal diagram" xml:space="preserve"><value>Kausales Diagramm ausblenden</value></data>
   <data name="The causal diagram is unavailable for this pattern." xml:space="preserve"><value>Für dieses Muster ist kein kausales Diagramm verfügbar.</value></data>
+  <data name="Hand order" xml:space="preserve"><value>Handreihenfolge</value></data>
+  <data name="Hands take turns in the listed order for each person. Uncheck a hand to leave it out." xml:space="preserve"><value>Die Hände wechseln sich pro Person in dieser Reihenfolge ab. Entferne den Haken, um eine Hand auszulassen.</value></data>
+  <data name="Right hand" xml:space="preserve"><value>Rechte Hand</value></data>
+  <data name="Left hand" xml:space="preserve"><value>Linke Hand</value></data>
+  <data name="Move hand up" xml:space="preserve"><value>Hand nach oben verschieben</value></data>
+  <data name="Move hand down" xml:space="preserve"><value>Hand nach unten verschieben</value></data>
 </root>

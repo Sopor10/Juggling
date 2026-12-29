@@ -82,4 +82,10 @@
   <data name="Show causal diagram" xml:space="preserve"><value>Show causal diagram</value></data>
   <data name="Hide causal diagram" xml:space="preserve"><value>Hide causal diagram</value></data>
   <data name="The causal diagram is unavailable for this pattern." xml:space="preserve"><value>The causal diagram is unavailable for this pattern.</value></data>
+  <data name="Hand order" xml:space="preserve"><value>Hand order</value></data>
+  <data name="Hands take turns in the listed order for each person. Uncheck a hand to leave it out." xml:space="preserve"><value>Hands take turns in the listed order for each person. Uncheck a hand to leave it out.</value></data>
+  <data name="Right hand" xml:space="preserve"><value>Right hand</value></data>
+  <data name="Left hand" xml:space="preserve"><value>Left hand</value></data>
+  <data name="Move hand up" xml:space="preserve"><value>Move hand up</value></data>
+  <data name="Move hand down" xml:space="preserve"><value>Move hand down</value></data>
 </root>

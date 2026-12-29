@@ -1,0 +1,73 @@
+@namespace Siteswaps.Generator.Components.SiteswapLab
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject IStringLocalizer<SiteswapLabPage> L
+
+<details class="hand-order-editor" @ref="_element">
+    <summary>@L["Hand order"]</summary>
+    <p>@L["Hands take turns in the listed order for each person. Uncheck a hand to leave it out."]</p>
+    <ol>
+        @foreach (var hand in Order)
+        {
+            var index = Array.IndexOf(Order.ToArray(), hand);
+            var enabled = !Disabled.Contains(hand);
+            <li data-hand="@hand" draggable="true"
+                @ondragstart="() => _dragged = hand"
+                @ondragover:preventDefault
+                @ondrop="() => Drop(hand)">
+                <span class="hand-drag" aria-hidden="true">⠿</span>
+                <label>
+                    <input type="checkbox" checked="@enabled" disabled="@(enabled && Disabled.Contains(hand ^ 1))"
+                           @onchange="() => Toggle(hand)" />
+                    @((char)('A' + hand / 2)) · @(hand % 2 == 0 ? L["Right hand"] : L["Left hand"])
+                </label>
+                <button type="button" disabled="@(index == 0)" aria-label="@L["Move hand up"]" @onclick="() => Move(hand, index - 1)">↑</button>
+                <button type="button" disabled="@(index == Order.Count - 1)" aria-label="@L["Move hand down"]" @onclick="() => Move(hand, index + 1)">↓</button>
+            </li>
+        }
+    </ol>
+</details>
+
+@code {
+    [Parameter] public IReadOnlyList<int> Order { get; set; } = [];
+    [Parameter] public IReadOnlySet<int> Disabled { get; set; } = new HashSet<int>();
+    [Parameter] public EventCallback<(int Hand, int Index)> Moved { get; set; }
+    [Parameter] public EventCallback<int> Toggled { get; set; }
+    private ElementReference _element;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<HandOrderEditor>? _reference;
+    private int? _dragged;
+
+    private Task Toggle(int hand) => Toggled.InvokeAsync(hand);
+    private Task Move(int hand, int index) => Moved.InvokeAsync((hand, index));
+    private Task Drop(int hand)
+    {
+        if (_dragged is not int source) return Task.CompletedTask;
+        _dragged = null;
+        return Move(source, Array.IndexOf(Order.ToArray(), hand));
+    }
+
+    [JSInvokable]
+    public Task MoveFromTouch(int source, int destination) =>
+        Move(source, Array.IndexOf(Order.ToArray(), destination));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _reference = DotNetObjectReference.Create(this);
+        _module = await JS.InvokeAsync<IJSObjectReference>("import",
+            "./_content/Siteswaps.Generator/Components/SiteswapLab/HandOrderEditor.razor.js");
+        await _module.InvokeVoidAsync("attach", _element, _reference);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+        {
+            await _module.InvokeVoidAsync("detach", _element);
+            await _module.DisposeAsync();
+        }
+        _reference?.Dispose();
+    }
+}

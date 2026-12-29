@@ -14,7 +14,9 @@ public static class SiteswapLabJifMapper
     > CalculateCausalStartProps(
         IReadOnlyList<int> timeZones,
         IReadOnlyList<IReadOnlyList<int>> heights,
-        IReadOnlyList<IReadOnlyList<int>> targets
+        IReadOnlyList<IReadOnlyList<int>> targets,
+        IReadOnlyList<int>? handOrder = null,
+        IReadOnlySet<int>? disabledHands = null
     )
     {
         if (!heights.SelectMany(row => row).Any(height => height > 0))
@@ -29,7 +31,13 @@ public static class SiteswapLabJifMapper
         try
         {
             return JifDetails::Siteswap
-                .Details.CausalDiagram.PassingDiagramBuilder.Build(timeZones, heights, targets)
+                .Details.CausalDiagram.PassingDiagramBuilder.Build(
+                    timeZones,
+                    heights,
+                    targets,
+                    handOrder,
+                    disabledHands
+                )
                 .StartProps;
         }
         catch (Exception exception)
@@ -47,14 +55,18 @@ public static class SiteswapLabJifMapper
         IReadOnlyList<IReadOnlyList<int>> heights,
         IReadOnlyList<IReadOnlyList<int>> targets,
         string propType,
-        IReadOnlyList<JugglerLayoutPose> layout
+        IReadOnlyList<JugglerLayoutPose> layout,
+        IReadOnlyList<int>? handOrder = null,
+        IReadOnlySet<int>? disabledHands = null
     )
     {
         var period = heights.Count == 0 ? 0 : heights[0].Count;
         var causalDiagram = JifDetails::Siteswap.Details.CausalDiagram.PassingDiagramBuilder.Build(
             timeZones,
             heights,
-            targets
+            targets,
+            handOrder,
+            disabledHands
         );
         var jif = global::Siteswaps.Components.Details.JifMapper.Map(
             causalDiagram,

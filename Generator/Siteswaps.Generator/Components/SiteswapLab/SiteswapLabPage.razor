@@ -190,6 +190,8 @@
                             </Legend>
                         </PatternTable>
                     </div>
+                    <HandOrderEditor Order="_handOrder" Disabled="_disabledHands"
+                                     Moved="MoveHand" Toggled="ToggleHand" />
                     <section class="lab-visualizations" aria-label="@L["Pattern visualizations"]">
                         <div class="lab-visualization-actions">
                             <button type="button"
@@ -287,6 +289,47 @@
     private PassingEditorState _direct = new();
     private JugglerLayoutPose[] _layoutPoses = [];
     private string _layoutPreset = "w-v";
+    private List<int> _handOrder = [];
+    private HashSet<int> _disabledHands = [];
+
+    private void EnsureHandOrder()
+    {
+        var count = _direct.People.Count;
+        _handOrder.RemoveAll(hand => hand / 2 >= count);
+        _disabledHands.RemoveWhere(hand => hand / 2 >= count);
+        foreach (var person in Enumerable.Range(0, count))
+        {
+            var right = person * 2;
+            if (!_handOrder.Contains(right))
+            {
+                var firstLeft = _handOrder.FindIndex(hand => hand % 2 != 0);
+                _handOrder.Insert(firstLeft < 0 ? _handOrder.Count : firstLeft, right);
+            }
+            if (!_handOrder.Contains(right + 1)) _handOrder.Add(right + 1);
+        }
+    }
+
+    private void MoveHand((int Hand, int Index) move)
+    {
+        if (!_handOrder.Contains(move.Hand) || move.Index < 0 || move.Index >= _handOrder.Count) return;
+        _handOrder.Remove(move.Hand);
+        _handOrder.Insert(move.Index, move.Hand);
+        InvalidatePatternData();
+        SaveStateToUrl();
+    }
+
+    private void ToggleHand(int hand)
+    {
+        if (!_handOrder.Contains(hand)) return;
+        if (!_disabledHands.Remove(hand))
+        {
+            if (_disabledHands.Contains(hand ^ 1)) return;
+            _disabledHands.Add(hand);
+        }
+        InvalidatePatternData();
+        SaveStateToUrl();
+    }
+
     private FeedingThrowDisplay.Mode _throwDisplayMode = FeedingThrowDisplay.Mode.Global;
     private readonly HashSet<int> _visitedCellsSteps = [0];
     private int _cellsStep;
@@ -350,7 +393,9 @@
         var causalStarts = SiteswapLabJifMapper.CalculateCausalStartProps(
             timeZones,
             heights,
-            targets
+            targets,
+            _handOrder,
+            _disabledHands
         );
         _cachedLabTableRows = people.Select((person, index) =>
         {
@@ -401,7 +446,9 @@
             _cachedPassingDiagramState = CausalDiagramEditorState.CreatePassingPattern(
                 timeZones,
                 heights,
-                targets
+                targets,
+                _handOrder,
+                _disabledHands
             );
         }
         catch (ArgumentException)
@@ -443,7 +490,9 @@
                 heights,
                 targets,
                 propType: "club",
-                layout: _layoutPoses
+                layout: _layoutPoses,
+                handOrder: _handOrder,
+                disabledHands: _disabledHands
             );
         }
         catch (ArgumentException exception)
@@ -487,6 +536,7 @@
     {
         var settings = await LocalStorage.GetItemAsync("settings", GeneratorStorageJsonContext.Default.SettingsDto);
         _direct = new PassingEditorState(maxThrowHeight: settings?.MaxHeight);
+        EnsureHandOrder();
         _throwDisplayMode = FeedingThrowDisplay.ParseMode(settings?.ThrowDisplayMode);
         _showPassDestinations = settings?.ShowPassDestinations ?? false;
         var restored = TryRestoreState(StateQuery, settings?.MaxHeight);
@@ -518,6 +568,7 @@
     private void SetPersonCount(int count)
     {
         _direct.SetPersonCount(count);
+        EnsureHandOrder();
         RebuildLayoutForCurrentPreset();
         InvalidatePatternData();
         SaveStateToUrl();
@@ -938,7 +989,9 @@
             _visitedCellsSteps.Order().ToArray(),
             _throwDisplayMode.ToString(),
             _layoutPreset,
-            _layoutPoses
+            _layoutPoses,
+            _handOrder.ToArray(),
+            _disabledHands.Order().ToArray()
         );
         var json = JsonSerializer.Serialize(snapshot, LabJsonContext.Default.LabDeepLinkState);
         var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json))
@@ -986,6 +1039,18 @@
             var maxHeight = SettingsDto.ClampMaxHeight(state.MaxHeight > 0 ? state.MaxHeight : localMaxHeight ?? new SettingsDto().MaxHeight);
             _direct = new PassingEditorState(maxThrowHeight: maxHeight);
             _direct.SetPersonCount(peopleCount);
+            _handOrder = [];
+            _disabledHands = [];
+            EnsureHandOrder();
+            if (state.HandOrder is { } savedOrder && savedOrder.Length == peopleCount * 2
+                && savedOrder.Order().SequenceEqual(Enumerable.Range(0, peopleCount * 2))
+                && state.DisabledHands is { } savedDisabled
+                && savedDisabled.All(hand => hand >= 0 && hand < peopleCount * 2)
+                && !Enumerable.Range(0, peopleCount).Any(person => savedDisabled.Contains(person * 2) && savedDisabled.Contains(person * 2 + 1)))
+            {
+                _handOrder = savedOrder.ToList();
+                _disabledHands = savedDisabled.ToHashSet();
+            }
             while (_direct.Period < period) _direct.AddBeat();
             while (_direct.Period > period) _direct.RemoveBeat();
             for (var person = 0; person < peopleCount; person++)
@@ -1081,7 +1146,9 @@
         int[] VisitedSteps,
         string DisplayMode,
         string? LayoutPreset = null,
-        JugglerLayoutPose[]? LayoutPoses = null
+        JugglerLayoutPose[]? LayoutPoses = null,
+        int[]? HandOrder = null,
+        int[]? DisabledHands = null
     );
 
     [JsonSerializable(typeof(LabDeepLinkState))]
