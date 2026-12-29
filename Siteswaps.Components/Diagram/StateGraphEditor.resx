@@ -8,7 +8,7 @@
   <data name="Objects" xml:space="preserve"><value>Objects</value></data>
   <data name="Maximum throw" xml:space="preserve"><value>Maximum throw</value></data>
   <data name="Start state" xml:space="preserve"><value>Start state</value></data>
-  <data name="Select a gray state to take the indicated throw. Use a step below the graph to change the path. Return to the start state to finish." xml:space="preserve"><value>Select a gray state to take the indicated throw. Use a step below the graph to change the path. Return to the start state to finish.</value></data>
+  <data name="Select a connected state or use a throw button below the graph. Use a numbered button to change the path. Return to the start state to finish." xml:space="preserve"><value>Select a connected state or use a throw button below the graph. Use a numbered button to change the path. Return to the start state to finish.</value></data>
   <data name="Undo" xml:space="preserve"><value>Undo</value></data>
   <data name="Reset" xml:space="preserve"><value>Reset</value></data>
   <data name="Graph path" xml:space="preserve"><value>Graph path</value></data>

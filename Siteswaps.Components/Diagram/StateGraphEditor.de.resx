@@ -8,7 +8,7 @@
   <data name="Objects" xml:space="preserve"><value>Objekte</value></data>
   <data name="Maximum throw" xml:space="preserve"><value>Maximale Wurfhöhe</value></data>
   <data name="Start state" xml:space="preserve"><value>Startzustand</value></data>
-  <data name="Select a gray state to take the indicated throw. Use a step below the graph to change the path. Return to the start state to finish." xml:space="preserve"><value>Wähle einen grauen Zustand für den angegebenen Wurf. Über die Schritte unter dem Graphen kannst du den Weg ändern. Kehre zum Startzustand zurück, um abzuschließen.</value></data>
+  <data name="Select a connected state or use a throw button below the graph. Use a numbered button to change the path. Return to the start state to finish." xml:space="preserve"><value>Wähle einen verbundenen Zustand oder einen Wurf unter dem Graphen. Über die nummerierten Schaltflächen kannst du den Weg ändern. Kehre zum Startzustand zurück, um abzuschließen.</value></data>
   <data name="Undo" xml:space="preserve"><value>Rückgängig</value></data>
   <data name="Reset" xml:space="preserve"><value>Zurücksetzen</value></data>
   <data name="Graph path" xml:space="preserve"><value>Graphenpfad</value></data>

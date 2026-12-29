@@ -7,31 +7,9 @@
 .state-editor button:disabled { opacity: .5; }
 .state-editor :focus-visible { outline: 3px solid #6945a4; outline-offset: 3px; }
 .state-path { display: grid; gap: .75rem; padding: .85rem; border: 1px solid #bcb2ce; border-radius: 1rem; }
-.state-step { position: relative; display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; border-left: 3px solid #c18b19; padding-left: .65rem; }
-.state-node { display: grid; justify-items: center; border: 2px solid #69469b; background: #e8e0f4; color: #30234d; padding: .55rem .8rem; border-radius: 1rem; min-width: 5rem; }
-.state-node.current { border-color: #9a6b00; background: #ffe59a; }
-.state-branches { display: flex; flex-wrap: wrap; gap: .45rem; }
-.state-editor .state-edge { display: grid; gap: .15rem; background: #e9e9ed; border-color: #aaa7b0; color: #45414c; }
-.state-editor .state-edge.chosen { background: #ffe08a; border-color: #976800; color: #382700; }
+.state-network { width: 100%; max-width: 640px; height: clamp(300px, 55vh, 360px); margin-inline: auto; overflow: hidden; }
+.state-branches, .walk-steps { display: flex; flex-wrap: wrap; gap: .45rem; }
 .state-result { align-items: center; }
 .state-result a { background: #44266e; color: white; text-decoration: none; }
-@media (max-width: 480px) {
-    .state-step { align-items: start; flex-direction: column; }
-    .state-branches { padding-left: .5rem; border-left: 2px solid #bcb2ce; }
-}
-.state-step .state-node { background: #ffe59a; border-color: #9a6b00; }
-.state-step .state-node.current { box-shadow: 0 0 0 2px #c18b19; }
-.state-graph { position: relative; width: 100%; max-width: 32rem; margin-inline: auto; }
-.state-graph svg { display: block; width: 100%; height: auto; overflow: visible; }
-.graph-line { fill: none; stroke: #777080; stroke-width: 2; }
-.graph-line.chosen { stroke: #996800; stroke-width: 3; }
-.graph-label { font-size: 19px; font-weight: 700; fill: #45414c; stroke: #f5f2fa; stroke-width: 4; paint-order: stroke; }
-.graph-label.chosen { fill: #805500; }
-.state-graph .graph-node { position: absolute; transform: translate(-50%, -50%); width: 28.33%; min-height: 44px; padding: .2rem; box-sizing: border-box; display: grid; align-content: center; justify-items: center; border: 2px solid #aaa7b0; border-radius: .65rem; background: #e9e9ed; color: #45414c; line-height: 1.15; }
-.state-graph .graph-node strong { overflow-wrap: anywhere; font-size: clamp(.8rem, 4vw, 1rem); }
-.state-graph .graph-node small { font-size: .75rem; }
-.state-graph .graph-node.visited { background: #ffe59a; border-color: #9a6b00; }
-.state-graph .graph-node.current { box-shadow: 0 0 0 2px #c18b19; }
-.walk-steps { display: flex; flex-wrap: wrap; gap: .4rem; }
 .state-heading { display: flex; align-items: center; gap: .4rem; }
 .state-editor .state-help { border: 0; background: transparent; padding: .3rem; min-width: 44px; min-height: 44px; font-size: 1.3rem; }

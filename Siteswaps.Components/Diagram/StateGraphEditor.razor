@@ -2,6 +2,9 @@
 @using Siteswap.Details
 @using Siteswap.Details.StateDiagram
 @inject IStringLocalizer<StateGraphEditor> L
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <PageTitle>@L["State graph editor"]</PageTitle>
 <main class="state-editor">
@@ -32,54 +35,23 @@
     </div>
     @if (_helpOpen)
     {
-    <p>@L["Select a gray state to take the indicated throw. Use a step below the graph to change the path. Return to the start state to finish."]</p>
+    <p>@L["Select a connected state or use a throw button below the graph. Use a numbered button to change the path. Return to the start state to finish."]</p>
     }
     <div class="state-actions">
-        <button type="button" disabled="@(_walk.Steps.Count == 0)" @onclick="_walk.Undo">@L["Undo"]</button>
+        <button type="button" disabled="@(_walk.Steps.Count == 0)" @onclick="Undo">@L["Undo"]</button>
         <button type="button" disabled="@(_walk.Steps.Count == 0)" @onclick="Reset">@L["Reset"]</button>
     </div>
-    @{ var graph = new StateWalkGraph(_walk); }
     <section class="state-path" aria-label="@L["Graph path"]">
-        <div class="state-graph">
-            <svg viewBox="0 0 360 @graph.Height" aria-hidden="true">
-                <defs>
-                    <marker id="state-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse">
-                        <path d="M 0 0 L 6 3 L 0 6 Z" fill="#777080" />
-                    </marker>
-                    <marker id="state-arrow-chosen" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse">
-                        <path d="M 0 0 L 6 3 L 0 6 Z" fill="#996800" />
-                    </marker>
-                </defs>
-                @foreach (var line in graph.Lines)
-                {
-                    <path d="@line.Path" class="graph-line @(line.Chosen ? "chosen" : "")"
-                          marker-end="url(#@(line.Chosen ? "state-arrow-chosen" : "state-arrow"))" />
-                }
-                @foreach (var line in graph.Lines)
-                {
-                    <g><text x="@Number(line.LabelX)" y="@Number(line.LabelY)" class="graph-label @(line.Chosen ? "chosen" : "")"
-                          text-anchor="middle" dominant-baseline="central">@Siteswap.Transform(line.Edge.Data)</text></g>
-                }
-            </svg>
-            @foreach (var node in graph.Nodes)
+        <div class="state-network" @ref="_networkElement"></div>
+        <div class="state-branches">
+            @if (_walk.CanExtend)
             {
-                var edge = _walk.CanExtend ? _walk.TransitionsAt(_walk.Steps.Count).FirstOrDefault(e => e.N2 == node.State) : null;
-                var visited = node.State == _walk.Start || _walk.Steps.Any(e => e.N2 == node.State);
-                var position = $"left:{Number(node.X / 360 * 100)}%;top:{Number(node.Y / graph.Height * 100)}%";
-                if (edge is not null)
+                @foreach (var edge in _walk.TransitionsAt(_walk.Steps.Count))
                 {
                     var value = edge.Data;
-                    <button type="button" class="graph-node state-edge @(visited ? "visited" : "") @(node.State == _walk.Current ? "current" : "")"
-                            style="@position" aria-label="@($"{L["Throw"]} {Siteswap.Transform(value)} → {node.State.StateRepresentation()}")"
-                            @onclick="() => _walk.Select(_walk.Steps.Count, value)">
-                        <small>@Siteswap.Transform(value) →</small><strong>@node.State.StateRepresentation()</strong>
+                    <button type="button" class="state-edge" @onclick="() => SelectThrow(value)">
+                        @Siteswap.Transform(value) → @edge.N2.StateRepresentation()
                     </button>
-                }
-                else
-                {
-                    <div class="graph-node @(visited ? "visited" : "") @(node.State == _walk.Current ? "current" : "")" style="@position">
-                        <strong>@node.State.StateRepresentation()</strong>
-                    </div>
                 }
             }
         </div>
@@ -87,8 +59,8 @@
             @for (var index = 0; index < _walk.Steps.Count; index++)
             {
                 var step = index;
-                <button type="button" @onclick="() => _walk.Rewind(step)">
-                    @L["Step"] @(step + 1) · @Siteswap.Transform(_walk.Steps[step].Data)
+                <button type="button" @onclick="() => Rewind(step)">
+                    @(step + 1) · @Siteswap.Transform(_walk.Steps[step].Data)
                 </button>
             }
         </div>
@@ -108,9 +80,75 @@
 </main>
 
 @code {
-    private bool _helpOpen;
+    [Parameter, SupplyParameterFromQuery(Name = "objects")] public string? ObjectsQuery { get; set; }
+    [Parameter, SupplyParameterFromQuery(Name = "max")] public string? MaxQuery { get; set; }
+    [Parameter, SupplyParameterFromQuery(Name = "start")] public string? StartQuery { get; set; }
+    [Parameter, SupplyParameterFromQuery(Name = "throws")] public string? ThrowsQuery { get; set; }
 
-    private static string Number(double value) => value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+    private bool _helpOpen;
+    private ElementReference _networkElement;
+    private IJSObjectReference? _graphModule;
+    private DotNetObjectReference<StateGraphEditor>? _callback;
+    private string? _renderedGraphKey;
+
+    private sealed record GraphNode(string Id, string Label, bool Visited, bool Current);
+    private sealed record GraphEdge(string Id, string From, string To, string Label, bool Chosen);
+    private sealed record GraphChoice(string To, int Value);
+    private sealed record GraphData(GraphNode[] Nodes, GraphEdge[] Edges, GraphChoice[] Outgoing, string Current);
+
+    private static string StateId(State state) => state.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private GraphData BuildGraph()
+    {
+        var outgoing = _walk.CanExtend ? _walk.TransitionsAt(_walk.Steps.Count).ToArray() : [];
+        var edges = _walk.Steps.Concat(outgoing).Distinct().ToArray();
+        var visited = _walk.Steps.Select(edge => edge.N2).Append(_walk.Start).ToHashSet();
+        var nodes = visited.Concat(outgoing.Select(edge => edge.N2)).Distinct()
+            .Select(state => new GraphNode(StateId(state), state.StateRepresentation(), visited.Contains(state), state == _walk.Current))
+            .ToArray();
+        return new GraphData(nodes,
+            edges.Select(edge => new GraphEdge($"{StateId(edge.N1)}:{edge.Data}", StateId(edge.N1), StateId(edge.N2),
+                Siteswap.Transform(edge.Data), _walk.Steps.Contains(edge))).ToArray(),
+            outgoing.Select(edge => new GraphChoice(StateId(edge.N2), edge.Data)).ToArray(), StateId(_walk.Current));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var key = $"{_height}/{StateId(_walk.Start)}/{string.Join(",", _walk.Steps.Select(edge => edge.Data))}";
+        if (firstRender)
+        {
+            _graphModule = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Siteswaps.Components/stateGraphEditor.js");
+            var decisions = await DesignDecisionTokens.ReadDiagramAsync(JS);
+            _callback = DotNetObjectReference.Create(this);
+            await _graphModule.InvokeVoidAsync("create", _networkElement, BuildGraph(), decisions, _callback);
+            _renderedGraphKey = key;
+        }
+        else if (_graphModule is not null && _renderedGraphKey != key)
+        {
+            _renderedGraphKey = key;
+            await _graphModule.InvokeVoidAsync("update", _networkElement, BuildGraph());
+        }
+    }
+
+    [JSInvokable]
+    public void SelectGraphThrow(int value)
+    {
+        if (_walk.CanExtend && _walk.TransitionsAt(_walk.Steps.Count).Any(edge => edge.Data == value))
+        {
+            SelectThrow(value);
+            StateHasChanged();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_graphModule is not null)
+        {
+            await _graphModule.InvokeVoidAsync("destroy", _networkElement);
+            await _graphModule.DisposeAsync();
+        }
+        _callback?.Dispose();
+    }
 
     private int _balls = 3;
     private int _height = 5;
@@ -119,7 +157,48 @@
     private IEnumerable<State> StartStates => new StateFactory().Create(_balls, _height)
         .OrderBy(s => s.Value);
 
-    private void Reset() => _walk = new StateGraphWalk(_walk.Start, _height);
+    protected override void OnParametersSet()
+    {
+        StateGraphUrlState.TryRestore(ObjectsQuery, MaxQuery, StartQuery, ThrowsQuery, out _walk);
+        _height = _walk.MaxHeight;
+        _balls = System.Numerics.BitOperations.PopCount(_walk.Start.Value);
+    }
+
+    private void SaveUrl()
+    {
+        var uri = Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["objects"] = _balls.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["max"] = _height.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["start"] = _walk.Start.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["throws"] = _walk.Steps.Count == 0 ? null : string.Join(",", _walk.Steps.Select(edge => edge.Data.ToString(System.Globalization.CultureInfo.InvariantCulture)))
+        });
+        Navigation.NavigateTo(uri);
+    }
+
+    private void SelectThrow(int value)
+    {
+        _walk.Select(_walk.Steps.Count, value);
+        SaveUrl();
+    }
+
+    private void Rewind(int step)
+    {
+        _walk.Rewind(step);
+        SaveUrl();
+    }
+
+    private void Undo()
+    {
+        _walk.Undo();
+        SaveUrl();
+    }
+
+    private void Reset()
+    {
+        _walk = new StateGraphWalk(_walk.Start, _height);
+        SaveUrl();
+    }
 
     private void ChangeBalls(ChangeEventArgs args)
     {
@@ -127,6 +206,7 @@
         {
             _balls = value;
             _walk = new StateGraphWalk(State.GroundState(_balls), _height);
+            SaveUrl();
         }
     }
 
@@ -137,6 +217,7 @@
             _height = value;
             _balls = Math.Min(_balls, _height);
             _walk = new StateGraphWalk(State.GroundState(_balls), _height);
+            SaveUrl();
         }
     }
 
@@ -144,6 +225,9 @@
     {
         if (uint.TryParse(args.Value?.ToString(), out var value) &&
             StartStates.Any(s => s.Value == value))
+        {
             _walk = new StateGraphWalk(new State(value), _height);
+            SaveUrl();
+        }
     }
 }

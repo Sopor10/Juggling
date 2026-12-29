@@ -42,6 +42,41 @@ public class StateGraphWalkTest
     }
 
     [Test]
+    public void UrlRestoresSettingsAndOpenOrClosedWalk()
+    {
+        Assert.That(StateGraphUrlState.TryRestore("3", "5", "7", "4", out var open), Is.True);
+        Assert.That(open.Current.StateRepresentation(), Is.EqualTo("1101"));
+        Assert.That(open.Steps.Select(edge => edge.Data), Is.EqualTo(new[] { 4 }));
+
+        Assert.That(StateGraphUrlState.TryRestore("3", "5", "7", "4,2", out var closed), Is.True);
+        Assert.That(closed.Result!.ToString(), Is.EqualTo("42"));
+        Assert.That(StateGraphUrlState.TryRestore("3", "5", "11", null, out var custom), Is.True);
+        Assert.That(custom.Start.Value, Is.EqualTo(11u));
+    }
+
+    [TestCase("0", "5", "7", null)]
+    [TestCase("3", "13", "7", null)]
+    [TestCase("3", "5", "3", null)]
+    [TestCase("3", "5", "7", "0")]
+    [TestCase("3", "5", "7", "3,4")]
+    [TestCase("3", "5", "7", "4,,2")]
+    public void InvalidUrlFallsBackToDefault(
+        string objects,
+        string max,
+        string start,
+        string? throws
+    )
+    {
+        Assert.That(
+            StateGraphUrlState.TryRestore(objects, max, start, throws, out var walk),
+            Is.False
+        );
+        Assert.That(walk.Start.Value, Is.EqualTo(7u));
+        Assert.That(walk.MaxHeight, Is.EqualTo(5));
+        Assert.That(walk.Steps, Is.Empty);
+    }
+
+    [Test]
     public void RewindRemovesTheSelectedStepAndItsSuffix()
     {
         var walk = new StateGraphWalk(State.GroundState(3), 5);
