@@ -22,4 +22,5 @@
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Open" xml:space="preserve"><value>Open</value></data>
   <data name="Enter a siteswap" xml:space="preserve"><value>Enter a siteswap to continue.</value></data>
+  <data name="State graph editor" xml:space="preserve"><value>State graph editor</value></data>
 </root>

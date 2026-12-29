@@ -18,6 +18,7 @@
             <a class="pznav-link @(IsCurrentRoute("") ? "active" : "")" href="" aria-current="@(IsCurrentRoute("") ? "page" : null)" @onclick="CloseNavMenu">@L["Generator"]</a>
             <a class="pznav-link @(IsCurrentRoute("siteswap-lab") ? "active" : "")" href="siteswap-lab" aria-current="@(IsCurrentRoute("siteswap-lab") ? "page" : null)" @onclick="CloseNavMenu">@L["Siteswap lab"]</a>
             <a class="pznav-link @(IsCurrentRoute("causal-diagram-editor") ? "active" : "")" href="causal-diagram-editor" aria-current="@(IsCurrentRoute("causal-diagram-editor") ? "page" : null)" @onclick="CloseNavMenu">@L["Causal diagram editor"]</a>
+            <a class="pznav-link @(IsCurrentRoute("state-graph-editor") ? "active" : "")" href="state-graph-editor" aria-current="@(IsCurrentRoute("state-graph-editor") ? "page" : null)" @onclick="CloseNavMenu">@L["State graph editor"]</a>
             <a class="pznav-link @(IsCurrentRoute("Settings") ? "active" : "")" href="Settings" aria-current="@(IsCurrentRoute("Settings") ? "page" : null)" @onclick="CloseNavMenu">@L["Settings"]</a>
         </div>
     </div>
@@ -76,6 +77,7 @@
                 "settings" => L["Settings"].Value,
                 "details" => L["Siteswap details"].Value,
                 "transitiongraph" => L["Transition graph"].Value,
+                "state-graph-editor" => L["State graph editor"].Value,
                 "test" => L["Test page"].Value,
                 _ => "Siteswap Generator",
             };

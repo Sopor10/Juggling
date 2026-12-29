@@ -1,0 +1,23 @@
+.state-editor { max-width: 64rem; margin: 0 auto; padding: 1rem; color: var(--text-color, #30234d); }
+.state-settings, .state-actions, .state-result { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-block: 1rem; }
+.state-settings label { display: grid; gap: .35rem; }
+.state-editor select, .state-editor button, .state-result a { min-height: 44px; padding: .5rem .85rem; border: 1px solid #82739f; border-radius: .6rem; font: inherit; }
+.state-editor select, .state-editor button { background: #f5f2fa; color: #30234d; }
+.state-editor button:not(:disabled) { cursor: pointer; }
+.state-editor button:disabled { opacity: .5; }
+.state-editor :focus-visible { outline: 3px solid #6945a4; outline-offset: 3px; }
+.state-path { display: grid; gap: .75rem; padding: .85rem; border: 1px solid #bcb2ce; border-radius: 1rem; }
+.state-step { position: relative; display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; border-left: 3px solid #c18b19; padding-left: .65rem; }
+.state-node { display: grid; justify-items: center; border: 2px solid #69469b; background: #e8e0f4; color: #30234d; padding: .55rem .8rem; border-radius: 1rem; min-width: 5rem; }
+.state-node.current { border-color: #9a6b00; background: #ffe59a; }
+.state-branches { display: flex; flex-wrap: wrap; gap: .45rem; }
+.state-editor .state-edge { display: grid; gap: .15rem; background: #e9e9ed; border-color: #aaa7b0; color: #45414c; }
+.state-editor .state-edge.chosen { background: #ffe08a; border-color: #976800; color: #382700; }
+.state-result { align-items: center; }
+.state-result a { background: #44266e; color: white; text-decoration: none; }
+@media (max-width: 480px) {
+    .state-step { align-items: start; flex-direction: column; }
+    .state-branches { padding-left: .5rem; border-left: 2px solid #bcb2ce; }
+}
+.state-step .state-node { background: #ffe59a; border-color: #9a6b00; }
+.state-step .state-node.current { box-shadow: 0 0 0 2px #c18b19; }
