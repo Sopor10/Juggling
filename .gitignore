@@ -25,3 +25,6 @@ artifact-diffs/
 # BenchmarkDotNet generated working files
 Generator/Siteswaps.Generator.Benchmarks/.bdn/
 BenchmarkDotNet.Artifacts/*.log
+
+# Local Codex conversation attachments
+/.codex-attachments/

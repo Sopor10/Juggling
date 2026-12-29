@@ -1,0 +1,5 @@
+# Keep the bundled skill and its version in source control.
+*
+!.gitignore
+!SKILL.md
+!.version-*
