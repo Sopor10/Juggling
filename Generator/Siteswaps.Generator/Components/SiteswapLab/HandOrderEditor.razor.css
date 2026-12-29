@@ -1,13 +1,85 @@
 .hand-order-editor {
     width: 100%;
-    padding: 8px 12px;
+    margin: 12px 0;
+    padding: 12px 16px;
     box-sizing: border-box;
     border: 1px solid var(--decision-color-border-subtle);
-    border-radius: var(--decision-radius-control);
+    border-radius: 12px;
+    background: var(--decision-color-surface-card);
 }
-summary { cursor: pointer; font-weight: 700; min-height: 40px; }
+
+summary {
+    display: list-item;
+    min-height: 40px;
+    padding: 10px 0;
+    box-sizing: border-box;
+    color: var(--decision-color-brand-strong);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+p {
+    color: var(--decision-color-text-muted);
+    font-size: .9rem;
+    line-height: 1.5;
+}
+
 ol { list-style: none; padding: 0; margin: 0; }
-li { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--decision-color-border-subtle); }
-label { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 44px; }
-.hand-drag { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; touch-action: none; cursor: grab; }
-button { min-width: 44px; min-height: 44px; cursor: pointer; }
+
+li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 6px 0;
+    border-top: 1px solid var(--decision-color-border-subtle);
+}
+
+label {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 90px;
+    min-height: 44px;
+    color: var(--decision-color-text-strong);
+    font-weight: 700;
+}
+
+input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--decision-color-brand-strong);
+}
+
+.hand-drag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    touch-action: none;
+    cursor: grab;
+}
+
+button {
+    min-width: 44px;
+    min-height: 44px;
+    border: 2px solid var(--decision-color-border-subtle);
+    border-radius: 10px;
+    background: var(--decision-color-white);
+    color: var(--decision-color-brand-strong);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+button:focus-visible, summary:focus-visible, input:focus-visible {
+    outline: 3px solid var(--decision-color-action-primary);
+    outline-offset: 3px;
+}

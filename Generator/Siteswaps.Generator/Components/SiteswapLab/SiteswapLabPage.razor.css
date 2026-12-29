@@ -30,7 +30,10 @@
 ::deep .lab-pattern-table .pattern-table-rows {
     overflow-x: auto;
     max-width: 100%;
-    padding: 2px 26px 8px 2px;
+    padding: 8px 26px 8px 8px;
+    border: 1px solid var(--decision-color-border-subtle);
+    border-radius: 14px;
+    background: var(--decision-color-surface-card);
     box-sizing: border-box;
     flex: 0 1 auto;
 }
@@ -472,6 +475,8 @@
     align-items: center;
     gap: var(--lab-chip-gap, 10px);
     margin-bottom: 8px;
+    padding-block: 4px;
+    border-radius: 10px;
 }
 
 ::deep .lab-overview-meta {
@@ -487,7 +492,11 @@
     width: 1.5rem;
     min-width: 1.5rem;
     justify-content: center;
-    color: var(--decision-color-brand-accent);
+    min-height: 36px;
+    align-items: center;
+    border-radius: 8px;
+    color: var(--decision-color-brand-strong);
+    background: color-mix(in srgb, var(--decision-color-brand-strong) 8%, var(--decision-color-white));
 }
 
 ::deep .lab-overview-person strong {
@@ -832,4 +841,24 @@ button:disabled {
 
 .wizard-measure:has(.lab-passing-overview) {
     max-width: 70rem;
+}
+
+.lab-jif:not([hidden]) {
+    padding: 16px;
+    margin: 12px 0;
+    border: 1px solid var(--decision-color-border-subtle);
+    border-radius: 16px;
+    background: var(--decision-color-surface-card);
+    min-width: 0;
+}
+
+.lab-jif h3 {
+    margin: 0 0 12px;
+    color: var(--decision-color-brand-strong);
+}
+
+@media (max-width: 480px) {
+    .lab-jif:not([hidden]) {
+        padding: 8px;
+    }
 }
