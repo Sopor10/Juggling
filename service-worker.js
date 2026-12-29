@@ -1,4 +1,4 @@
-/* Manifest version: +aCmczzm */
+/* Manifest version: t15eAkiL */
 // Caution! Be sure you understand the caveats before publishing an application with
 // offline support. See https://aka.ms/blazor-offline-considerations
 
@@ -36,11 +36,28 @@ async function onInstall(event) {
 
     // Fetch and cache all matching items from the assets manifest.
     // Activation waits for user confirmation via SKIP_WAITING.
-    const assetsRequests = self.assetsManifest.assets
+    const assets = self.assetsManifest.assets
         .filter(asset => offlineAssetsInclude.some(pattern => pattern.test(asset.url)))
-        .filter(asset => !offlineAssetsExclude.some(pattern => pattern.test(asset.url)))
+        .filter(asset => !offlineAssetsExclude.some(pattern => pattern.test(asset.url)));
+    const cache = await caches.open(cacheName);
+    const html = assets.filter(asset => asset.url.endsWith('.html'));
+    const requests = assets.filter(asset => !asset.url.endsWith('.html'))
         .map(asset => new Request(asset.url, { integrity: asset.hash, cache: 'no-cache' }));
-    await caches.open(cacheName).then(cache => cache.addAll(assetsRequests));
+    await cache.addAll(requests);
+
+    // CDNs may inject scripts into HTML responses. Fetch the published
+    // byte-for-byte copies and cache them under their original URLs.
+    for (const asset of html) {
+        const response = await fetch(new Request(asset.url + '.dat', {
+            integrity: asset.hash, cache: 'no-cache'
+        }));
+        if (!response.ok) throw new Error('Could not install ' + asset.url);
+        const headers = new Headers(response.headers);
+        headers.set('Content-Type', 'text/html; charset=utf-8');
+        await cache.put(new URL(asset.url, baseUrl).href, new Response(response.body, {
+            status: response.status, headers
+        }));
+    }
 }
 
 async function onActivate(event) {

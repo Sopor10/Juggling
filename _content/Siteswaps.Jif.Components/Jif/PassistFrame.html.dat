@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <title>Passist-Animation</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        html, body, #stage { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+        .container { width: 100%; max-width: none; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+    <div id="stage"></div>
+    <script type="module" src="./PassistFrame.js"></script>
+</body>
+</html>
