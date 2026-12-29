@@ -79,7 +79,8 @@ public sealed class FeedingHandOrderTests : E2ETestBase
             element => {
               element.addEventListener("pointermove", event => {
                 if (event.pointerType === "touch" && element.hasPointerCapture(event.pointerId))
-                  window.__handTouchY = event.clientY;
+                  window.__handTouchTarget = document.elementFromPoint(event.clientX, event.clientY)
+                    ?.closest("[data-hand]")?.dataset.hand;
               });
               return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
             }
@@ -112,10 +113,7 @@ public sealed class FeedingHandOrderTests : E2ETestBase
                 },
             }
         );
-        await page.WaitForFunctionAsync(
-            "y => Math.abs((window.__handTouchY ?? -1000) - y) < 2",
-            end.Y + end.Height / 2
-        );
+        await page.WaitForFunctionAsync("() => window.__handTouchTarget === '2'");
         await cdp.SendAsync(
             "Input.dispatchTouchEvent",
             new Dictionary<string, object>
