@@ -134,7 +134,7 @@ function workerAt(scope) {
         origin: 'https://siteswaps.passing.zone',
         location: { origin: 'https://siteswaps.passing.zone' },
         registration: { scope },
-        assetsManifest: { version: 'v1', assets: [{ url: 'index.html' }, { url: '_framework/dotnet.js' }] },
+        assetsManifest: { version: 'v1', assets: [{ url: 'index.html' }, { url: '_framework/dotnet.js' }, { url: '_content/PassistFrame.html' }] },
         importScripts() {},
         addEventListener(name, fn) { handlers[name] = fn; }
     };
@@ -155,6 +155,8 @@ test('serves a consistent version and leaves previews outside the root cache', a
     assert.equal(await worker.fetch('https://siteswaps.passing.zone/siteswap-lab', 'navigate'), 'cached');
     assert.equal(worker.matches[0], 'https://siteswaps.passing.zone/index.html');
     assert.equal(await worker.fetch('https://siteswaps.passing.zone/_framework/dotnet.js'), 'cached');
+    assert.equal(await worker.fetch('https://siteswaps.passing.zone/_content/PassistFrame.html?v=1', 'navigate'), 'cached');
+    assert.equal(worker.matches.at(-1), 'https://siteswaps.passing.zone/_content/PassistFrame.html');
     assert.match(await worker.fetch('https://siteswaps.passing.zone/pr-preview/pr-12/', 'navigate'), /^network:/);
     const preview = workerAt('https://siteswaps.passing.zone/pr-preview/pr-12/');
     assert.equal(await preview.fetch('https://siteswaps.passing.zone/pr-preview/pr-12/siteswap-lab', 'navigate'), 'cached');
