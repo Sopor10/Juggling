@@ -108,7 +108,8 @@ public sealed class CausalDiagramEditorState
         IReadOnlyList<IReadOnlyList<int>> heights,
         IReadOnlyList<IReadOnlyList<int>> targets,
         IReadOnlyList<int>? handOrder = null,
-        IReadOnlySet<int>? disabledHands = null
+        IReadOnlySet<int>? disabledHands = null,
+        bool useGlobalHandOrder = false
     )
     {
         var jugglers = Enumerable
@@ -120,7 +121,8 @@ public sealed class CausalDiagramEditorState
             heights,
             targets,
             handOrder,
-            disabledHands
+            disabledHands,
+            useGlobalHandOrder
         );
         var jugglerIndexes = jugglers
             .Select((juggler, index) => (juggler.Name, index))

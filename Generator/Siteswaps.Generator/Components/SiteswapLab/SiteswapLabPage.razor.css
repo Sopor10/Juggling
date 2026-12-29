@@ -67,12 +67,14 @@
 ::deep .feeding-beat {
     appearance: none;
     display: inline-flex;
+    flex-direction: column;
+    gap: 3px;
     box-sizing: border-box;
     min-width: var(--lab-chip-size, 48px);
     min-height: var(--lab-chip-size, 48px);
     align-items: center;
     justify-content: center;
-    padding: 8px;
+    padding: 4px;
     border: 2px solid transparent;
     border-radius: 10px;
     color: var(--decision-color-text-strong);
@@ -861,4 +863,13 @@ button:disabled {
     .lab-jif:not([hidden]) {
         padding: 8px;
     }
+}
+
+.lab-start-club-summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 12px;
+    margin-bottom: 12px;
+    font-size: .85rem;
 }

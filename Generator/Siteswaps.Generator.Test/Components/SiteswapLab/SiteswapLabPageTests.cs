@@ -104,9 +104,7 @@ public class SiteswapLabPageTests
         page.Should().Contain("@onclick=\"() => CycleTimeZone(personIndex)\"");
         page.Should().Contain("private void CycleTimeZone(int person)");
         page.Should()
-            .Contain(
-                "_direct.CycleTimeZone(person);\n        RebuildLayoutForCurrentPreset();\n        InvalidatePatternData();\n        SaveStateToUrl();"
-            );
+            .Contain("if (normal) _handOrder = LabHandDisplay.NormalOrder(TimeZones()).ToList();");
         page.Should().Contain("private void OnThrowDisplayModeChanged(");
         page.Should().Contain("_throwDisplayMode = mode;\n        SaveStateToUrl();");
         page.Should().Contain("OnTimeZoneRowKeyDown");
@@ -414,10 +412,7 @@ public class SiteswapLabPageTests
         page.Should().Contain("@L[\"Pass destinations\"]");
         page.Should().Contain("aria-pressed=\"@(_showPassDestinations ? \"true\" : \"false\")\"");
         page.Should().Contain("ShowPassDestinations=\"_showPassDestinations\"");
-        page.Should()
-            .Contain(
-                "cell.TargetPerson is int targetPerson ? _direct.People[targetPerson].Name : null"
-            );
+        page.Should().Contain("((char)('A' + to / 2)).ToString()");
         page.Should().Contain("settings.ShowPassDestinations = _showPassDestinations");
         chipRow.Should().Contain("ShowPassDestinations");
         chipButton.Should().Contain("ShowDestination && Chip.Kind == PassOrSelf.Pass");

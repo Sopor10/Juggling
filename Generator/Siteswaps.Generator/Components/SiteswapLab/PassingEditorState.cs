@@ -10,6 +10,25 @@ public sealed class PassingEditorState
     public const int MaxPeople = 8;
 
     private readonly List<PassingEditorPerson> _people = [];
+    private int[]? _handOrder;
+    private HashSet<int> _disabledHands = [];
+    private LabHandDisplay? _handDisplay;
+
+    public void ConfigureHands(IReadOnlyList<int> order, IReadOnlySet<int> disabled)
+    {
+        _handOrder = order.ToArray();
+        _disabledHands = disabled.ToHashSet();
+        _handDisplay = null;
+    }
+
+    private LabHandDisplay? HandDisplay =>
+        _handOrder is null
+            ? null
+            : _handDisplay ??= new LabHandDisplay(
+                _people.Select(person => person.TimeZone).ToArray(),
+                _handOrder,
+                _disabledHands
+            );
 
     public PassingEditorState(int? maxThrowHeight = null)
     {
@@ -207,6 +226,7 @@ public sealed class PassingEditorState
     public void SetPersonCount(int count)
     {
         LastTargetAdjustment = null;
+        _handDisplay = null;
         count = Math.Clamp(count, MinPeople, MaxPeople);
         var previousCount = _people.Count;
         while (_people.Count < count)
@@ -259,6 +279,7 @@ public sealed class PassingEditorState
         person = Math.Clamp(person, 0, _people.Count - 1);
         var current = _people[person];
         current.TimeZone = (current.TimeZone + 1) % PhaseCount;
+        _handDisplay = null;
         NormalizeTargets();
     }
 
@@ -282,6 +303,7 @@ public sealed class PassingEditorState
             _people[person].TimeZone = timeZone;
         }
 
+        _handDisplay = null;
         LastTargetAdjustment = null;
         NormalizeTargets();
     }
@@ -332,7 +354,7 @@ public sealed class PassingEditorState
     public int LandingBeatForHeight(int person, int beat, int height)
     {
         var source = _people[person];
-        var elapsedPhases = source.TimeZone + height;
+        var elapsedPhases = PhaseIndex(source.TimeZone) + height;
         return PositiveModulo(beat + elapsedPhases / ActiveTimeZoneCount, Period);
     }
 
@@ -352,6 +374,7 @@ public sealed class PassingEditorState
 
         var cell = _people[person].Cells[beat];
         cell.TargetPerson = targetPerson;
+        cell.HasExplicitTarget = AvailableTargetsFor(person, beat, cell.Height).Count > 1;
         SetSelection(person, beat);
         return true;
     }
@@ -393,12 +416,12 @@ public sealed class PassingEditorState
     private bool CanLandOnPerson(int sourcePerson, int height, int targetPerson)
     {
         var landingTimeZone = PositiveModulo(
-            _people[sourcePerson].TimeZone + height,
+            PhaseIndex(_people[sourcePerson].TimeZone) + height,
             ActiveTimeZoneCount
         );
         return targetPerson >= 0
             && targetPerson < _people.Count
-            && _people[targetPerson].TimeZone == landingTimeZone;
+            && PhaseIndex(_people[targetPerson].TimeZone) == landingTimeZone;
     }
 
     public IReadOnlyList<int> AvailableTargetsFor(int sourcePerson, int sourceBeat, int height)
@@ -414,12 +437,12 @@ public sealed class PassingEditorState
         }
 
         var landingTimeZone = PositiveModulo(
-            _people[sourcePerson].TimeZone + height,
+            PhaseIndex(_people[sourcePerson].TimeZone) + height,
             ActiveTimeZoneCount
         );
         return _people
             .Select((person, index) => (person, index))
-            .Where(item => item.person.TimeZone == landingTimeZone)
+            .Where(item => PhaseIndex(item.person.TimeZone) == landingTimeZone)
             .Select(item => item.index)
             .ToArray();
     }
@@ -427,8 +450,23 @@ public sealed class PassingEditorState
     public int LandingTimeZoneFor(int person, int beat)
     {
         var source = _people[person];
-        return PositiveModulo(source.TimeZone + source.Cells[beat].Height, ActiveTimeZoneCount);
+        return PositiveModulo(
+            PhaseIndex(source.TimeZone) + source.Cells[beat].Height,
+            ActiveTimeZoneCount
+        );
     }
+
+    private int PhaseIndex(int timeZone) =>
+        Array.IndexOf(
+            _people.Select(person => person.TimeZone).Distinct().Order().ToArray(),
+            timeZone
+        );
+
+    /// <summary>Returns the landing beat before wrapping to the displayed period.</summary>
+    public int UnwrappedLandingBeat(int person, int beat) =>
+        beat
+        + (PhaseIndex(_people[person].TimeZone) + _people[person].Cells[beat].Height)
+            / ActiveTimeZoneCount;
 
     public int TimelinePhaseFor(int person) => _people[person].TimeZone;
 
@@ -449,6 +487,7 @@ public sealed class PassingEditorState
             }
         }
 
+        NormalizeTargets();
         ThrowsInitialized = true;
         LastTargetAdjustment = null;
     }
@@ -458,6 +497,12 @@ public sealed class PassingEditorState
         var source = _people[person];
         var cell = source.Cells[beat];
         var targetBeat = LandingBeatFor(person, beat);
+        var isPass = cell.TargetPerson != person;
+        if (HandDisplay is { } hands && cell.TargetPerson is int target)
+            isPass = LabHandDisplay.IsPass(
+                hands.HandAt(person, beat),
+                hands.HandAt(target, UnwrappedLandingBeat(person, beat))
+            );
         return new PassingEditorLanding(
             person,
             beat,
@@ -465,7 +510,7 @@ public sealed class PassingEditorState
             targetBeat,
             LandingTimeZoneFor(person, beat),
             cell.Height,
-            cell.TargetPerson == person ? PassOrSelf.Self : PassOrSelf.Pass
+            isPass ? PassOrSelf.Pass : PassOrSelf.Self
         );
     }
 
@@ -494,6 +539,7 @@ public sealed class PassingEditorState
                 );
         }
 
+        NormalizeTargets();
         SelectedBeat = Period - 1;
     }
 
@@ -543,6 +589,16 @@ public sealed class PassingEditorState
             )
             .ToList();
 
+    private int DefaultLandingSlot(int person, int height)
+    {
+        var schedule = new LabHandDisplay(
+            _people.Select(item => item.TimeZone).ToArray(),
+            Enumerable.Range(0, _people.Count * 2).ToArray(),
+            new HashSet<int>()
+        );
+        return schedule.LandingSlot(person, height);
+    }
+
     private void NormalizeTargets()
     {
         for (var person = 0; person < _people.Count; person++)
@@ -558,13 +614,17 @@ public sealed class PassingEditorState
     {
         var cell = _people[person].Cells[beat];
         var available = AvailableTargetsFor(person, beat, cell.Height);
-        if (cell.TargetPerson is { } target && available.Contains(target))
-        {
+        if (
+            cell.HasExplicitTarget
+            && cell.TargetPerson is { } target
+            && available.Count > 1
+            && available.Contains(target)
+        )
             return;
-        }
 
         var previousTarget = cell.TargetPerson;
-        cell.TargetPerson = available.Select(target => (int?)target).FirstOrDefault();
+        cell.TargetPerson = DefaultLandingSlot(person, cell.Height);
+        cell.HasExplicitTarget = false;
         LastTargetAdjustment = new PassingTargetAdjustment(
             person,
             beat,
@@ -587,6 +647,12 @@ public sealed class PassingEditorState
     private string FormatCell(int person, int beat, PassingEditorCell cell)
     {
         var height = HeightLabel(cell.Height);
+        if (HandDisplay is { } hands && cell.TargetPerson is int slot)
+        {
+            var from = hands.HandAt(person, beat);
+            var to = hands.HandAt(slot, UnwrappedLandingBeat(person, beat));
+            return LabHandDisplay.IsPass(from, to) ? $"{height}p{(char)('A' + to / 2)}" : height;
+        }
         return cell.TargetPerson is { } target && target != person
             ? $"{height}p{_people[target].Name}"
             : height;
@@ -664,6 +730,8 @@ public sealed class PassingEditorCell(int height, int? targetPerson)
     public int Height { get; internal set; } = height;
 
     public int? TargetPerson { get; internal set; } = targetPerson;
+
+    internal bool HasExplicitTarget { get; set; }
 }
 
 public readonly record struct PassingLandingSlot(int Person, int Beat);

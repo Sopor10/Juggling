@@ -196,6 +196,35 @@ public class PassingEditorStateTests
     }
 
     [Test]
+    public void Hand_Order_Changes_Pass_Kind_At_The_Same_Beats()
+    {
+        var state = new PassingEditorState("6");
+        state.SetPersonCount(2);
+        state.InitializeThrowsForFirstEntry();
+        state.SetHeight(0, 0, 6);
+        state.ConfigureHands([0, 2, 1, 3], new HashSet<int>());
+        state.LandingFor(0, 0).Kind.Should().Be(PassOrSelf.Self);
+        state.ConfigureHands([0, 1, 2, 3], new HashSet<int>());
+        state.LandingFor(0, 0).Kind.Should().Be(PassOrSelf.Pass);
+        state.People[0].Cells[0].Height.Should().Be(6);
+    }
+
+    [Test]
+    public void Gaps_In_TimeZones_Use_The_Same_Phases_As_The_Diagram()
+    {
+        var state = CreateThreePersonIndexTimeZoneState();
+        state.CycleTimeZone(1);
+        state.CycleTimeZone(2);
+        state.People.Select(person => person.TimeZone).Should().Equal(0, 2, 0);
+        state.ActiveTimeZoneCount.Should().Be(2);
+        state.AvailableTargetsFor(0, 0, 1).Should().Equal(1);
+        state.AvailableTargetsFor(1, 0, 1).Should().Equal(0, 2);
+        state.SetHeight(1, 0, 1);
+        state.UnwrappedLandingBeat(1, 0).Should().Be(1);
+        state.LandingFor(1, 0).TargetBeat.Should().Be(1);
+    }
+
+    [Test]
     public void Landing_Slots_Follow_Height_And_Shared_TimeZones()
     {
         var state = CreateThreePersonIndexTimeZoneState();

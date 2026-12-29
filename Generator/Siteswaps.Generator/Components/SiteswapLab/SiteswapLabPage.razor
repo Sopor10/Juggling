@@ -121,6 +121,19 @@
             {
             <div class="wizard-measure">
                     <div class="lab-passing-overview" style="@($"--lab-period:{_direct.Period}")">
+                        @if (ShowSeparateStartClubs)
+                        {
+                            <div class="lab-start-club-summary" aria-label="@L["Start clubs"]">
+                                <strong>@L["Start clubs"]</strong>
+                                @foreach (var row in StartClubRows)
+                                {
+                                    @if (row.StartClubsAriaLabel is not null)
+                                    {
+                                        <span>@row.StartClubsAriaLabel</span>
+                                    }
+                                }
+                            </div>
+                        }
                         <PatternTable Rows="LabTableRows" Class="lab-pattern-table" RowClass="lab-overview-row"
                                       MetaClass="lab-overview-meta"
                                       StartClubsClass="lab-start-props" StartClubsHandClass="lab-start-props-hand" ThrowsClass="lab-overview-throws">
@@ -148,6 +161,7 @@
                                                      SelectedLocalBeat="@SelectedBeatFor(personIndex)"
                                                      LandingLocalBeat="@LandingBeatFor(personIndex)"
                                                      ShowPassDestinations="_showPassDestinations"
+                                                     ShowHands="true"
                                                      ChipClicked="beat => OnChipClicked(personIndex, beat)"
                                                      AccessibleName="chip => PassingChipAccessibleName(personIndex, chip)"
                                                      StateClass="chip => PassingChipStateClass(personIndex, chip.LocalBeat)"
@@ -292,21 +306,18 @@
     private List<int> _handOrder = [];
     private HashSet<int> _disabledHands = [];
 
+    private int[] TimeZones() => _direct.People.Select(person => person.TimeZone).ToArray();
+
+    private bool HasNormalHandOrder() => _handOrder.SequenceEqual(LabHandDisplay.NormalOrder(TimeZones()));
+
     private void EnsureHandOrder()
     {
         var count = _direct.People.Count;
         _handOrder.RemoveAll(hand => hand / 2 >= count);
         _disabledHands.RemoveWhere(hand => hand / 2 >= count);
-        foreach (var person in Enumerable.Range(0, count))
-        {
-            var right = person * 2;
-            if (!_handOrder.Contains(right))
-            {
-                var firstLeft = _handOrder.FindIndex(hand => hand % 2 != 0);
-                _handOrder.Insert(firstLeft < 0 ? _handOrder.Count : firstLeft, right);
-            }
-            if (!_handOrder.Contains(right + 1)) _handOrder.Add(right + 1);
-        }
+        foreach (var hand in LabHandDisplay.NormalOrder(TimeZones()))
+            if (!_handOrder.Contains(hand)) _handOrder.Add(hand);
+        _direct.ConfigureHands(_handOrder, _disabledHands);
     }
 
     private void MoveHand((int Hand, int Index) move)
@@ -314,6 +325,7 @@
         if (!_handOrder.Contains(move.Hand) || move.Index < 0 || move.Index >= _handOrder.Count) return;
         _handOrder.Remove(move.Hand);
         _handOrder.Insert(move.Index, move.Hand);
+        _direct.ConfigureHands(_handOrder, _disabledHands);
         InvalidatePatternData();
         SaveStateToUrl();
     }
@@ -326,6 +338,7 @@
             if (_disabledHands.Contains(hand ^ 1)) return;
             _disabledHands.Add(hand);
         }
+        _direct.ConfigureHands(_handOrder, _disabledHands);
         InvalidatePatternData();
         SaveStateToUrl();
     }
@@ -363,12 +376,30 @@
 
     private string? _passingJifError => _cachedPassingJifError;
 
-    private IReadOnlyList<PatternTable.PatternRow> LabTableRows
+    private bool ShowSeparateStartClubs => !HasNormalHandOrder() || _disabledHands.Count > 0;
+
+    private IReadOnlyList<PatternTable.PatternRow> StartClubRows
     {
         get
         {
             EnsureDerivedData();
             return _cachedLabTableRows;
+        }
+    }
+
+    private IReadOnlyList<PatternTable.PatternRow> LabTableRows
+    {
+        get
+        {
+            EnsureDerivedData();
+            return ShowSeparateStartClubs
+                ? _cachedLabTableRows.Select(row => row with
+                {
+                    LeftClubs = null,
+                    RightClubs = null,
+                    StartClubsAriaLabel = null,
+                }).ToArray()
+                : _cachedLabTableRows;
         }
     }
 
@@ -395,7 +426,8 @@
             heights,
             targets,
             _handOrder,
-            _disabledHands
+            _disabledHands,
+            useGlobalHandOrder: true
         );
         _cachedLabTableRows = people.Select((person, index) =>
         {
@@ -448,7 +480,8 @@
                 heights,
                 targets,
                 _handOrder,
-                _disabledHands
+                _disabledHands,
+                useGlobalHandOrder: true
             );
         }
         catch (ArgumentException)
@@ -492,7 +525,8 @@
                 propType: "club",
                 layout: _layoutPoses,
                 handOrder: _handOrder,
-                disabledHands: _disabledHands
+                disabledHands: _disabledHands,
+                useGlobalHandOrder: true
             );
         }
         catch (ArgumentException exception)
@@ -567,7 +601,9 @@
     }
     private void SetPersonCount(int count)
     {
+        var normal = HasNormalHandOrder();
         _direct.SetPersonCount(count);
+        if (normal) _handOrder = LabHandDisplay.NormalOrder(TimeZones()).ToList();
         EnsureHandOrder();
         RebuildLayoutForCurrentPreset();
         InvalidatePatternData();
@@ -576,7 +612,10 @@
 
     private void CycleTimeZone(int person)
     {
+        var normal = HasNormalHandOrder();
         _direct.CycleTimeZone(person);
+        if (normal) _handOrder = LabHandDisplay.NormalOrder(TimeZones()).ToList();
+        _direct.ConfigureHands(_handOrder, _disabledHands);
         RebuildLayoutForCurrentPreset();
         InvalidatePatternData();
         SaveStateToUrl();
@@ -714,8 +753,11 @@
             _direct.SelectedBeat,
             SelectedPassingCell.Height
         );
+        var schedule = new LabHandDisplay(TimeZones(), _handOrder, _disabledHands);
+        var landingBeat = _direct.UnwrappedLandingBeat(person, _direct.SelectedBeat);
         return targets.Count > 1
-            ? targets.Select(index => new FeedingThrowChipTargetPill(index, _direct.People[index].Name)).ToArray()
+            ? targets.Select(index => new FeedingThrowChipTargetPill(
+                index, LabHandDisplay.Label(schedule.HandAt(index, landingBeat)))).ToArray()
             : [];
     }
 
@@ -746,23 +788,25 @@
         SaveStateToUrl();
     }
 
-    private IReadOnlyList<FeedingThrowDisplay.Chip> PassingChipsFor(int person) =>
-        _direct.People[person]
-            .Cells.Select(
-                (cell, beat) =>
-                    new FeedingThrowDisplay.Chip(
-                        FeedingThrowDisplay.Format(
-                            cell.Height,
-                            _direct.ActiveTimeZoneCount,
-                            _throwDisplayMode
-                        ),
-                        cell.TargetPerson == person ? PassOrSelf.Self : PassOrSelf.Pass,
-                        cell.Height,
-                        beat,
-                        cell.TargetPerson is int targetPerson ? _direct.People[targetPerson].Name : null
-                    )
-            )
-            .ToArray();
+    private IReadOnlyList<FeedingThrowDisplay.Chip> PassingChipsFor(int person)
+    {
+        var schedule = new LabHandDisplay(TimeZones(), _handOrder, _disabledHands);
+        return _direct.People[person].Cells.Select((cell, beat) =>
+        {
+            var from = schedule.HandAt(person, beat);
+            var target = cell.TargetPerson ?? person;
+            var to = schedule.HandAt(target, _direct.UnwrappedLandingBeat(person, beat));
+            return new FeedingThrowDisplay.Chip(
+                FeedingThrowDisplay.Format(cell.Height, _direct.ActiveTimeZoneCount, _throwDisplayMode),
+                LabHandDisplay.IsPass(from, to) ? PassOrSelf.Pass : PassOrSelf.Self,
+                cell.Height,
+                beat,
+                ((char)('A' + to / 2)).ToString(),
+                LabHandDisplay.Label(from),
+                cell.Height == 0 ? null : LabHandDisplay.Label(to)
+            );
+        }).ToArray();
+    }
 
     private async Task TogglePassDestinationsAsync()
     {
@@ -777,11 +821,13 @@
             ? SelectedPassingLanding.TargetBeat
             : null;
 
-    private string PassingChipAccessibleName(int person, FeedingThrowDisplay.Chip chip)
+    private string PassingChipAccessibleName(int person, FeedingThrowDisplay.Chip chip) =>
+        $"{PassingChipDescription(person, chip)} {chip.SourceHand} → {chip.DestinationHand}";
+
+    private string PassingChipDescription(int person, FeedingThrowDisplay.Chip chip)
     {
         var landing = _direct.LandingFor(person, chip.LocalBeat);
-        var target =
-            landing.TargetPerson is { } targetPerson ? _direct.People[targetPerson].Name : "—";
+        var target = chip.Destination ?? "—";
         var slotState = LandingSlotStateName(person, chip.LocalBeat);
         if (
             _direct.HasSelection
@@ -794,11 +840,9 @@
                 "Selected throw {0} {1}, {2} beat {3}. Lands on {4} beat {5}. Press to clear.",
                 chip.Display,
                 PassingKindName(chip.Kind),
-                _direct.People[person].Name,
+                chip.SourceHand ?? _direct.People[person].Name,
                 chip.LocalBeat + 1,
-                selectedLanding.TargetPerson is { } selectedTarget
-                    ? _direct.People[selectedTarget].Name
-                    : "—",
+                chip.DestinationHand ?? "—",
                 selectedLanding.TargetBeat + 1
             ];
         }
@@ -897,10 +941,7 @@
     {
         if (e.Key is "Enter" or " ")
         {
-            _direct.CycleTimeZone(personIndex);
-            RebuildLayoutForCurrentPreset();
-            InvalidatePatternData();
-            SaveStateToUrl();
+            CycleTimeZone(personIndex);
         }
     }
 
@@ -976,11 +1017,11 @@
 
 
         var snapshot = new LabDeepLinkState(
-            1,
+            2,
             _direct.MaxThrowHeight,
             _direct.People.Select(person => person.TimeZone).ToArray(),
             _direct.People.Select(person => person.Cells.Select(cell => cell.Height).ToArray()).ToArray(),
-            _direct.People.Select(person => person.Cells.Select(cell => cell.TargetPerson ?? -1).ToArray()).ToArray(),
+            null,
             _direct.ThrowsInitialized,
             _direct.HasSelection,
             _direct.SelectedPerson,
@@ -991,7 +1032,8 @@
             _layoutPreset,
             _layoutPoses,
             _handOrder.ToArray(),
-            _disabledHands.Order().ToArray()
+            _disabledHands.Order().ToArray(),
+            SavedRoutes()
         );
         var json = JsonSerializer.Serialize(snapshot, LabJsonContext.Default.LabDeepLinkState);
         var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json))
@@ -1000,6 +1042,14 @@
             .Replace('/', '_');
         _lastAppliedState = encoded;
         UrlStateNavigation.SetQueryParameter("state", encoded, replace);
+    }
+
+    private int[][]? SavedRoutes()
+    {
+        if (!_direct.People.Any(person => person.Cells.Any(cell => cell.HasExplicitTarget)))
+            return null;
+        return _direct.People.Select(person => person.Cells.Select(cell =>
+            cell.HasExplicitTarget ? cell.TargetPerson ?? -1 : -1).ToArray()).ToArray();
     }
 
     private bool TryRestoreState(string? encoded, int? localMaxHeight)
@@ -1015,22 +1065,24 @@
             base64 += new string('=', (4 - base64.Length % 4) % 4);
             var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(base64));
             var state = JsonSerializer.Deserialize(json, LabJsonContext.Default.LabDeepLinkState);
-            if (state is null || state.Version != 1 || state.TimeZones is null || state.Heights is null || state.Targets is null)
+            if (state is null || state.Version is not (1 or 2) || state.TimeZones is null || state.Heights is null)
             {
                 return false;
             }
 
             var peopleCount = state.TimeZones.Length;
             if (peopleCount is < PassingEditorState.MinPeople or > PassingEditorState.MaxPeople
-                || state.Heights.Length != peopleCount || state.Targets.Length != peopleCount)
+                || state.Heights.Length != peopleCount)
             {
                 return false;
             }
 
+            var routes = state.Version == 1 ? state.Targets : state.Routes;
+            if (state.Version == 1 && routes is null) return false;
             var period = state.Heights[0]?.Length ?? 0;
             if (period is < 1 or > Siteswap.MaxPeriodLength
                 || state.Heights.Any(row => row is null || row.Length != period)
-                || state.Targets.Any(row => row is null || row.Length != period)
+                || (routes is not null && (routes.Length != peopleCount || routes.Any(row => row is null || row.Length != period)))
                 || state.TimeZones.Any(zone => zone < 0 || zone >= peopleCount))
             {
                 return false;
@@ -1061,6 +1113,10 @@
                 }
             }
 
+            if (state.HandOrder is null)
+                _handOrder = LabHandDisplay.NormalOrder(TimeZones()).ToList();
+
+            _direct.ConfigureHands(_handOrder, _disabledHands);
             if (state.ThrowsInitialized)
             {
                 _direct.InitializeThrowsForFirstEntry();
@@ -1070,7 +1126,7 @@
                     {
                         var height = Math.Clamp(state.Heights[person][beat], 0, maxHeight);
                         _direct.SetHeight(person, beat, height);
-                        var target = state.Targets[person][beat];
+                        var target = routes?[person][beat] ?? -1;
                         if (target >= 0 && target < peopleCount && _direct.CanSetTarget(person, beat, target))
                         {
                             _direct.SetTarget(person, beat, target);
@@ -1137,7 +1193,7 @@
         int MaxHeight,
         int[] TimeZones,
         int[][] Heights,
-        int[][] Targets,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[][]? Targets,
         bool ThrowsInitialized,
         bool HasSelection,
         int SelectedPerson,
@@ -1148,7 +1204,8 @@
         string? LayoutPreset = null,
         JugglerLayoutPose[]? LayoutPoses = null,
         int[]? HandOrder = null,
-        int[]? DisabledHands = null
+        int[]? DisabledHands = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[][]? Routes = null
     );
 
     [JsonSerializable(typeof(LabDeepLinkState))]
