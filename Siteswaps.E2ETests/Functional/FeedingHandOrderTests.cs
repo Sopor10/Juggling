@@ -14,7 +14,9 @@ public sealed class FeedingHandOrderTests : E2ETestBase
         await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
         var page = session.Page;
         await page.SetViewportSizeAsync(360, 800);
-        await page.GotoAsync(new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "siteswap-lab").AbsoluteUri);
+        await page.GotoAsync(
+            new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "siteswap-lab").AbsoluteUri
+        );
         var steppers = page.Locator(".lab-config-field .wizard-stepper-btn");
         await steppers.Nth(1).ClickAsync();
         await steppers.Nth(1).ClickAsync();
@@ -25,7 +27,8 @@ public sealed class FeedingHandOrderTests : E2ETestBase
             for (var step = 0; step < 5; step++)
             {
                 var active = rows.Nth(index).Locator("[data-timezone]");
-                if (await active.GetAttributeAsync("data-timezone") == "0") break;
+                if (await active.GetAttributeAsync("data-timezone") == "0")
+                    break;
                 await rows.Nth(index).Locator("th").ClickAsync();
             }
         }
@@ -36,7 +39,8 @@ public sealed class FeedingHandOrderTests : E2ETestBase
         var first = await targets.First.BoundingBoxAsync() ?? throw new InvalidOperationException();
         for (var index = 0; index < 5; index++)
         {
-            var box = await targets.Nth(index).BoundingBoxAsync() ?? throw new InvalidOperationException();
+            var box = await targets.Nth(index).BoundingBoxAsync()
+                ?? throw new InvalidOperationException();
             box.Y.Should().BeApproximately(first.Y, 1);
             box.Width.Should().BeGreaterThanOrEqualTo(40);
             box.Height.Should().BeGreaterThanOrEqualTo(40);
@@ -47,28 +51,57 @@ public sealed class FeedingHandOrderTests : E2ETestBase
     public async Task Mobile_HandOrder_Can_Be_Changed_By_Touch_And_Stored_In_The_Link()
     {
         var browser = Host.Fixture.Context?.Browser ?? throw new InvalidOperationException();
-        await using var context = await browser.NewContextAsync(new BrowserNewContextOptions
-        {
-            IsMobile = true,
-            HasTouch = true,
-            ViewportSize = new ViewportSize { Width = 360, Height = 800 }
-        });
+        await using var context = await browser.NewContextAsync(
+            new BrowserNewContextOptions
+            {
+                IsMobile = true,
+                HasTouch = true,
+                ViewportSize = new ViewportSize { Width = 360, Height = 800 },
+            }
+        );
         await BlazorTestServerProxy.InstallAsync(context, Host.Fixture);
         await E2ECulture.InstallAsync(context);
         var page = await context.NewPageAsync();
-        await page.GotoAsync(new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "siteswap-lab").AbsoluteUri);
+        await page.GotoAsync(
+            new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "siteswap-lab").AbsoluteUri
+        );
         await page.GetByRole(AriaRole.Button, new() { Name = "Weiter", Exact = true }).ClickAsync();
         var editor = page.Locator(".hand-order-editor");
         await editor.Locator("summary").TapAsync();
         var rows = editor.Locator("li");
         await Assertions.Expect(rows).ToHaveCountAsync(6);
         await rows.Nth(0).Locator(".hand-drag").ScrollIntoViewIfNeededAsync();
-        var start = await rows.Nth(0).Locator(".hand-drag").BoundingBoxAsync() ?? throw new InvalidOperationException();
+        var start = await rows.Nth(0).Locator(".hand-drag").BoundingBoxAsync()
+            ?? throw new InvalidOperationException();
         var end = await rows.Nth(1).BoundingBoxAsync() ?? throw new InvalidOperationException();
         var cdp = await context.NewCDPSessionAsync(page);
-        await cdp.SendAsync("Input.dispatchTouchEvent", new Dictionary<string, object> { ["type"] = "touchStart", ["touchPoints"] = new[] { new { x = start.X + start.Width / 2, y = start.Y + start.Height / 2 } } });
-        await cdp.SendAsync("Input.dispatchTouchEvent", new Dictionary<string, object> { ["type"] = "touchMove", ["touchPoints"] = new[] { new { x = end.X + 12, y = end.Y + end.Height / 2 } } });
-        await cdp.SendAsync("Input.dispatchTouchEvent", new Dictionary<string, object> { ["type"] = "touchEnd", ["touchPoints"] = Array.Empty<object>() });
+        await cdp.SendAsync(
+            "Input.dispatchTouchEvent",
+            new Dictionary<string, object>
+            {
+                ["type"] = "touchStart",
+                ["touchPoints"] = new[]
+                {
+                    new { x = start.X + start.Width / 2, y = start.Y + start.Height / 2 },
+                },
+            }
+        );
+        await cdp.SendAsync(
+            "Input.dispatchTouchEvent",
+            new Dictionary<string, object>
+            {
+                ["type"] = "touchMove",
+                ["touchPoints"] = new[] { new { x = end.X + 12, y = end.Y + end.Height / 2 } },
+            }
+        );
+        await cdp.SendAsync(
+            "Input.dispatchTouchEvent",
+            new Dictionary<string, object>
+            {
+                ["type"] = "touchEnd",
+                ["touchPoints"] = Array.Empty<object>(),
+            }
+        );
         await Assertions.Expect(rows.Nth(0)).ToHaveAttributeAsync("data-hand", "2");
         await rows.Nth(0).Locator("input").UncheckAsync();
         await Assertions.Expect(rows.Nth(0).Locator("input")).Not.ToBeCheckedAsync();

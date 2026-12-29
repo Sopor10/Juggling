@@ -39,11 +39,20 @@ public static class PassingDiagramBuilder
         var jugglers = CreateJugglers(timeZones.Count);
         var order = handOrder ?? Enumerable.Range(0, jugglers.Count * 2).ToArray();
         var disabled = disabledHands ?? new HashSet<int>();
-        if (order.Count != jugglers.Count * 2 || !order.Order().SequenceEqual(Enumerable.Range(0, jugglers.Count * 2))
+        if (
+            order.Count != jugglers.Count * 2
+            || !order.Order().SequenceEqual(Enumerable.Range(0, jugglers.Count * 2))
             || disabled.Any(index => index < 0 || index >= order.Count)
-            || Enumerable.Range(0, jugglers.Count).Any(person => disabled.Contains(person * 2) && disabled.Contains(person * 2 + 1)))
-            throw new ArgumentException("Hand order must contain each hand once and leave at least one hand per juggler.");
-        var hands = order.Select(index => new Hand(index % 2 == 0 ? "R" : "L", jugglers[index / 2])).ToImmutableList();
+            || Enumerable
+                .Range(0, jugglers.Count)
+                .Any(person => disabled.Contains(person * 2) && disabled.Contains(person * 2 + 1))
+        )
+            throw new ArgumentException(
+                "Hand order must contain each hand once and leave at least one hand per juggler."
+            );
+        var hands = order
+            .Select(index => new Hand(index % 2 == 0 ? "R" : "L", jugglers[index / 2]))
+            .ToImmutableList();
         var throwEntries = CreateThrows(
             new ThrowBuildContext(
                 timeZones,
@@ -172,19 +181,7 @@ public static class PassingDiagramBuilder
                 var height = context.Heights[person][beat % context.Period];
                 if (height == 0)
                     continue;
-                nodes.Add(
-                    CreateThrow(
-                        person,
-                        beat,
-                        height,
-                        context.Targets,
-                        context.NormalizedTimeZones,
-                        context.TimeStretch,
-                        context.Hands,
-                        context.HandOrder,
-                        context.DisabledHands
-                    )
-                );
+                nodes.Add(CreateThrow(person, beat, height, context));
             }
         }
 
@@ -195,21 +192,22 @@ public static class PassingDiagramBuilder
         int person,
         int beat,
         int height,
-        IReadOnlyList<IReadOnlyList<int>> targets,
-        IReadOnlyList<int> normalizedTimeZones,
-        int timeStretch,
-        ImmutableList<Hand> hands,
-        IReadOnlyList<int> handOrder,
-        IReadOnlySet<int> disabledHands
+        ThrowBuildContext context
     )
     {
+        var targets = context.Targets;
+        var normalizedTimeZones = context.NormalizedTimeZones;
+        var timeStretch = context.TimeStretch;
+        var hands = context.Hands;
+        var handOrder = context.HandOrder;
+        var disabledHands = context.DisabledHands;
         var targetPerson = targets[person][beat % targets[person].Count];
         var time = beat * timeStretch + normalizedTimeZones[person];
         var landingTimeZone = (normalizedTimeZones[person] + height) % timeStretch;
         if (landingTimeZone != normalizedTimeZones[targetPerson])
             throw new ArgumentException(
                 $"Throw from juggler {person} at beat {beat} cannot land in the selected juggler's time zone.",
-                nameof(targets)
+                nameof(context)
             );
 
         var landingLocalBeat =
@@ -218,8 +216,11 @@ public static class PassingDiagramBuilder
                 / timeStretch;
         int LimbAt(int owner, int localBeat)
         {
-            var available = Enumerable.Range(0, handOrder.Count)
-                .Where(index => handOrder[index] / 2 == owner && !disabledHands.Contains(handOrder[index]))
+            var available = Enumerable
+                .Range(0, handOrder.Count)
+                .Where(index =>
+                    handOrder[index] / 2 == owner && !disabledHands.Contains(handOrder[index])
+                )
                 .ToArray();
             return available[localBeat % available.Length];
         }

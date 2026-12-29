@@ -44,10 +44,6 @@
     cursor: not-allowed;
 }
 
-.lab-throw-target {
-    padding: 4px 8px;
-}
-
 .lab-throw-target[aria-pressed="true"] {
     background: var(--decision-color-brand-strong);
     color: var(--decision-color-white);

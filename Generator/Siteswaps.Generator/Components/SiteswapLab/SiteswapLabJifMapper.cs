@@ -31,7 +31,13 @@ public static class SiteswapLabJifMapper
         try
         {
             return JifDetails::Siteswap
-                .Details.CausalDiagram.PassingDiagramBuilder.Build(timeZones, heights, targets, handOrder, disabledHands)
+                .Details.CausalDiagram.PassingDiagramBuilder.Build(
+                    timeZones,
+                    heights,
+                    targets,
+                    handOrder,
+                    disabledHands
+                )
                 .StartProps;
         }
         catch (Exception exception)
