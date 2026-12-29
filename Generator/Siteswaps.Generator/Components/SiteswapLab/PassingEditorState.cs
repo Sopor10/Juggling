@@ -161,9 +161,13 @@ public sealed class PassingEditorState
         && CollisionTargets.Count == 0
         && EmptyTargets.Count == 0;
 
-    public int SuggestedClubCount => (int)Math.Round(
-        _people.SelectMany(person => person.Cells).Sum(cell => cell.Height) / (double)(Period * ActiveTimeZoneCount),
-        MidpointRounding.AwayFromZero);
+    public int SuggestedClubCount =>
+        (int)
+            Math.Round(
+                _people.SelectMany(person => person.Cells).Sum(cell => cell.Height)
+                    / (double)(Period * ActiveTimeZoneCount),
+                MidpointRounding.AwayFromZero
+            );
 
     public int MaxClubCount => _people.Count * MaxThrowHeight / ActiveTimeZoneCount;
 
@@ -185,20 +189,26 @@ public sealed class PassingEditorState
                 continue;
             }
 
-            if (landing.TargetPerson is not { } target ||
-                !CanLandOnPerson(landing.SourcePerson, landing.Height, target) ||
-                !occupied.Add(new(target, landing.TargetBeat)))
+            if (
+                landing.TargetPerson is not { } target
+                || !CanLandOnPerson(landing.SourcePerson, landing.Height, target)
+                || !occupied.Add(new(target, landing.TargetBeat))
+            )
                 return false;
         }
 
-        var slots = Enumerable.Range(0, _people.Count)
-            .SelectMany(person => Enumerable.Range(0, Period).Select(beat => new PassingLandingSlot(person, beat)))
+        var slots = Enumerable
+            .Range(0, _people.Count)
+            .SelectMany(person =>
+                Enumerable.Range(0, Period).Select(beat => new PassingLandingSlot(person, beat))
+            )
             .Where(slot => !occupied.Contains(slot))
             .ToArray();
         if (pending.Count != slots.Length)
             return false;
         var requiredHeight = clubCount * Period * ActiveTimeZoneCount;
-        var fixedHeight = landings.Where(landing => !adjustable.Contains(new(landing.SourcePerson, landing.SourceBeat)))
+        var fixedHeight = landings
+            .Where(landing => !adjustable.Contains(new(landing.SourcePerson, landing.SourceBeat)))
             .Sum(landing => landing.Height);
         if (pending.Count == 0)
             return fixedHeight == requiredHeight;
@@ -212,7 +222,9 @@ public sealed class PassingEditorState
         var heights = new int[count, count];
         var minimumHeights = new int[count, count];
         var maximumHeights = new int[count, count];
-        var slotIndices = slots.Select((slot, index) => (slot, index)).ToDictionary(x => x.slot, x => x.index);
+        var slotIndices = slots
+            .Select((slot, index) => (slot, index))
+            .ToDictionary(x => x.slot, x => x.index);
         for (var row = 0; row < count; row++)
         {
             for (var column = 0; column < count; column++)
@@ -225,13 +237,20 @@ public sealed class PassingEditorState
             for (var height = 0; height <= MaxThrowHeight; height++)
             {
                 var beat = LandingBeatForHeight(landing.SourcePerson, landing.SourceBeat, height);
-                foreach (var target in AvailableTargetsFor(landing.SourcePerson, landing.SourceBeat, height))
+                foreach (
+                    var target in AvailableTargetsFor(
+                        landing.SourcePerson,
+                        landing.SourceBeat,
+                        height
+                    )
+                )
                 {
                     if (!slotIndices.TryGetValue(new(target, beat), out var column))
                         continue;
                     minimumHeights[row, column] = Math.Min(minimumHeights[row, column], height);
                     maximumHeights[row, column] = Math.Max(maximumHeights[row, column], height);
-                    var cost = (target == landing.TargetPerson ? 0 : targetWeight)
+                    var cost =
+                        (target == landing.TargetPerson ? 0 : targetWeight)
                         + (height == landing.Height ? 0 : heightWeight)
                         + Math.Abs(height - landing.Height);
                     if (cost < costs[row, column])
@@ -255,10 +274,11 @@ public sealed class PassingEditorState
             {
                 var alternativeCosts = new long[count, count];
                 for (var row = 0; row < count; row++)
-                    for (var column = 0; column < count; column++)
-                        alternativeCosts[row, column] = maximumHeights[row, column] < 0
-                            ? impossible
-                            : direction == 0 ? minimumHeights[row, column] : MaxThrowHeight - maximumHeights[row, column];
+                for (var column = 0; column < count; column++)
+                    alternativeCosts[row, column] =
+                        maximumHeights[row, column] < 0 ? impossible
+                        : direction == 0 ? minimumHeights[row, column]
+                        : MaxThrowHeight - maximumHeights[row, column];
                 var alternative = MinimumCostAssignment(alternativeCosts, impossible);
                 if (alternative is null)
                     continue;
@@ -280,7 +300,10 @@ public sealed class PassingEditorState
 
         int[]? AllocateHeights(int[] assignment)
         {
-            var result = Enumerable.Range(0, count).Select(row => heights[row, assignment[row]]).ToArray();
+            var result = Enumerable
+                .Range(0, count)
+                .Select(row => heights[row, assignment[row]])
+                .ToArray();
             var difference = requiredHeight - fixedHeight - result.Sum();
             var cycle = Period * ActiveTimeZoneCount;
             if (difference % cycle != 0)
@@ -297,7 +320,9 @@ public sealed class PassingEditorState
                     var next = result[row] + step;
                     if (next < minimumHeights[row, column] || next > maximumHeights[row, column])
                         continue;
-                    var cost = Math.Abs(next - pending[row].Height) - Math.Abs(result[row] - pending[row].Height);
+                    var cost =
+                        Math.Abs(next - pending[row].Height)
+                        - Math.Abs(result[row] - pending[row].Height);
                     if (cost < bestCost)
                     {
                         bestRow = row;
@@ -341,8 +366,10 @@ public sealed class PassingEditorState
                 {
                     if (visited[candidate])
                         continue;
-                    var cost = costs[currentSource - 1, candidate - 1]
-                        - sourcePotential[currentSource] - slotPotential[candidate];
+                    var cost =
+                        costs[currentSource - 1, candidate - 1]
+                        - sourcePotential[currentSource]
+                        - slotPotential[candidate];
                     if (cost < distance[candidate])
                     {
                         distance[candidate] = cost;

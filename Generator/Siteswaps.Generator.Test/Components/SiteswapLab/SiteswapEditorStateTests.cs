@@ -14,7 +14,9 @@ public class PassingEditorStateTests
         var state = new PassingEditorState("531");
 
         var solved = state.TrySolveCollisions(
-            new HashSet<PassingThrowSlot> { new(0, 0), new(0, 1), new(0, 2) }, 4);
+            new HashSet<PassingThrowSlot> { new(0, 0), new(0, 1), new(0, 2) },
+            4
+        );
 
         solved.Should().BeTrue();
         state.People[0].Cells.Sum(cell => cell.Height).Should().Be(12);
@@ -53,7 +55,10 @@ public class PassingEditorStateTests
         var state = new PassingEditorState();
         state.InitializeThrowsForFirstEntry();
         state.SetTarget(1, 0, 2).Should().BeTrue();
-        var heights = state.People.SelectMany(person => person.Cells).Select(cell => cell.Height).ToArray();
+        var heights = state
+            .People.SelectMany(person => person.Cells)
+            .Select(cell => cell.Height)
+            .ToArray();
 
         var solved = state.TrySolveCollisions(new HashSet<PassingThrowSlot> { new(1, 0) }, 9);
 
@@ -61,7 +66,11 @@ public class PassingEditorStateTests
         state.CollisionTargets.Should().BeEmpty();
         state.People[1].Cells[0].TargetPerson.Should().Be(1);
         state.People[2].Cells[0].TargetPerson.Should().Be(2);
-        state.People.SelectMany(person => person.Cells).Select(cell => cell.Height).Should().Equal(heights);
+        state
+            .People.SelectMany(person => person.Cells)
+            .Select(cell => cell.Height)
+            .Should()
+            .Equal(heights);
     }
 
     [Test]
