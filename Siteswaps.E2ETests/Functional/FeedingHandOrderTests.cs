@@ -71,10 +71,24 @@ public sealed class FeedingHandOrderTests : E2ETestBase
         await editor.Locator("summary").TapAsync();
         var rows = editor.Locator("li");
         await Assertions.Expect(rows).ToHaveCountAsync(6);
-        await rows.Nth(0).Locator(".hand-drag").ScrollIntoViewIfNeededAsync();
-        var start = await rows.Nth(0).Locator(".hand-drag").BoundingBoxAsync()
-            ?? throw new InvalidOperationException();
-        var end = await rows.Nth(1).BoundingBoxAsync() ?? throw new InvalidOperationException();
+        var sourceHandle = rows.Nth(0).Locator(".hand-drag");
+        var targetHandle = rows.Nth(1).Locator(".hand-drag");
+        await sourceHandle.ScrollIntoViewIfNeededAsync();
+        await editor.EvaluateAsync(
+            """
+            element => {
+              element.addEventListener("pointermove", event => {
+                if (event.pointerType === "touch" && element.hasPointerCapture(event.pointerId))
+                  window.__handTouchY = event.clientY;
+              });
+              return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            }
+            """
+        );
+        var start = await sourceHandle.BoundingBoxAsync() ?? throw new InvalidOperationException();
+        var end = await targetHandle.BoundingBoxAsync() ?? throw new InvalidOperationException();
+        start.Width.Should().BeGreaterThanOrEqualTo(44);
+        start.Height.Should().BeGreaterThanOrEqualTo(44);
         var cdp = await context.NewCDPSessionAsync(page);
         await cdp.SendAsync(
             "Input.dispatchTouchEvent",
@@ -92,8 +106,15 @@ public sealed class FeedingHandOrderTests : E2ETestBase
             new Dictionary<string, object>
             {
                 ["type"] = "touchMove",
-                ["touchPoints"] = new[] { new { x = end.X + 12, y = end.Y + end.Height / 2 } },
+                ["touchPoints"] = new[]
+                {
+                    new { x = end.X + end.Width / 2, y = end.Y + end.Height / 2 },
+                },
             }
+        );
+        await page.WaitForFunctionAsync(
+            "y => Math.abs((window.__handTouchY ?? -1000) - y) < 2",
+            end.Y + end.Height / 2
         );
         await cdp.SendAsync(
             "Input.dispatchTouchEvent",
