@@ -125,16 +125,13 @@
                         {
                             <div class="lab-start-club-summary" aria-label="@L["Start clubs"]">
                                 <strong>@L["Start clubs"]</strong>
-                                @foreach (var row in StartClubRows)
+                                @foreach (var row in StartClubRows.Where(row => row.StartClubsAriaLabel is not null))
                                 {
-                                    @if (row.StartClubsAriaLabel is not null)
-                                    {
-                                        <span>@row.StartClubsAriaLabel</span>
-                                    }
+                                    <span>@row.StartClubsAriaLabel</span>
                                 }
                             </div>
                         }
-                        <PatternTable Rows="LabTableRows" Class="lab-pattern-table" RowClass="lab-overview-row"
+                        <PatternTable Rows="GetLabTableRows()" Class="lab-pattern-table" RowClass="lab-overview-row"
                                       MetaClass="lab-overview-meta"
                                       StartClubsClass="lab-start-props" StartClubsHandClass="lab-start-props-hand" ThrowsClass="lab-overview-throws">
                             <Toolbar>
@@ -387,20 +384,17 @@
         }
     }
 
-    private IReadOnlyList<PatternTable.PatternRow> LabTableRows
+    private IReadOnlyList<PatternTable.PatternRow> GetLabTableRows()
     {
-        get
-        {
-            EnsureDerivedData();
-            return ShowSeparateStartClubs
-                ? _cachedLabTableRows.Select(row => row with
-                {
-                    LeftClubs = null,
-                    RightClubs = null,
-                    StartClubsAriaLabel = null,
-                }).ToArray()
-                : _cachedLabTableRows;
-        }
+        EnsureDerivedData();
+        return ShowSeparateStartClubs
+            ? _cachedLabTableRows.Select(row => row with
+            {
+                LeftClubs = null,
+                RightClubs = null,
+                StartClubsAriaLabel = null,
+            }).ToArray()
+            : _cachedLabTableRows;
     }
 
     private void EnsureDerivedData()
@@ -525,8 +519,7 @@
                 propType: "club",
                 layout: _layoutPoses,
                 handOrder: _handOrder,
-                disabledHands: _disabledHands,
-                useGlobalHandOrder: true
+                handOptions: new PassingHandOptions(_disabledHands, true)
             );
         }
         catch (ArgumentException exception)

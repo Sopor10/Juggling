@@ -95,10 +95,16 @@ public sealed class PassingHandSchedule
     }
 
     /// <summary>Number of local beats after which the hand assignment repeats.</summary>
-    public int HandPeriod =>
-        !_globalOrder
-            ? (_personHands.Any(hands => hands.Length == 2) ? 2 : 1)
-            : _activeHands.Length / GreatestCommonDivisor(_activeHands.Length, _slotRanks.Length);
+    public int HandPeriod
+    {
+        get
+        {
+            if (!_globalOrder)
+                return _personHands.Any(hands => hands.Length == 2) ? 2 : 1;
+            return _activeHands.Length
+                / GreatestCommonDivisor(_activeHands.Length, _slotRanks.Length);
+        }
+    }
 
     public static bool IsPass(int fromHand, int toHand) => fromHand / 2 != toHand / 2;
 

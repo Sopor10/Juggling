@@ -125,8 +125,8 @@ public class SiteswapLabPageTests
             .Contain(
                 "<FeedingThrowDisplayModeToggle Mode=\"_throwDisplayMode\" ModeChanged=\"OnThrowDisplayModeChanged\" />"
             );
-        page.Should().Contain("<PatternTable Rows=\"LabTableRows\"");
-        page.Should().Contain("private IReadOnlyList<PatternTable.PatternRow> LabTableRows");
+        page.Should().Contain("<PatternTable Rows=\"GetLabTableRows()\"");
+        page.Should().Contain("private IReadOnlyList<PatternTable.PatternRow> GetLabTableRows()");
         page.Should().Contain("CausalStartProps");
         page.Should().Contain("GeneratorStorageJsonContext.Default.SettingsDto");
         page.Should().Contain("<PassingThrowEditor");
