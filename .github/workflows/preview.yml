@@ -147,6 +147,7 @@ jobs:
             cp -a /opt/juggling-preview-publish/wwwroot publish/
             preview_base="/pr-preview/pr-${{ github.event.number }}/"
             sed -i "s|<base href=\"/\"|<base href=\"${preview_base}\"|" publish/wwwroot/index.html
+            node scripts/refresh-preview-pwa.cjs publish/wwwroot
             echo "Reused prepublished WebAssembly output from runner image."
           else
             echo "Building preview output from checked-out source."
