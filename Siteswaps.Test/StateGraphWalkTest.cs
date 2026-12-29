@@ -42,6 +42,20 @@ public class StateGraphWalkTest
     }
 
     [Test]
+    public void RewindRemovesTheSelectedStepAndItsSuffix()
+    {
+        var walk = new StateGraphWalk(State.GroundState(3), 5);
+        walk.Select(0, 4);
+        walk.Select(1, 2);
+        walk.Rewind(1);
+        Assert.That(walk.Steps.Count, Is.EqualTo(1));
+        Assert.That(walk.CanExtend, Is.True);
+        Assert.Throws<ArgumentOutOfRangeException>(() => walk.Rewind(2));
+        walk.Rewind(0);
+        Assert.That(walk.Current, Is.EqualTo(walk.Start));
+    }
+
+    [Test]
     public void FreeBeatHasOnlyZeroTransition()
     {
         var walk = new StateGraphWalk(new State(0, 1, 1), 5);

@@ -21,13 +21,15 @@ public sealed class StateGraphEditorTests : E2ETestBase
             .Expect(page.Locator(".state-edge"))
             .ToHaveCountAsync(3, new() { Timeout = 60000 });
         await page.Locator(".state-edge").Nth(1).ClickAsync();
-        await Assertions.Expect(page.Locator(".state-edge")).ToHaveCountAsync(6);
-        await page.Locator(".state-step").Nth(1).Locator(".state-edge").First.ClickAsync();
+        await Assertions.Expect(page.Locator(".state-edge")).ToHaveCountAsync(3);
+        await Assertions.Expect(page.Locator(".graph-line.chosen")).ToHaveCountAsync(1);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Wurf 2 → 111" }).ClickAsync();
         await Assertions.Expect(page.Locator(".state-result strong")).ToHaveTextAsync("42");
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Rückgängig" }).ClickAsync();
         await Assertions.Expect(page.Locator(".state-result")).ToHaveCountAsync(0);
-        await page.Locator(".state-step").First.Locator(".state-edge").First.ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Schritt 1 · 4" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Wurf 3 → 111" }).ClickAsync();
         await Assertions.Expect(page.Locator(".state-result strong")).ToHaveTextAsync("3");
         await page.GetByRole(AriaRole.Link, new() { Name = "Siteswap anzeigen" }).ClickAsync();
         await page.WaitForURLAsync("**/details?s=3");
