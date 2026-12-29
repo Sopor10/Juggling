@@ -86,8 +86,12 @@ async function onFetch(event) {
     // Serve one complete published version until the replacement worker is
     // activated. Mixing a network index or framework file with this worker's
     // cached assets can start incompatible versions together.
+    // HTML documents such as the Passist iframe have their own entry points.
+    // Only use the app shell for routes without a published HTML document.
+    const documentUrl = new URL(url.pathname, url.origin).href;
     const cacheKey = request.mode === 'navigate'
-        ? new URL('index.html', baseUrl).href
+        ? (cachedAssetUrls.has(documentUrl) && url.pathname.endsWith('.html')
+            ? documentUrl : new URL('index.html', baseUrl).href)
         : request.url;
 
     if (request.mode === 'navigate' || cachedAssetUrls.has(cacheKey)) {

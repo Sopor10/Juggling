@@ -17,6 +17,8 @@ function assets() {
     const files = {
         'index.html': Buffer.from(`<!doctype html><html><head><base href="/"></head><body data-version="${version}"><script src="sw-registrator.js"></script></body></html>`),
         'sw-registrator.js': registrator,
+        '_content/PassistFrame.html': Buffer.from('<!doctype html><html><body><script src="PassistFrame.js"></script></body></html>'),
+        '_content/PassistFrame.js': Buffer.from('window.passistFrame = { mount: () => "ready" };'),
         '_framework/runtime.js': Buffer.from('runtime-' + version)
     };
     return files;
@@ -115,6 +117,8 @@ async function run() {
         await command('Page.navigate', { url: origin });
         await until('!!navigator.serviceWorker.controller && !!window.appUpdate');
         assert.equal(await evaluate('document.body.dataset.version'), '1');
+        await evaluate(`(() => { const frame = document.createElement('iframe'); frame.src = '_content/PassistFrame.html'; document.body.appendChild(frame); })()`);
+        await until('document.querySelector("iframe")?.contentWindow?.passistFrame?.mount?.() === "ready"');
         version = 2;
         const status = await evaluate('window.appUpdate.checkForUpdates().then(x => x.status)');
         assert.equal(status, 'UpdateAvailable');
@@ -125,6 +129,8 @@ async function run() {
         await evaluate('void window.appUpdate.applyUpdate()');
         await until('document.body?.dataset.version === "2" && !!window.appUpdate');
         assert.equal(await evaluate('fetch("_framework/runtime.js").then(r => r.text())'), 'runtime-2');
+        await evaluate(`(() => { const frame = document.createElement('iframe'); frame.src = '_content/PassistFrame.html'; document.body.appendChild(frame); })()`);
+        await until('document.querySelector("iframe")?.contentWindow?.passistFrame?.mount?.() === "ready"');
         unavailable = true;
         await command('Page.reload');
         await until('document.readyState === "complete" && document.body?.dataset.version === "2"');
