@@ -11,6 +11,27 @@ namespace Siteswaps.Test;
 public sealed class CausalDiagramEditorRenderingTests
 {
     [Test]
+    public void AnimationOffersDiagonalLinkAndGifExportForCurrentPattern()
+    {
+        using var context = DesignFixtureTestSupport.CreateContext();
+        RegisterUrlStateNavigation(context);
+        var cut = context.Render<CausalDiagramEditorView>(parameters =>
+            parameters
+                .Add(component => component.Embedded, true)
+                .Add(
+                    component => component.ExternalState,
+                    CausalDiagramEditorState.CreateSiteswap531()
+                )
+                .Add(component => component.ShowOptions, false)
+        );
+
+        var link = cut.Find("a[href^='https://diagonalrewards.com/']");
+        Assert.That(link.GetAttribute("href"), Does.Contain("subtab=jif-editor&jif="));
+        Assert.That(link.GetAttribute("target"), Is.EqualTo("_blank"));
+        Assert.That(cut.Find(".gif-export-button").TextContent, Does.Contain("Copy GIF"));
+    }
+
+    [Test]
     public async Task EmbeddedEditorRendersReadonlyDiagramFromExternalState()
     {
         using var context = DesignFixtureTestSupport.CreateContext();
