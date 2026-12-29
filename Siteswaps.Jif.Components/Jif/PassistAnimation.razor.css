@@ -43,3 +43,15 @@
     height: 100%;
     border: 0;
 }
+
+.gif-export-button {
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 1px solid var(--decision-color-border);
+    border-radius: 999px;
+    background: var(--decision-color-white);
+    color: var(--decision-color-brand-strong);
+    font: inherit;
+    cursor: pointer;
+    margin-top: 0.75rem;
+}

@@ -321,7 +321,11 @@
         </div>
         @if (_animationJif is not null)
         {
-            <PassistAnimation Jif="@(new JifInput.Structured(_animationJif))" AnimationSpeed="0.8" Teaser="true" EnableSettings="false" ShowSpeedLabel="false" />
+            <PassistAnimation Jif="@(new JifInput.Structured(_animationJif))" AnimationSpeed="0.8" Teaser="true" EnableSettings="false" ShowSpeedLabel="false" EnableGifExport="true" />
+            <div class="jif-copy-control">
+              <a class="jif-copy-button" href="@SiteswapPlaygroundLink.Create(JsonSerializer.Serialize(_animationJif, JifJsonContext.Default.JifPattern))"
+                 target="_blank" rel="noopener noreferrer">In Diagonal Playground öffnen (neuer Tab)</a>
+            </div>
         }
         else
         {

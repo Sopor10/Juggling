@@ -24,6 +24,11 @@
         <input type="range" aria-label="Animationsgeschwindigkeit" min="0.5" max="4" step="0.1" value="@_effectiveSpeed.ToString(System.Globalization.CultureInfo.InvariantCulture)" @oninput="OnSpeedChanged" />
         <output>@_effectiveSpeed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)×</output>
     </label>
+    @if (EnableGifExport)
+    {
+        <button type="button" class="gif-export-button" disabled="@_exporting" @onclick="ExportGif">Copy GIF</button>
+        <span role="status" aria-live="polite">@_gifStatus</span>
+    }
     @if (_error is not null)
     {
         <p class="passist-animation-error" role="alert">Passist-Widget konnte nicht geladen werden: @_error</p>
@@ -48,6 +53,9 @@
 
     [Parameter]
     public bool ShowLayoutEditor { get; set; } = true;
+
+    [Parameter]
+    public bool EnableGifExport { get; set; }
 
     [Parameter]
     public IReadOnlyList<string>? JugglerNames { get; set; }
@@ -82,6 +90,30 @@
     private double _lastParameterSpeed;
     private double? _renderedSpeed;
     private bool _initializedSpeed;
+    private bool _exporting;
+    private string? _gifStatus;
+
+    private async Task ExportGif()
+    {
+        if (_module is null || _exporting)
+            return;
+
+        _exporting = true;
+        _gifStatus = "GIF wird erstellt …";
+        try
+        {
+            var result = await _module.InvokeAsync<string>("copyGif", _target);
+            _gifStatus = result == "copied" ? "GIF kopiert." : "GIF heruntergeladen. Dieser Browser unterstützt das Kopieren von GIFs nicht.";
+        }
+        catch (JSException)
+        {
+            _gifStatus = "Das GIF konnte nicht erstellt werden. Prüfe, ob die Animation geladen ist.";
+        }
+        finally
+        {
+            _exporting = false;
+        }
+    }
 
     protected override void OnParametersSet()
     {
