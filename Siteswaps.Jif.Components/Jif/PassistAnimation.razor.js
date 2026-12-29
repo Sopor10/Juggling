@@ -71,7 +71,7 @@ async function createGif(target) {
     const frame = widgets.get(target)?.frame;
     const frameWindow = frame?.contentWindow;
     const canvas = frame?.contentDocument?.querySelector('canvas');
-    if (!frameWindow || !canvas || !canvas.width || !canvas.height)
+    if (!frameWindow || !canvas?.width || !canvas.height)
         throw new Error('Animation unavailable');
 
     const encoderUrl = new URL(

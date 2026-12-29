@@ -18,7 +18,10 @@ public sealed class CausalDiagramEditorRenderingTests
         var cut = context.Render<CausalDiagramEditorView>(parameters =>
             parameters
                 .Add(component => component.Embedded, true)
-                .Add(component => component.ExternalState, CausalDiagramEditorState.CreateSiteswap531())
+                .Add(
+                    component => component.ExternalState,
+                    CausalDiagramEditorState.CreateSiteswap531()
+                )
                 .Add(component => component.ShowOptions, false)
         );
 
