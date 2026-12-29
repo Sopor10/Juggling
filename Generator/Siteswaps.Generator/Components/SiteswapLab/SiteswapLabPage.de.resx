@@ -103,4 +103,16 @@
   <data name="Left hand" xml:space="preserve"><value>Linke Hand</value></data>
   <data name="Move hand up" xml:space="preserve"><value>Hand nach oben verschieben</value></data>
   <data name="Move hand down" xml:space="preserve"><value>Hand nach unten verschieben</value></data>
+  <data name="Resolve landing collisions" xml:space="preserve"><value>Landekollisionen lösen</value></data>
+  <data name="Auto solve help" xml:space="preserve"><value>Hilfe zur automatischen Lösung</value></data>
+  <data name="Select the throws whose landing targets may change. Auto solve keeps all throw heights and other targets fixed." xml:space="preserve"><value>Wähle die Würfe, deren Ziele sich ändern dürfen. Alle Wurfhöhen und übrigen Ziele bleiben erhalten.</value></data>
+  <data name="Throw filter" xml:space="preserve"><value>Wurffilter</value></data>
+  <data name="Throws with collisions" xml:space="preserve"><value>Würfe mit Kollisionen</value></data>
+  <data name="All throws" xml:space="preserve"><value>Alle Würfe</value></data>
+  <data name="Everyone" xml:space="preserve"><value>Alle Personen</value></data>
+  <data name="Height" xml:space="preserve"><value>Höhe</value></data>
+  <data name="Any height" xml:space="preserve"><value>Beliebige Höhe</value></data>
+  <data name="Auto solve" xml:space="preserve"><value>Automatisch lösen</value></data>
+  <data name="No solution with the selected throws. Select more throws and try again." xml:space="preserve"><value>Mit den gewählten Würfen ist keine Lösung möglich. Wähle weitere Würfe aus.</value></data>
+  <data name="Landing collisions resolved." xml:space="preserve"><value>Landekollisionen gelöst.</value></data>
 </root>

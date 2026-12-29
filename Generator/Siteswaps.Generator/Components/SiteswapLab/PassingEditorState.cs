@@ -161,6 +161,61 @@ public sealed class PassingEditorState
         && CollisionTargets.Count == 0
         && EmptyTargets.Count == 0;
 
+    /// <summary>Assigns landing people for the allowed throws while keeping all heights fixed.</summary>
+    public bool TrySolveCollisions(IReadOnlySet<PassingThrowSlot> adjustable)
+    {
+        ArgumentNullException.ThrowIfNull(adjustable);
+        var landings = AllLandings();
+        var occupied = new HashSet<PassingLandingSlot>();
+        var assignments = new Dictionary<PassingThrowSlot, int>();
+        var pending = new List<PassingEditorLanding>();
+
+        foreach (var landing in landings)
+        {
+            var source = new PassingThrowSlot(landing.SourcePerson, landing.SourceBeat);
+            if (adjustable.Contains(source))
+            {
+                pending.Add(landing);
+                continue;
+            }
+
+            if (landing.TargetPerson is not { } target ||
+                !CanLandOnPerson(landing.SourcePerson, landing.Height, target) ||
+                !occupied.Add(new PassingLandingSlot(target, landing.TargetBeat)))
+                return false;
+        }
+
+        // Keep existing targets wherever possible before filling the remaining slots.
+        var unassigned = new List<PassingEditorLanding>();
+        foreach (var landing in pending)
+        {
+            if (landing.TargetPerson is { } target &&
+                CanLandOnPerson(landing.SourcePerson, landing.Height, target) &&
+                occupied.Add(new PassingLandingSlot(target, landing.TargetBeat)))
+                assignments[new(landing.SourcePerson, landing.SourceBeat)] = target;
+            else
+                unassigned.Add(landing);
+        }
+
+        // Throws with the same landing beat and time zone have identical target choices.
+        foreach (var landing in unassigned)
+        {
+            var target = AvailableTargetsFor(landing.SourcePerson, landing.SourceBeat, landing.Height)
+                .Where(person => !occupied.Contains(new PassingLandingSlot(person, landing.TargetBeat)))
+                .Select(person => (int?)person)
+                .FirstOrDefault();
+            if (target is not { } person)
+                return false;
+            occupied.Add(new PassingLandingSlot(person, landing.TargetBeat));
+            assignments[new(landing.SourcePerson, landing.SourceBeat)] = person;
+        }
+
+        foreach (var (source, target) in assignments)
+            _people[source.Person].MutableCells[source.Beat].TargetPerson = target;
+        LastTargetAdjustment = null;
+        return true;
+    }
+
     public string Notation =>
         string.Join(
             " | ",
@@ -667,6 +722,8 @@ public sealed class PassingEditorCell(int height, int? targetPerson)
 }
 
 public readonly record struct PassingLandingSlot(int Person, int Beat);
+
+public readonly record struct PassingThrowSlot(int Person, int Beat);
 
 public sealed record PassingTargetAdjustment(
     int SourcePerson,

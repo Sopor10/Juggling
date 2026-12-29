@@ -862,3 +862,31 @@ button:disabled {
         padding: 8px;
     }
 }
+
+.lab-solver {
+    margin-block: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--border-color, #8886);
+    border-radius: .75rem;
+}
+.lab-solver-heading, .lab-solver-filters, .lab-solver-throws {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+}
+.lab-solver-heading h3 { margin: 0; }
+.lab-solver-filters { margin-block: .75rem; }
+.lab-solver-filters label { display: grid; gap: .25rem; }
+.lab-solver-filters select { min-height: 44px; max-width: 100%; }
+.lab-solver-throws { margin-block: .75rem; }
+.lab-solver-throw {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: 44px;
+    padding-inline: .5rem;
+    border: 1px solid #8886;
+    border-radius: .5rem;
+    cursor: pointer;
+}

@@ -169,6 +169,56 @@
                                 }
                             </RowsEditor>
                             <Legend>
+                        <section class="lab-solver" aria-labelledby="lab-solver-title">
+                            <div class="lab-solver-heading">
+                                <h3 id="lab-solver-title">@L["Resolve landing collisions"]</h3>
+                                <button type="button" class="lab-legend-toggle" aria-label="@L["Auto solve help"]"
+                                        aria-expanded="@(_showSolverHelp ? "true" : "false")"
+                                        aria-controls="lab-solver-help" @onclick="() => _showSolverHelp = !_showSolverHelp">
+                                    <span aria-hidden="true">ⓘ</span>
+                                </button>
+                            </div>
+                            <p id="lab-solver-help" hidden="@(!_showSolverHelp)">@L["Select the throws whose landing targets may change. Auto solve keeps all throw heights and other targets fixed."]</p>
+                            <div class="lab-solver-filters">
+                                <label>@L["Throw filter"]
+                                    <select @bind="_solverFilter">
+                                        <option value="collisions">@L["Throws with collisions"]</option>
+                                        <option value="all">@L["All throws"]</option>
+                                    </select>
+                                </label>
+                                <label>@L["People"]
+                                    <select @bind="_solverPerson">
+                                        <option value="-1">@L["Everyone"]</option>
+                                        @for (var index = 0; index < _direct.People.Count; index++)
+                                        {
+                                            <option value="@index">@_direct.People[index].Name</option>
+                                        }
+                                    </select>
+                                </label>
+                                <label>@L["Height"]
+                                    <select @bind="_solverHeight">
+                                        <option value="-1">@L["Any height"]</option>
+                                        @foreach (var height in _direct.People.SelectMany(person => person.Cells).Select(cell => cell.Height).Distinct().Order())
+                                        {
+                                            <option value="@height">@PassingEditorState.HeightLabel(height)</option>
+                                        }
+                                    </select>
+                                </label>
+                            </div>
+                            <div class="lab-solver-throws">
+                                @foreach (var slot in FilteredSolverThrows())
+                                {
+                                    <label @key="slot" class="lab-solver-throw">
+                                        <input type="checkbox" checked="@(!_solverExcluded.Contains(slot))"
+                                               @onchange="() => ToggleSolverThrow(slot)" />
+                                        <span>@_direct.People[slot.Person].Name · @(slot.Beat + 1) · @PassingEditorState.HeightLabel(_direct.People[slot.Person].Cells[slot.Beat].Height)</span>
+                                    </label>
+                                }
+                            </div>
+                            <button type="button" class="wizard-btn-ghost" disabled="@(!FilteredSolverThrows().Any(slot => !_solverExcluded.Contains(slot)))"
+                                    @onclick="SolveCollisions">@L["Auto solve"]</button>
+                            <p role="status">@_solverMessage</p>
+                        </section>
                                 <div class="lab-pattern-footer">
                                     <button type="button" class="lab-legend-toggle" aria-label="@L["Throw state legend"]" aria-expanded="@(_showThrowLegend ? "true" : "false")" aria-controls="lab-throw-legend" @onclick="() => _showThrowLegend = !_showThrowLegend">
                                         <span aria-hidden="true">ⓘ</span>
@@ -285,6 +335,55 @@
 </SectionContent>
 
 @code {
+    private bool _showSolverHelp;
+    private string _solverFilter = "collisions";
+    private int _solverPerson = -1;
+    private int _solverHeight = -1;
+    private readonly HashSet<PassingThrowSlot> _solverExcluded = [];
+    private string? _solverMessage;
+
+    private IEnumerable<PassingThrowSlot> FilteredSolverThrows()
+    {
+        var collisions = _direct.CollisionTargets;
+        for (var person = 0; person < _direct.People.Count; person++)
+        {
+            if (_solverPerson >= 0 && _solverPerson != person)
+                continue;
+            for (var beat = 0; beat < _direct.Period; beat++)
+            {
+                var cell = _direct.People[person].Cells[beat];
+                if (_solverHeight >= 0 && cell.Height != _solverHeight)
+                    continue;
+                var landing = _direct.LandingFor(person, beat);
+                if (_solverFilter == "collisions" &&
+                    (landing.TargetPerson is not { } target ||
+                     !collisions.Contains(new PassingLandingSlot(target, landing.TargetBeat))))
+                    continue;
+                yield return new PassingThrowSlot(person, beat);
+            }
+        }
+    }
+
+    private void ToggleSolverThrow(PassingThrowSlot slot)
+    {
+        if (!_solverExcluded.Remove(slot))
+            _solverExcluded.Add(slot);
+        _solverMessage = null;
+    }
+
+    private void SolveCollisions()
+    {
+        var adjustable = FilteredSolverThrows().Where(slot => !_solverExcluded.Contains(slot)).ToHashSet();
+        if (!_direct.TrySolveCollisions(adjustable))
+        {
+            _solverMessage = L["No solution with the selected throws. Select more throws and try again."].Value;
+            return;
+        }
+        _solverMessage = L["Landing collisions resolved."].Value;
+        InvalidatePatternData();
+        SaveStateToUrl();
+    }
+
     private const int CellsStepCount = 2;
     private PassingEditorState _direct = new();
     private JugglerLayoutPose[] _layoutPoses = [];

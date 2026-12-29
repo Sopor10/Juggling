@@ -8,6 +8,38 @@ namespace Siteswaps.Generator.Test.Components.SiteswapLab;
 [TestFixture]
 public class PassingEditorStateTests
 {
+    [Test]
+    public void Auto_Solve_Changes_Only_An_Allowed_Target()
+    {
+        var state = new PassingEditorState();
+        state.InitializeThrowsForFirstEntry();
+        state.SetTarget(1, 0, 2).Should().BeTrue();
+        var heights = state.People.SelectMany(person => person.Cells).Select(cell => cell.Height).ToArray();
+
+        var solved = state.TrySolveCollisions(new HashSet<PassingThrowSlot> { new(1, 0) });
+
+        solved.Should().BeTrue();
+        state.CollisionTargets.Should().BeEmpty();
+        state.People[1].Cells[0].TargetPerson.Should().Be(1);
+        state.People[2].Cells[0].TargetPerson.Should().Be(2);
+        state.People.SelectMany(person => person.Cells).Select(cell => cell.Height).Should().Equal(heights);
+    }
+
+    [Test]
+    public void Auto_Solve_Leaves_State_Unchanged_When_Fixed_Throws_Collide()
+    {
+        var state = new PassingEditorState();
+        state.InitializeThrowsForFirstEntry();
+        state.SetTarget(1, 0, 2).Should().BeTrue();
+        var notation = state.Notation;
+
+        var solved = state.TrySolveCollisions(new HashSet<PassingThrowSlot> { new(0, 0) });
+
+        solved.Should().BeFalse();
+        state.Notation.Should().Be(notation);
+        state.CollisionTargets.Should().NotBeEmpty();
+    }
+
     private static PassingEditorState CreateThreePersonIndexTimeZoneState()
     {
         var state = new PassingEditorState("531");
