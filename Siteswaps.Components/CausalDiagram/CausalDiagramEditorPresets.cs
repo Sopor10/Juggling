@@ -106,8 +106,7 @@ public static class CausalDiagramEditorPresets
             (name, index) =>
             {
                 var phaseOffset = (decimal)index / jugglerCount;
-                var nextJuggler = names[(index + 1) % jugglerCount];
-                return $"{name}: (RLR {phaseOffset.ToString(System.Globalization.CultureInfo.InvariantCulture)}) 3>{nextJuggler}, 3>{nextJuggler}, 3>{nextJuggler}";
+                return $"{name}: (RLR {phaseOffset.ToString(System.Globalization.CultureInfo.InvariantCulture)}) 1>{name}, 1>{name}, 1>{name}";
             }
         );
 
