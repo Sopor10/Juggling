@@ -1,4 +1,4 @@
-/* Manifest version: PvT43zQv */
+/* Manifest version: nz5p7b5e */
 // Caution! Be sure you understand the caveats before publishing an application with
 // offline support. See https://aka.ms/blazor-offline-considerations
 
