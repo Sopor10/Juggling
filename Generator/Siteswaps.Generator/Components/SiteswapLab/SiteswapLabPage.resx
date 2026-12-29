@@ -98,6 +98,7 @@
   <data name="Height" xml:space="preserve"><value>Height</value></data>
   <data name="Any height" xml:space="preserve"><value>Any height</value></data>
   <data name="Auto solve" xml:space="preserve"><value>Auto solve</value></data>
-  <data name="No solution with the selected throws. Select more throws and try again." xml:space="preserve"><value>No solution with the selected throws. Select more throws and try again.</value></data>
+  <data name="No solution for this club count and selection. Change the club count or select more throws." xml:space="preserve"><value>No solution for this club count and selection. Change the club count or select more throws.</value></data>
   <data name="Landing collisions resolved." xml:space="preserve"><value>Landing collisions resolved.</value></data>
+  <data name="Number of clubs" xml:space="preserve"><value>Number of clubs</value></data>
 </root>

@@ -113,6 +113,7 @@
   <data name="Height" xml:space="preserve"><value>Höhe</value></data>
   <data name="Any height" xml:space="preserve"><value>Beliebige Höhe</value></data>
   <data name="Auto solve" xml:space="preserve"><value>Automatisch lösen</value></data>
-  <data name="No solution with the selected throws. Select more throws and try again." xml:space="preserve"><value>Mit den gewählten Würfen ist keine Lösung möglich. Wähle weitere Würfe aus.</value></data>
+  <data name="No solution for this club count and selection. Change the club count or select more throws." xml:space="preserve"><value>Für diese Keulenzahl und Auswahl gibt es keine Lösung. Ändere die Keulenzahl oder wähle weitere Würfe aus.</value></data>
   <data name="Landing collisions resolved." xml:space="preserve"><value>Landekollisionen gelöst.</value></data>
+  <data name="Number of clubs" xml:space="preserve"><value>Anzahl der Keulen</value></data>
 </root>

@@ -180,6 +180,10 @@
                             </div>
                             <p id="lab-solver-help" hidden="@(!_showSolverHelp)">@L["Select the throws that may change. Auto solve adjusts their heights and landing targets as needed. Other throws stay fixed."]</p>
                             <div class="lab-solver-filters">
+                                <label>@L["Number of clubs"]
+                                    <input type="number" min="0" max="@_direct.MaxClubCount" step="1"
+                                           @bind="SolverClubs" @bind:after="SaveSolverSettings" />
+                                </label>
                                 <label>@L["Throw filter"]
                                     <select @bind="_solverFilter">
                                         <option value="collisions">@L["Throws with collisions"]</option>
@@ -215,7 +219,7 @@
                                     </label>
                                 }
                             </div>
-                            <button type="button" class="wizard-btn-ghost" disabled="@(!FilteredSolverThrows().Any(slot => !_solverExcluded.Contains(slot)))"
+                            <button type="button" class="wizard-btn-ghost" disabled="@(SolverClubs < 0 || SolverClubs > _direct.MaxClubCount || !FilteredSolverThrows().Any(slot => !_solverExcluded.Contains(slot)))"
                                     @onclick="SolveCollisions">@L["Auto solve"]</button>
                             <p role="status">@_solverMessage</p>
                         </section>
@@ -336,7 +340,15 @@
 
 @code {
     private bool _showSolverHelp;
-    private string _solverFilter = "collisions";
+    private string _solverFilter = "all";
+    private int? _solverClubs;
+    private int SolverClubs
+    {
+        get => _solverClubs ?? _direct.SuggestedClubCount;
+        set => _solverClubs = value;
+    }
+
+    private void SaveSolverSettings() => SaveStateToUrl();
     private int _solverPerson = -1;
     private int _solverHeight = -1;
     private readonly HashSet<PassingThrowSlot> _solverExcluded = [];
@@ -374,9 +386,9 @@
     private void SolveCollisions()
     {
         var adjustable = FilteredSolverThrows().Where(slot => !_solverExcluded.Contains(slot)).ToHashSet();
-        if (!_direct.TrySolveCollisions(adjustable))
+        if (!_direct.TrySolveCollisions(adjustable, SolverClubs))
         {
-            _solverMessage = L["No solution with the selected throws. Select more throws and try again."].Value;
+            _solverMessage = L["No solution for this club count and selection. Change the club count or select more throws."].Value;
             return;
         }
         _solverMessage = L["Landing collisions resolved."].Value;
@@ -1090,7 +1102,8 @@
             _layoutPreset,
             _layoutPoses,
             _handOrder.ToArray(),
-            _disabledHands.Order().ToArray()
+            _disabledHands.Order().ToArray(),
+            _solverClubs
         );
         var json = JsonSerializer.Serialize(snapshot, LabJsonContext.Default.LabDeepLinkState);
         var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json))
@@ -1178,6 +1191,7 @@
                 }
             }
 
+            _solverClubs = state.SolverClubs is { } clubs && clubs >= 0 && clubs <= _direct.MaxClubCount ? clubs : null;
             _cellsStep = Math.Clamp(state.CellsStep, 0, CellsStepCount - 1);
             _visitedCellsSteps.Clear();
             _visitedCellsSteps.Add(0);
@@ -1247,7 +1261,8 @@
         string? LayoutPreset = null,
         JugglerLayoutPose[]? LayoutPoses = null,
         int[]? HandOrder = null,
-        int[]? DisabledHands = null
+        int[]? DisabledHands = null,
+        int? SolverClubs = null
     );
 
     [JsonSerializable(typeof(LabDeepLinkState))]

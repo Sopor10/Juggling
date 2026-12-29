@@ -9,13 +9,38 @@ namespace Siteswaps.Generator.Test.Components.SiteswapLab;
 public class PassingEditorStateTests
 {
     [Test]
+    public void Auto_Solve_Uses_The_Requested_Club_Count()
+    {
+        var state = new PassingEditorState("531");
+
+        var solved = state.TrySolveCollisions(
+            new HashSet<PassingThrowSlot> { new(0, 0), new(0, 1), new(0, 2) }, 4);
+
+        solved.Should().BeTrue();
+        state.People[0].Cells.Sum(cell => cell.Height).Should().Be(12);
+        state.CollisionTargets.Should().BeEmpty();
+    }
+
+    [Test]
+    public void Auto_Solve_Leaves_State_Unchanged_When_Club_Count_Is_Unreachable()
+    {
+        var state = new PassingEditorState("531");
+        var notation = state.Notation;
+
+        var solved = state.TrySolveCollisions(new HashSet<PassingThrowSlot> { new(0, 0) }, 10);
+
+        solved.Should().BeFalse();
+        state.Notation.Should().Be(notation);
+    }
+
+    [Test]
     public void Auto_Solve_Can_Restore_A_Throw_Height_To_Remove_A_Collision()
     {
         var state = new PassingEditorState("531");
         state.SetHeight(0, 0, 4);
         state.CollisionTargets.Should().NotBeEmpty();
 
-        var solved = state.TrySolveCollisions(new HashSet<PassingThrowSlot> { new(0, 0) });
+        var solved = state.TrySolveCollisions(new HashSet<PassingThrowSlot> { new(0, 0) }, 3);
 
         solved.Should().BeTrue();
         state.People[0].Cells.Select(cell => cell.Height).Should().Equal(5, 3, 1);
@@ -30,7 +55,7 @@ public class PassingEditorStateTests
         state.SetTarget(1, 0, 2).Should().BeTrue();
         var heights = state.People.SelectMany(person => person.Cells).Select(cell => cell.Height).ToArray();
 
-        var solved = state.TrySolveCollisions(new HashSet<PassingThrowSlot> { new(1, 0) });
+        var solved = state.TrySolveCollisions(new HashSet<PassingThrowSlot> { new(1, 0) }, 9);
 
         solved.Should().BeTrue();
         state.CollisionTargets.Should().BeEmpty();
@@ -47,7 +72,7 @@ public class PassingEditorStateTests
         state.SetTarget(1, 0, 2).Should().BeTrue();
         var notation = state.Notation;
 
-        var solved = state.TrySolveCollisions(new HashSet<PassingThrowSlot> { new(0, 0) });
+        var solved = state.TrySolveCollisions(new HashSet<PassingThrowSlot> { new(0, 0) }, 9);
 
         solved.Should().BeFalse();
         state.Notation.Should().Be(notation);

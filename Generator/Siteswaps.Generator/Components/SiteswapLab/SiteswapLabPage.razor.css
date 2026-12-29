@@ -878,7 +878,8 @@ button:disabled {
 .lab-solver-heading h3 { margin: 0; }
 .lab-solver-filters { margin-block: .75rem; }
 .lab-solver-filters label { display: grid; gap: .25rem; }
-.lab-solver-filters select { min-height: 44px; max-width: 100%; }
+.lab-solver-filters select, .lab-solver-filters input { min-height: 44px; max-width: 100%; }
+.lab-solver-filters input { width: 7rem; }
 .lab-solver-throws { margin-block: .75rem; }
 .lab-solver-throw {
     display: inline-flex;
