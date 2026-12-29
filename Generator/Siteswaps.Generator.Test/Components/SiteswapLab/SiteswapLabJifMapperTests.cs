@@ -11,8 +11,18 @@ public class SiteswapLabJifMapperTests
     [Test]
     public void Linked_Three_Person_Self_Pattern_Maps_To_Passist()
     {
-        IReadOnlyList<int>[] heights = [[6, 6, 6, 6, 6], [6, 6, 6, 6, 6], [6, 6, 6, 6, 6]];
-        IReadOnlyList<int>[] targets = [[0, 0, 0, 0, 0], [1, 1, 1, 1, 1], [2, 2, 2, 2, 2]];
+        IReadOnlyList<int>[] heights =
+        [
+            [6, 6, 6, 6, 6],
+            [6, 6, 6, 6, 6],
+            [6, 6, 6, 6, 6],
+        ];
+        IReadOnlyList<int>[] targets =
+        [
+            [0, 0, 0, 0, 0],
+            [1, 1, 1, 1, 1],
+            [2, 2, 2, 2, 2],
+        ];
         var json = SiteswapLabJifMapper.MapViaCausalDiagram(
             [0, 1, 1],
             heights,
