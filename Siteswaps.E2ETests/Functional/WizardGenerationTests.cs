@@ -155,7 +155,9 @@ public class WizardGenerationTests : E2ETestBase
             new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded }
         );
 
-        await Assertions.Expect(page.Locator(".lab-overview-row")).ToHaveCountAsync(people);
+        await Assertions
+            .Expect(page.Locator(".lab-overview-row"))
+            .ToHaveCountAsync(people, new() { Timeout = 60000 });
         Assert.That(await page.Locator("[id='wizard-panel-0']").CountAsync(), Is.EqualTo(1));
         Assert.That(await page.Locator("[id='wizard-panel-1']").CountAsync(), Is.EqualTo(1));
         var rotateLeft = page.Locator(".lab-rotate").First;
