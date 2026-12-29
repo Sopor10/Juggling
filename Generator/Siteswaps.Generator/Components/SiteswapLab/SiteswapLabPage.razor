@@ -168,14 +168,15 @@
                                 </div>
                             }
                             <div class="lab-hand-timeline-scroll" tabindex="0" role="region" aria-label="@L["Hand timeline"]">
-                                <table class="lab-hand-timeline">
+                                <table class="lab-hand-timeline" style="--timeline-step:@(timeline.Step)px;--timeline-columns:@(timeline.End - timeline.Start);--timeline-tail:@(Math.Max(0, 44 - timeline.Step))px">
                                     <thead>
                                         <tr>
                                             <th scope="col">@L["Hand"]</th>
                                             @for (var time = timeline.Start; time < timeline.End; time++)
                                             {
-                                                <th scope="col">@time</th>
+                                                <th scope="col" class="lab-timeline-time"><span>@time</span></th>
                                             }
+                                            <th class="lab-timeline-tail" aria-hidden="true"></th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -202,6 +203,7 @@
                                                         }
                                                     </td>
                                                 }
+                                                <td class="lab-timeline-tail" aria-hidden="true"></td>
                                             </tr>
                                         }
                                     </tbody>
@@ -869,7 +871,7 @@
     );
 
     private sealed record HandTimeline(
-        int TimeCount, int Start, int End, Dictionary<(int Hand, int Time), TimelineEntry> Events
+        int TimeCount, int Start, int End, int Step, Dictionary<(int Hand, int Time), TimelineEntry> Events
     );
 
     private static int GreatestCommonDivisor(int a, int b) => b == 0 ? a : GreatestCommonDivisor(b, a % b);
@@ -910,7 +912,14 @@
                 events.Add((from, time), new TimelineEntry(slot, beat, time, from, to, (time + cell.Height) % count, chip));
             }
         }
-        return new HandTimeline(count, start, end, events);
+        // Use the same half-tile stagger as the compact table when there are two phases.
+        // Widen the time step if one hand has throws close enough to overlap.
+        var minGap = events.Values.GroupBy(entry => entry.Hand)
+            .SelectMany(group => group.Select(entry => entry.Time).Order().Zip(
+                group.Select(entry => entry.Time).Order().Skip(1), (a, b) => b - a))
+            .DefaultIfEmpty(int.MaxValue).Min();
+        var step = Math.Max((int)Math.Ceiling(52.0 / stretch), (int)Math.Ceiling(52.0 / minGap));
+        return new HandTimeline(count, start, end, step, events);
     }
 
     private int? SelectedTimelineTime() => !_direct.HasSelection ? null :

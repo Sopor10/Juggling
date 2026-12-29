@@ -45,6 +45,17 @@ public sealed class HandTimelineTests : E2ETestBase
         await Assertions
             .Expect(rows.Nth(2).Locator("td").Nth(1).Locator("button"))
             .ToHaveCountAsync(0);
+        await page.WaitForFunctionAsync(
+            """
+            () => {
+                const rows = document.querySelectorAll(".lab-hand-timeline tbody tr");
+                const first = rows[0].querySelector("button").getBoundingClientRect();
+                const next = rows[1].querySelector("button").getBoundingClientRect();
+                return Math.abs(next.x - first.x - 26) < 1
+                    && first.width >= 44 && next.width >= 44;
+            }
+            """
+        );
 
         await page.Locator(".hand-order-editor summary").ClickAsync();
         await page.Locator(".hand-order-editor li").Nth(2).Locator("button").First.ClickAsync();
