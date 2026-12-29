@@ -13,13 +13,17 @@ public static class PassingDiagramBuilder
         int TimeStretch,
         int Period,
         int DiagramPatternPeriod,
-        ImmutableList<Hand> Hands
+        ImmutableList<Hand> Hands,
+        IReadOnlyList<int> HandOrder,
+        IReadOnlySet<int> DisabledHands
     );
 
     public static DiagramSet Build(
         IReadOnlyList<int> timeZones,
         IReadOnlyList<IReadOnlyList<int>> heights,
-        IReadOnlyList<IReadOnlyList<int>> targets
+        IReadOnlyList<IReadOnlyList<int>> targets,
+        IReadOnlyList<int>? handOrder = null,
+        IReadOnlySet<int>? disabledHands = null
     )
     {
         ArgumentNullException.ThrowIfNull(timeZones);
@@ -33,7 +37,13 @@ public static class PassingDiagramBuilder
         var diagramPatternPeriod = period % 2 == 0 ? period : period * 2;
         var normalizedTimeZones = NormalizeTimeZones(timeZones, distinctZones);
         var jugglers = CreateJugglers(timeZones.Count);
-        var hands = CreateHands(jugglers);
+        var order = handOrder ?? Enumerable.Range(0, jugglers.Count * 2).ToArray();
+        var disabled = disabledHands ?? new HashSet<int>();
+        if (order.Count != jugglers.Count * 2 || !order.Order().SequenceEqual(Enumerable.Range(0, jugglers.Count * 2))
+            || disabled.Any(index => index < 0 || index >= order.Count)
+            || Enumerable.Range(0, jugglers.Count).Any(person => disabled.Contains(person * 2) && disabled.Contains(person * 2 + 1)))
+            throw new ArgumentException("Hand order must contain each hand once and leave at least one hand per juggler.");
+        var hands = order.Select(index => new Hand(index % 2 == 0 ? "R" : "L", jugglers[index / 2])).ToImmutableList();
         var throwEntries = CreateThrows(
             new ThrowBuildContext(
                 timeZones,
@@ -43,7 +53,9 @@ public static class PassingDiagramBuilder
                 timeStretch,
                 period,
                 diagramPatternPeriod,
-                hands
+                hands,
+                order,
+                disabled
             )
         );
         if (throwEntries.Count == 0)
@@ -168,7 +180,9 @@ public static class PassingDiagramBuilder
                         context.Targets,
                         context.NormalizedTimeZones,
                         context.TimeStretch,
-                        context.Hands
+                        context.Hands,
+                        context.HandOrder,
+                        context.DisabledHands
                     )
                 );
             }
@@ -184,7 +198,9 @@ public static class PassingDiagramBuilder
         IReadOnlyList<IReadOnlyList<int>> targets,
         IReadOnlyList<int> normalizedTimeZones,
         int timeStretch,
-        ImmutableList<Hand> hands
+        ImmutableList<Hand> hands,
+        IReadOnlyList<int> handOrder,
+        IReadOnlySet<int> disabledHands
     )
     {
         var targetPerson = targets[person][beat % targets[person].Count];
@@ -200,8 +216,15 @@ public static class PassingDiagramBuilder
             beat
             + (normalizedTimeZones[person] + height - normalizedTimeZones[targetPerson])
                 / timeStretch;
-        var fromLimb = person * 2 + beat % 2;
-        var toLimb = targetPerson * 2 + landingLocalBeat % 2;
+        int LimbAt(int owner, int localBeat)
+        {
+            var available = Enumerable.Range(0, handOrder.Count)
+                .Where(index => handOrder[index] / 2 == owner && !disabledHands.Contains(handOrder[index]))
+                .ToArray();
+            return available[localBeat % available.Length];
+        }
+        var fromLimb = LimbAt(person, beat);
+        var toLimb = LimbAt(targetPerson, landingLocalBeat);
         return (new DiagramThrow(hands[fromLimb], time, toLimb), height);
     }
 

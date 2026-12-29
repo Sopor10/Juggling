@@ -36,6 +36,7 @@
 }
 
 ::deep .lab-pattern-table .pattern-table-content {
+    width: 100%;
     justify-content: center;
 }
 

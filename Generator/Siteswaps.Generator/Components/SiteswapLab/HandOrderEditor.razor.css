@@ -1,0 +1,13 @@
+.hand-order-editor {
+    width: 100%;
+    padding: 8px 12px;
+    box-sizing: border-box;
+    border: 1px solid var(--decision-color-border-subtle);
+    border-radius: var(--decision-radius-control);
+}
+summary { cursor: pointer; font-weight: 700; min-height: 40px; }
+ol { list-style: none; padding: 0; margin: 0; }
+li { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--decision-color-border-subtle); }
+label { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.hand-drag { touch-action: none; cursor: grab; padding: 10px; }
+button { min-width: 44px; min-height: 44px; cursor: pointer; }

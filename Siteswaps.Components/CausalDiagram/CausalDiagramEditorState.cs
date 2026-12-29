@@ -106,7 +106,9 @@ public sealed class CausalDiagramEditorState
     public static CausalDiagramEditorState CreatePassingPattern(
         IReadOnlyList<int> timeZones,
         IReadOnlyList<IReadOnlyList<int>> heights,
-        IReadOnlyList<IReadOnlyList<int>> targets
+        IReadOnlyList<IReadOnlyList<int>> targets,
+        IReadOnlyList<int>? handOrder = null,
+        IReadOnlySet<int>? disabledHands = null
     )
     {
         var jugglers = Enumerable
@@ -116,7 +118,9 @@ public sealed class CausalDiagramEditorState
         var diagram = Siteswap.Details.CausalDiagram.PassingDiagramBuilder.Build(
             timeZones,
             heights,
-            targets
+            targets,
+            handOrder,
+            disabledHands
         );
         var jugglerIndexes = jugglers
             .Select((juggler, index) => (juggler.Name, index))
