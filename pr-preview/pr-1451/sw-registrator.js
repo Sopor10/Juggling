@@ -1,16 +1,16 @@
-﻿(function () {
+(function () {
     'use strict';
 
     const listeners = new Set();
+    const checkInterval = 60_000;
+    const eventCheckInterval = 30_000;
     let registration = null;
+    let registrationPromise = null;
+    let checkPromise = null;
+    let lastCheck = -Infinity;
     let updateAvailable = false;
     let reloadPending = false;
-
-    function notifyListeners() {
-        for (const listener of listeners) {
-            listener.invokeMethodAsync('OnUpdateAvailable').catch(() => { });
-        }
-    }
+    const trackedWorkers = new WeakSet();
 
     function setUpdateAvailable(value) {
         if (updateAvailable === value) {
@@ -19,7 +19,9 @@
 
         updateAvailable = value;
         if (value) {
-            notifyListeners();
+            for (const listener of listeners) {
+                listener.invokeMethodAsync('OnUpdateAvailable').catch(() => { });
+            }
         }
     }
 
@@ -40,89 +42,117 @@
         return href.endsWith('/') ? href : `${href}/`;
     }
 
-    function trackWorker(reg, worker) {
-        if (!worker) {
+    function trackWorker(worker) {
+        if (!worker || trackedWorkers.has(worker)) {
             return;
         }
 
-        worker.addEventListener('statechange', () => {
+        trackedWorkers.add(worker);
+        function onStateChange() {
             if (worker.state === 'installed' && navigator.serviceWorker.controller) {
                 setUpdateAvailable(true);
             }
-        });
+            if (worker.state === 'activated' || worker.state === 'redundant') {
+                setUpdateAvailable(!!registration?.waiting);
+            }
+        }
+
+        worker.addEventListener('statechange', onStateChange);
+        onStateChange();
     }
 
-    function handleRegistration(reg) {
-        registration = reg;
-
-        if (reg.waiting) {
+    function checkRegistration(reg) {
+        if (reg.waiting && navigator.serviceWorker.controller) {
             setUpdateAvailable(true);
         }
-
-        trackWorker(reg, reg.installing);
-
-        reg.addEventListener('updatefound', () => {
-            trackWorker(reg, reg.installing);
-        });
+        trackWorker(reg.installing);
     }
 
-    async function initServiceWorker() {
+    function getRegistration() {
         if (!isServiceWorkerSupported() || !shouldRegisterServiceWorker()) {
-            return null;
+            return Promise.resolve(null);
         }
-
-        const workerUrl = new URL('service-worker.js', getBaseHref()).href;
-        const reg = await navigator.serviceWorker.register(workerUrl, { updateViaCache: 'none' });
-        handleRegistration(reg);
-
-        setInterval(() => {
-            reg.update().catch(() => { });
-        }, 60_000);
-
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (reloadPending) {
-                window.location.reload();
-            }
-        });
-
-        return reg;
+        if (!registrationPromise) {
+            const workerUrl = new URL('service-worker.js', getBaseHref()).href;
+            registrationPromise = navigator.serviceWorker.register(workerUrl, { updateViaCache: 'none' })
+                .then(reg => {
+                    registration = reg;
+                    reg.addEventListener('updatefound', () => trackWorker(reg.installing));
+                    checkRegistration(reg);
+                    return reg;
+                })
+                .catch(error => {
+                    registrationPromise = null;
+                    throw error;
+                });
+        }
+        return registrationPromise;
     }
 
-    async function getRegistration() {
-        if (registration) {
-            return registration;
+    // update() can finish before the new worker finishes downloading its assets.
+    function waitForInstallation(worker) {
+        if (!worker || worker.state === 'installed' || worker.state === 'activated') {
+            return Promise.resolve();
         }
+        if (worker.state === 'redundant') {
+            return Promise.reject(new Error('Service worker installation failed.'));
+        }
+        return new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => finish(new Error('Service worker installation timed out.')), 120_000);
+            function finish(error) {
+                clearTimeout(timeout);
+                worker.removeEventListener('statechange', onStateChange);
+                if (error) {
+                    reject(error);
+                } else {
+                    resolve();
+                }
+            }
+            function onStateChange() {
+                if (worker.state === 'installed' || worker.state === 'activated') {
+                    finish();
+                } else if (worker.state === 'redundant') {
+                    finish(new Error('Service worker installation failed.'));
+                }
+            }
+            worker.addEventListener('statechange', onStateChange);
+            onStateChange();
+        });
+    }
 
-        return initServiceWorker();
+    function checkForUpdates(reg) {
+        if (!checkPromise) {
+            lastCheck = Date.now();
+            checkPromise = (async () => {
+                await reg.update();
+                checkRegistration(reg);
+                await waitForInstallation(reg.installing);
+                checkRegistration(reg);
+                return { status: reg.waiting && navigator.serviceWorker.controller ? 'UpdateAvailable' : 'UpToDate' };
+            })().finally(() => { checkPromise = null; });
+        }
+        return checkPromise;
+    }
+
+    function checkInBackground(force = false) {
+        if (document.visibilityState === 'hidden' || (!force && Date.now() - lastCheck < eventCheckInterval)) {
+            return;
+        }
+        void getRegistration().then(reg => reg && checkForUpdates(reg)).catch(error => {
+            console.warn('Service worker update check failed.', error);
+        });
     }
 
     window.appUpdate = {
         async checkForUpdates() {
-            if (!shouldRegisterServiceWorker() || !isServiceWorkerSupported()) {
-                return { status: 'Unsupported' };
-            }
-
             const reg = await getRegistration();
-            if (!reg) {
-                return { status: 'Unsupported' };
-            }
-
-            await reg.update().catch(() => { });
-            await new Promise(resolve => setTimeout(resolve, 750));
-
-            if (reg.waiting) {
-                setUpdateAvailable(true);
-                return { status: 'UpdateAvailable' };
-            }
-
-            return { status: reg.waiting ? 'UpdateAvailable' : 'UpToDate' };
+            return reg ? checkForUpdates(reg) : { status: 'Unsupported' };
         },
 
         async applyUpdate() {
-            reloadPending = true;
-
             const reg = await getRegistration();
             if (reg?.waiting) {
+                reloadPending = true;
                 reg.waiting.postMessage({ type: 'SKIP_WAITING' });
                 return;
             }
@@ -141,23 +171,30 @@
         }
     };
 
-    window.updateAvailable = getRegistration().then(reg => !!reg?.waiting);
+    window.updateAvailable = getRegistration().then(reg => !!reg?.waiting).catch(() => false);
 
     window.registerForUpdateAvailableNotification = (caller, methodName) => {
-        const wrapper = {
-            invokeMethodAsync: (name) => {
-                if (name === methodName) {
-                    return caller.invokeMethodAsync(methodName);
-                }
-
-                return Promise.resolve();
-            }
-        };
-
-        window.appUpdate.subscribe(wrapper);
+        window.appUpdate.subscribe({
+            invokeMethodAsync: () => caller.invokeMethodAsync(methodName)
+        });
     };
 
-    void initServiceWorker().catch(error => {
-        console.error('Service worker initialization failed.', error);
-    });
+    if (isServiceWorkerSupported() && shouldRegisterServiceWorker()) {
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            setUpdateAvailable(false);
+            if (reloadPending) {
+                reloadPending = false;
+                window.location.reload();
+            }
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                checkInBackground();
+            }
+        });
+        window.addEventListener('focus', () => checkInBackground());
+        window.addEventListener('online', () => checkInBackground(true));
+        setInterval(() => checkInBackground(), checkInterval);
+        checkInBackground(true);
+    }
 })();

@@ -9,46 +9,70 @@ function svgPoint(svg, clientX, clientY) {
     return point.matrixTransform(matrix.inverse());
 }
 
-function begin(svg, dotnet, person, pointerId, onMove) {
+function begin(svg, dotnet, pointerId, method, values) {
     stop();
+    let pending;
+    let inFlight = Promise.resolve();
+    let frame;
+    let busy = false;
+    let ending = false;
+
+    function send() {
+        frame = undefined;
+        if (!pending || ending || busy) return;
+        const args = pending;
+        pending = undefined;
+        busy = true;
+        // Keep at most one interop call in flight during a drag.
+        inFlight = dotnet.invokeMethodAsync(method, ...args).catch(() => {}).finally(() => {
+            busy = false;
+            if (pending && !ending && frame === undefined) frame = requestAnimationFrame(send);
+        });
+    }
+
     const move = event => {
         if (event.pointerId !== pointerId) return;
         const point = svgPoint(svg, event.clientX, event.clientY);
         if (!point) return;
-        onMove(point);
+        pending = values(point);
+        if (!busy && frame === undefined) frame = requestAnimationFrame(send);
         event.preventDefault();
     };
-    const finish = event => {
-        if (event.pointerId !== pointerId) return;
-        stop();
-        dotnet.invokeMethodAsync("FinishDrag");
-    };
-    activeDrag = () => {
+    const cleanup = () => {
+        ending = true;
+        if (frame !== undefined) cancelAnimationFrame(frame);
         document.removeEventListener("pointermove", move);
         document.removeEventListener("pointerup", finish, true);
         document.removeEventListener("pointercancel", finish);
         activeDrag = undefined;
     };
+    const finish = async event => {
+        if (event.pointerId !== pointerId) return;
+        cleanup();
+        await inFlight;
+        if (pending) await dotnet.invokeMethodAsync(method, ...pending).catch(() => {});
+        await dotnet.invokeMethodAsync("FinishDrag").catch(() => {});
+    };
+    activeDrag = cleanup;
     document.addEventListener("pointermove", move, { passive: false });
     document.addEventListener("pointerup", finish, true);
     document.addEventListener("pointercancel", finish);
 }
 
 export function startMove(svg, dotnet, person, pointerId) {
-    begin(svg, dotnet, person, pointerId, point => {
-        dotnet.invokeMethodAsync("MovePerson", person, (point.x - 180) / 145, (point.y - 120) / 85);
-    });
+    begin(svg, dotnet, pointerId, "MovePerson",
+        point => [person, (point.x - 180) / 145, (point.y - 120) / 85]);
 }
 
 export function startRotate(svg, dotnet, person, pointerId, centerX, centerY) {
-    begin(svg, dotnet, person, pointerId, point => {
+    begin(svg, dotnet, pointerId, "RotatePersonTo", point => {
         const degrees = Math.atan2(point.x - centerX, centerY - point.y) * 180 / Math.PI;
-        dotnet.invokeMethodAsync("RotatePersonTo", person, (degrees + 360) % 360);
+        return [person, (degrees + 360) % 360];
     });
 }
 
 export function stop() {
-    if (activeDrag) activeDrag();
+    activeDrag?.();
 }
 
 export function showDialog(dialog) {
