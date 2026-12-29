@@ -90,7 +90,7 @@
   <data name="Move hand down" xml:space="preserve"><value>Move hand down</value></data>
   <data name="Resolve landing collisions" xml:space="preserve"><value>Resolve landing collisions</value></data>
   <data name="Auto solve help" xml:space="preserve"><value>Auto solve help</value></data>
-  <data name="Select the throws whose landing targets may change. Auto solve keeps all throw heights and other targets fixed." xml:space="preserve"><value>Select the throws whose landing targets may change. Auto solve keeps all throw heights and other targets fixed.</value></data>
+  <data name="Select the throws that may change. Auto solve adjusts their heights and landing targets as needed. Other throws stay fixed." xml:space="preserve"><value>Select the throws that may change. Auto solve adjusts their heights and landing targets as needed. Other throws stay fixed.</value></data>
   <data name="Throw filter" xml:space="preserve"><value>Throw filter</value></data>
   <data name="Throws with collisions" xml:space="preserve"><value>Throws with collisions</value></data>
   <data name="All throws" xml:space="preserve"><value>All throws</value></data>

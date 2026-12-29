@@ -161,19 +161,17 @@ public sealed class PassingEditorState
         && CollisionTargets.Count == 0
         && EmptyTargets.Count == 0;
 
-    /// <summary>Assigns landing people for the allowed throws while keeping all heights fixed.</summary>
+    /// <summary>Resolves collisions by adjusting the heights and targets of the allowed throws.</summary>
     public bool TrySolveCollisions(IReadOnlySet<PassingThrowSlot> adjustable)
     {
         ArgumentNullException.ThrowIfNull(adjustable);
         var landings = AllLandings();
         var occupied = new HashSet<PassingLandingSlot>();
-        var assignments = new Dictionary<PassingThrowSlot, int>();
         var pending = new List<PassingEditorLanding>();
 
         foreach (var landing in landings)
         {
-            var source = new PassingThrowSlot(landing.SourcePerson, landing.SourceBeat);
-            if (adjustable.Contains(source))
+            if (adjustable.Contains(new(landing.SourcePerson, landing.SourceBeat)))
             {
                 pending.Add(landing);
                 continue;
@@ -181,39 +179,138 @@ public sealed class PassingEditorState
 
             if (landing.TargetPerson is not { } target ||
                 !CanLandOnPerson(landing.SourcePerson, landing.Height, target) ||
-                !occupied.Add(new PassingLandingSlot(target, landing.TargetBeat)))
+                !occupied.Add(new(target, landing.TargetBeat)))
                 return false;
         }
 
-        // Keep existing targets wherever possible before filling the remaining slots.
-        var unassigned = new List<PassingEditorLanding>();
-        foreach (var landing in pending)
+        var slots = Enumerable.Range(0, _people.Count)
+            .SelectMany(person => Enumerable.Range(0, Period).Select(beat => new PassingLandingSlot(person, beat)))
+            .Where(slot => !occupied.Contains(slot))
+            .ToArray();
+        if (pending.Count != slots.Length)
+            return false;
+        if (pending.Count == 0)
+            return true;
+
+        // Each edge represents the best height for one source and one landing slot.
+        // Prefer keeping the partner, then keeping the height, then smaller height changes.
+        const long impossible = 1_000_000_000_000;
+        var count = pending.Count;
+        var heightWeight = (long)count * MaxThrowHeight + 1;
+        var targetWeight = (count + 1L) * heightWeight + (long)count * MaxThrowHeight + 1;
+        var costs = new long[count, count];
+        var heights = new int[count, count];
+        var slotIndices = slots.Select((slot, index) => (slot, index)).ToDictionary(x => x.slot, x => x.index);
+        for (var row = 0; row < count; row++)
         {
-            if (landing.TargetPerson is { } target &&
-                CanLandOnPerson(landing.SourcePerson, landing.Height, target) &&
-                occupied.Add(new PassingLandingSlot(target, landing.TargetBeat)))
-                assignments[new(landing.SourcePerson, landing.SourceBeat)] = target;
-            else
-                unassigned.Add(landing);
+            for (var column = 0; column < count; column++)
+                costs[row, column] = impossible;
+            var landing = pending[row];
+            for (var height = 0; height <= MaxThrowHeight; height++)
+            {
+                var beat = LandingBeatForHeight(landing.SourcePerson, landing.SourceBeat, height);
+                foreach (var target in AvailableTargetsFor(landing.SourcePerson, landing.SourceBeat, height))
+                {
+                    if (!slotIndices.TryGetValue(new(target, beat), out var column))
+                        continue;
+                    var cost = (target == landing.TargetPerson ? 0 : targetWeight)
+                        + (height == landing.Height ? 0 : heightWeight)
+                        + Math.Abs(height - landing.Height);
+                    if (cost < costs[row, column])
+                    {
+                        costs[row, column] = cost;
+                        heights[row, column] = height;
+                    }
+                }
+            }
         }
 
-        // Throws with the same landing beat and time zone have identical target choices.
-        foreach (var landing in unassigned)
-        {
-            var target = AvailableTargetsFor(landing.SourcePerson, landing.SourceBeat, landing.Height)
-                .Where(person => !occupied.Contains(new PassingLandingSlot(person, landing.TargetBeat)))
-                .Select(person => (int?)person)
-                .FirstOrDefault();
-            if (target is not { } person)
-                return false;
-            occupied.Add(new PassingLandingSlot(person, landing.TargetBeat));
-            assignments[new(landing.SourcePerson, landing.SourceBeat)] = person;
-        }
+        var matching = MinimumCostAssignment(costs, impossible);
+        if (matching is null)
+            return false;
 
-        foreach (var (source, target) in assignments)
-            _people[source.Person].MutableCells[source.Beat].TargetPerson = target;
+        for (var row = 0; row < count; row++)
+        {
+            var column = matching[row];
+            var source = pending[row];
+            var cell = _people[source.SourcePerson].MutableCells[source.SourceBeat];
+            cell.Height = heights[row, column];
+            cell.TargetPerson = slots[column].Person;
+        }
         LastTargetAdjustment = null;
         return true;
+    }
+
+    // Hungarian algorithm for a square matrix of source-to-landing costs.
+    private static int[]? MinimumCostAssignment(long[,] costs, long impossible)
+    {
+        var count = costs.GetLength(0);
+        var sourcePotential = new long[count + 1];
+        var slotPotential = new long[count + 1];
+        var sourceAtSlot = new int[count + 1];
+        var previousSlot = new int[count + 1];
+
+        for (var source = 1; source <= count; source++)
+        {
+            sourceAtSlot[0] = source;
+            var slot = 0;
+            var distance = Enumerable.Repeat(impossible, count + 1).ToArray();
+            var visited = new bool[count + 1];
+            do
+            {
+                visited[slot] = true;
+                var currentSource = sourceAtSlot[slot];
+                var delta = impossible;
+                var nextSlot = 0;
+                for (var candidate = 1; candidate <= count; candidate++)
+                {
+                    if (visited[candidate])
+                        continue;
+                    var cost = costs[currentSource - 1, candidate - 1]
+                        - sourcePotential[currentSource] - slotPotential[candidate];
+                    if (cost < distance[candidate])
+                    {
+                        distance[candidate] = cost;
+                        previousSlot[candidate] = slot;
+                    }
+                    if (distance[candidate] < delta)
+                    {
+                        delta = distance[candidate];
+                        nextSlot = candidate;
+                    }
+                }
+                if (nextSlot == 0)
+                    return null;
+                for (var candidate = 0; candidate <= count; candidate++)
+                {
+                    if (visited[candidate])
+                    {
+                        sourcePotential[sourceAtSlot[candidate]] += delta;
+                        slotPotential[candidate] -= delta;
+                    }
+                    else
+                        distance[candidate] -= delta;
+                }
+                slot = nextSlot;
+            } while (sourceAtSlot[slot] != 0);
+
+            do
+            {
+                var previous = previousSlot[slot];
+                sourceAtSlot[slot] = sourceAtSlot[previous];
+                slot = previous;
+            } while (slot != 0);
+        }
+
+        var result = new int[count];
+        for (var slot = 1; slot <= count; slot++)
+        {
+            var source = sourceAtSlot[slot] - 1;
+            if (costs[source, slot - 1] >= impossible)
+                return null;
+            result[source] = slot - 1;
+        }
+        return result;
     }
 
     public string Notation =>

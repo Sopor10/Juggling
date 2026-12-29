@@ -9,6 +9,20 @@ namespace Siteswaps.Generator.Test.Components.SiteswapLab;
 public class PassingEditorStateTests
 {
     [Test]
+    public void Auto_Solve_Can_Restore_A_Throw_Height_To_Remove_A_Collision()
+    {
+        var state = new PassingEditorState("531");
+        state.SetHeight(0, 0, 4);
+        state.CollisionTargets.Should().NotBeEmpty();
+
+        var solved = state.TrySolveCollisions(new HashSet<PassingThrowSlot> { new(0, 0) });
+
+        solved.Should().BeTrue();
+        state.People[0].Cells.Select(cell => cell.Height).Should().Equal(5, 3, 1);
+        state.CollisionTargets.Should().BeEmpty();
+    }
+
+    [Test]
     public void Auto_Solve_Changes_Only_An_Allowed_Target()
     {
         var state = new PassingEditorState();
