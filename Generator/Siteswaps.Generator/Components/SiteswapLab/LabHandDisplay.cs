@@ -18,6 +18,8 @@ internal sealed class LabHandDisplay(
     public int LandingSlot(int person, int height, int? route = null) =>
         _schedule.LandingSlot(person, height, route);
 
+    public int HandPeriod => _schedule.HandPeriod;
+
     public int HandAt(int person, int beat) => _schedule.HandAt(person, beat);
 
     public static bool IsPass(int fromHand, int toHand) =>

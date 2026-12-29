@@ -103,4 +103,9 @@
   <data name="Left hand" xml:space="preserve"><value>Linke Hand</value></data>
   <data name="Move hand up" xml:space="preserve"><value>Hand nach oben verschieben</value></data>
   <data name="Move hand down" xml:space="preserve"><value>Hand nach unten verschieben</value></data>
+  <data name="Show hands" xml:space="preserve"><value>Hände anzeigen</value></data>
+  <data name="Hand timeline" xml:space="preserve"><value>Hand-Zeitleiste</value></data>
+  <data name="Hand" xml:space="preserve"><value>Hand</value></data>
+  <data name="Earlier beats" xml:space="preserve"><value>Frühere Beats</value></data>
+  <data name="Later beats" xml:space="preserve"><value>Spätere Beats</value></data>
 </root>

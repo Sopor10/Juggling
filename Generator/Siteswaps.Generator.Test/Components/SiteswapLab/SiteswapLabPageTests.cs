@@ -229,12 +229,13 @@ public class SiteswapLabPageTests
     }
 
     [Test]
-    public void Throws_Step_Toolbar_Shows_Rotation_Only()
+    public void Throws_Step_Toolbar_Shows_Rotation_And_Hand_View_Toggle()
     {
         var page = ReadGeneratorSource(
             Path.Combine("Components", "SiteswapLab", "SiteswapLabPage.razor")
         );
-        var toolbar = page.Split("class=\"lab-overview-toolbar\"", 2)[1].Split("</Toolbar>", 2)[0];
+        var toolbar = page.Split("class=\"lab-overview-toolbar\"", 2)[1]
+            .Split("@if (_showHandRows)", 2)[0];
 
         page.Should().Contain("class=\"lab-overview-toolbar\"");
         page.Should().Contain("class=\"lab-overview-toolbar-group\"");
@@ -244,6 +245,8 @@ public class SiteswapLabPageTests
         page.Should().NotContain("FeedingThrowDisplay.FormatAverage(_direct.Average)");
         toolbar.Should().Contain("class=\"lab-overview-rotation\"");
         toolbar.Should().Contain("Rotate starting position");
+        toolbar.Should().Contain("ToggleHandRows");
+        toolbar.Should().Contain("aria-pressed");
         toolbar.Should().NotContain("FeedingThrowDisplayModeToggle");
         toolbar.Should().NotContain("@L[\"Throw display\"]");
         page.Should().NotContain("lab-statusbar");
@@ -307,7 +310,7 @@ public class SiteswapLabPageTests
             Path.Combine("Components", "Feeding", "FeedingThrowChipButton.razor")
         );
 
-        page.Should().Contain("<RowsEditor>").And.Contain("<PassingThrowEditor");
+        page.Should().Contain("class=\"lab-timeline-editor\"").And.Contain("<PassingThrowEditor");
         page.Should().NotContain("EnableDragDrop").And.NotContain("OnChipDrag");
         chip.Should().NotContain("draggable=").And.NotContain("@ondrop");
         editor.Should().Contain("Targets.Count > 1").And.Contain("aria-pressed=");
