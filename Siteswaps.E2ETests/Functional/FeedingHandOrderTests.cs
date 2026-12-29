@@ -67,6 +67,7 @@ public sealed class FeedingHandOrderTests : E2ETestBase
         );
         await page.GetByRole(AriaRole.Button, new() { Name = "Weiter", Exact = true }).ClickAsync();
         var editor = page.Locator(".hand-order-editor");
+        await Assertions.Expect(editor).ToHaveAttributeAsync("data-drag-ready", "true");
         await editor.Locator("summary").TapAsync();
         var rows = editor.Locator("li");
         await Assertions.Expect(rows).ToHaveCountAsync(6);

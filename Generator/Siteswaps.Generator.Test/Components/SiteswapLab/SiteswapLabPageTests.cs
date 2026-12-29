@@ -315,9 +315,9 @@ public class SiteswapLabPageTests
         editor.Should().Contain("Targets.Count > 1").And.Contain("aria-pressed=");
         editor.Should().Contain("Increase").And.Contain("Decrease");
         editorCss.Should().Contain("min-width: 44px").And.Contain("min-height: 44px");
-        editorCss.Should().Contain("@container lab-overview");
-        editorCss.Should().Contain("grid-template-rows: 44px 44px");
-        editorCss.Should().Contain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+        editorCss.Should().Contain("width: 100%");
+        editorCss.Should().Contain("flex-wrap: nowrap");
+        editorCss.Should().Contain("min-width: 40px");
     }
 
     [Test]

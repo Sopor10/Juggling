@@ -12,10 +12,7 @@
         {
             var index = Array.IndexOf(Order.ToArray(), hand);
             var enabled = !Disabled.Contains(hand);
-            <li data-hand="@hand" draggable="true"
-                @ondragstart="() => _dragged = hand"
-                @ondragover:preventDefault
-                @ondrop="() => Drop(hand)">
+            <li @key="hand" data-hand="@hand">
                 <span class="hand-drag" aria-hidden="true">⠿</span>
                 <label>
                     <input type="checkbox" checked="@enabled" disabled="@(enabled && Disabled.Contains(hand ^ 1))"
@@ -37,19 +34,11 @@
     private ElementReference _element;
     private IJSObjectReference? _module;
     private DotNetObjectReference<HandOrderEditor>? _reference;
-    private int? _dragged;
 
     private Task Toggle(int hand) => Toggled.InvokeAsync(hand);
     private Task Move(int hand, int index) => Moved.InvokeAsync((hand, index));
-    private Task Drop(int hand)
-    {
-        if (_dragged is not int source) return Task.CompletedTask;
-        _dragged = null;
-        return Move(source, Array.IndexOf(Order.ToArray(), hand));
-    }
-
     [JSInvokable]
-    public Task MoveFromTouch(int source, int destination) =>
+    public Task MoveFromPointer(int source, int destination) =>
         Move(source, Array.IndexOf(Order.ToArray(), destination));
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
