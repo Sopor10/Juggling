@@ -72,8 +72,9 @@ public sealed class DetailViewModel
                     .Range(0, LocalPeriod)
                     .Select(beat =>
                     {
-                        var globalIndex = (i + beat * NumberOfJugglers) % Period;
-                        var height = value.Items[i + beat * NumberOfJugglers];
+                        var globalBeat = i + beat * NumberOfJugglers;
+                        var globalIndex = globalBeat % Period;
+                        var height = value.Items[globalBeat];
                         return new JugglerThrow(
                             LocalDisplay: PassingThrowNames.ToLocalDisplay(
                                 height,
@@ -83,10 +84,10 @@ public sealed class DetailViewModel
                             NameDisplay: FormatThrowName(height, NumberOfJugglers),
                             Kind: PassOrSelf[globalIndex],
                             OrbitIndex: orbitIndices[globalIndex],
-                            Destination: passingHands[(globalIndex + height) % passingHands.Length]
+                            Destination: passingHands[(globalBeat + height) % passingHands.Length]
                                 .Person
                                 .Name,
-                            Hand: passingHands[globalIndex % passingHands.Length].Name
+                            Hand: passingHands[globalBeat % passingHands.Length].Name
                         );
                     })
                     .ToList();
