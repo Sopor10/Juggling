@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, ...</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, ...</value></resheader>
+  <data name="State graph editor" xml:space="preserve"><value>State graph editor</value></data>
+  <data name="Objects" xml:space="preserve"><value>Objects</value></data>
+  <data name="Maximum throw" xml:space="preserve"><value>Maximum throw</value></data>
+  <data name="Start state" xml:space="preserve"><value>Start state</value></data>
+  <data name="Choose a throw to open its target state. Select a different throw at an earlier step to change the path. Return to the start state to finish." xml:space="preserve"><value>Choose a throw to open its target state. Select a different throw at an earlier step to change the path. Return to the start state to finish.</value></data>
+  <data name="Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="Reset" xml:space="preserve"><value>Reset</value></data>
+  <data name="Graph path" xml:space="preserve"><value>Graph path</value></data>
+  <data name="Step" xml:space="preserve"><value>Step</value></data>
+  <data name="Returned to start" xml:space="preserve"><value>Returned to start</value></data>
+  <data name="Show siteswap" xml:space="preserve"><value>Show siteswap</value></data>
+  <data name="Maximum path length reached. Undo a step to continue." xml:space="preserve"><value>Maximum path length reached. Undo a step to continue.</value></data>
+</root>

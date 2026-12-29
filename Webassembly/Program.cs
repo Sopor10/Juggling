@@ -41,6 +41,10 @@ public class Program
     )]
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.All,
+        typeof(Siteswaps.Components.Diagram.StateGraphEditor)
+    )]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.All,
         typeof(Webassembly.Components.DesignTests.TestPage)
     )]
     public static async Task Main(string[] args)

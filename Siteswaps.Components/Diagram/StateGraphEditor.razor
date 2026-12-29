@@ -1,0 +1,113 @@
+@page "/state-graph-editor"
+@using Siteswap.Details
+@using Siteswap.Details.StateDiagram
+@inject IStringLocalizer<StateGraphEditor> L
+
+<PageTitle>@L["State graph editor"]</PageTitle>
+<main class="state-editor">
+    <h1>@L["State graph editor"]</h1>
+    <div class="state-settings">
+        <label>@L["Objects"]
+            <select value="@_balls" @onchange="ChangeBalls">
+                @for (var i = 1; i <= _height; i++) { <option value="@i">@i</option> }
+            </select>
+        </label>
+        <label>@L["Maximum throw"]
+            <select value="@_height" @onchange="ChangeHeight">
+                @for (var i = 1; i <= 12; i++) { <option value="@i">@i</option> }
+            </select>
+        </label>
+        <label>@L["Start state"]
+            <select value="@_walk.Start.Value" @onchange="ChangeStart">
+                @foreach (var state in StartStates)
+                {
+                    <option value="@state.Value">@state.StateRepresentation()</option>
+                }
+            </select>
+        </label>
+    </div>
+    <p>@L["Choose a throw to open its target state. Select a different throw at an earlier step to change the path. Return to the start state to finish."]</p>
+    <div class="state-actions">
+        <button type="button" disabled="@(_walk.Steps.Count == 0)" @onclick="_walk.Undo">@L["Undo"]</button>
+        <button type="button" disabled="@(_walk.Steps.Count == 0)" @onclick="Reset">@L["Reset"]</button>
+    </div>
+    <section class="state-path" aria-label="@L["Graph path"]">
+        @for (var index = 0; index < _walk.Steps.Count + (_walk.CanExtend ? 1 : 0); index++)
+        {
+            var step = index;
+            var state = step == 0 ? _walk.Start : _walk.Steps[step - 1].N2;
+            var selected = step < _walk.Steps.Count ? (int?)_walk.Steps[step].Data : null;
+            <div class="state-step">
+                <div class="state-node @(step == _walk.Steps.Count ? "current" : "")">
+                    <small>@L["Step"] @(step + 1)</small>
+                    <strong>@state.StateRepresentation()</strong>
+                </div>
+                <div class="state-branches">
+                    @foreach (var edge in _walk.TransitionsAt(step))
+                    {
+                        var value = edge.Data;
+                        <button type="button" class="state-edge @(selected == value ? "chosen" : "")"
+                                aria-pressed="@(selected == value ? "true" : "false")"
+                                @onclick="() => _walk.Select(step, value)">
+                            <span>@Siteswap.Transform(value) <span aria-hidden="true">→</span></span>
+                            <strong>@edge.N2.StateRepresentation()</strong>
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+        @if (_walk.IsClosed)
+        {
+            <div class="state-node current"><small>@L["Returned to start"]</small><strong>@_walk.Start.StateRepresentation()</strong></div>
+        }
+    </section>
+    @if (_walk.Result is { } result)
+    {
+        <section class="state-result" aria-live="polite">
+            <h2>Siteswap</h2>
+            <strong>@result</strong>
+            <a href="@($"details?s={Uri.EscapeDataString(result.ToString())}")">@L["Show siteswap"]</a>
+        </section>
+    }
+    else if (!_walk.CanExtend)
+    {
+        <p role="status">@L["Maximum path length reached. Undo a step to continue."]</p>
+    }
+</main>
+
+@code {
+    private int _balls = 3;
+    private int _height = 5;
+    private StateGraphWalk _walk = new(State.GroundState(3), 5);
+
+    private IEnumerable<State> StartStates => new StateFactory().Create(_balls, _height)
+        .OrderBy(s => s.Value);
+
+    private void Reset() => _walk = new StateGraphWalk(_walk.Start, _height);
+
+    private void ChangeBalls(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var value) && value >= 1 && value <= _height)
+        {
+            _balls = value;
+            _walk = new StateGraphWalk(State.GroundState(_balls), _height);
+        }
+    }
+
+    private void ChangeHeight(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var value) && value is >= 1 and <= 12)
+        {
+            _height = value;
+            _balls = Math.Min(_balls, _height);
+            _walk = new StateGraphWalk(State.GroundState(_balls), _height);
+        }
+    }
+
+    private void ChangeStart(ChangeEventArgs args)
+    {
+        if (uint.TryParse(args.Value?.ToString(), out var value) &&
+            StartStates.Any(s => s.Value == value))
+            _walk = new StateGraphWalk(new State(value), _height);
+    }
+}
