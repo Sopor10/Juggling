@@ -35,6 +35,8 @@ jobs:
           clean: false
           fetch-depth: 1
           persist-credentials: false
+      - name: Check PWA update behavior
+        run: node --test scripts/tests/pwa-update.test.cjs
       - name: Check C# formatting
         run: csharpier check .
       - uses: ./.github/workflows/steps
