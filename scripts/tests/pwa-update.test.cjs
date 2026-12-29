@@ -160,3 +160,49 @@ test('serves a consistent version and leaves previews outside the root cache', a
     assert.equal(await preview.fetch('https://siteswaps.passing.zone/pr-preview/pr-12/siteswap-lab', 'navigate'), 'cached');
     assert.equal(preview.matches[0], 'https://siteswaps.passing.zone/pr-preview/pr-12/index.html');
 });
+
+test('installs verified HTML copies under their original URLs', async () => {
+    const handlers = {};
+    const stored = new Map();
+    const requests = [];
+    const scope = 'https://siteswaps.passing.zone/pr-preview/pr-12/';
+    const self = {
+        origin: 'https://siteswaps.passing.zone',
+        registration: { scope },
+        assetsManifest: {
+            version: 'v1',
+            assets: [
+                { url: 'index.html', hash: 'sha256-index' },
+                { url: '_content/frame.html', hash: 'sha256-frame' },
+                { url: '_framework/runtime.js', hash: 'sha256-runtime' }
+            ]
+        },
+        importScripts() {},
+        addEventListener(name, fn) { handlers[name] = fn; }
+    };
+    class Request {
+        constructor(url, options) { this.url = url; Object.assign(this, options); }
+    }
+    const cache = {
+        async addAll(items) { requests.push(...items); },
+        async put(url, response) { stored.set(url, response); }
+    };
+    vm.runInNewContext(read('service-worker.published.js'), {
+        self, URL, Request, Headers, Response, console,
+        caches: { async open() { return cache; } },
+        async fetch(request) {
+            requests.push(request);
+            return new Response('original HTML', { headers: { 'Content-Type': 'application/octet-stream' } });
+        }
+    });
+    let installation;
+    handlers.install({ waitUntil(promise) { installation = promise; } });
+    await installation;
+    assert.equal(requests[0].url, '_framework/runtime.js');
+    assert.equal(requests[1].url, 'index.html.dat');
+    assert.equal(requests[1].integrity, 'sha256-index');
+    assert.equal(requests[2].url, '_content/frame.html.dat');
+    const index = stored.get(scope + 'index.html');
+    assert.equal(index.headers.get('Content-Type'), 'text/html; charset=utf-8');
+    assert.equal(await index.text(), 'original HTML');
+});

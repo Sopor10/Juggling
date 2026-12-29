@@ -31,4 +31,16 @@
       PublishedContent="wwwroot\service-worker.published.js"
     />
   </ItemGroup>
+  <!-- HTML can be modified by a CDN. Publish byte-for-byte copies under a
+       non-HTML extension so the service worker can verify the manifest hashes. -->
+  <Target
+    Name="PublishPwaHtmlCopies"
+    AfterTargets="Publish"
+    DependsOnTargets="PublishSPAforGHPages"
+  >
+    <ItemGroup>
+      <PwaHtml Include="$(PublishDir)wwwroot/**/*.html" />
+    </ItemGroup>
+    <Copy SourceFiles="@(PwaHtml)" DestinationFiles="@(PwaHtml->'%(FullPath).dat')" />
+  </Target>
 </Project>

@@ -79,7 +79,20 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import base64
+          import hashlib
+          import json
           import re
+
+          root = Path("publish/wwwroot")
+          manifest = (root / "service-worker-assets.js").read_text(encoding="utf-8-sig")
+          assets = json.loads(manifest[manifest.index("{"):manifest.rindex("}") + 1])["assets"]
+          for asset in assets:
+              if asset["url"].endswith(".html"):
+                  copy = root / (asset["url"] + ".dat")
+                  actual = "sha256-" + base64.b64encode(hashlib.sha256(copy.read_bytes()).digest()).decode()
+                  if actual != asset["hash"]:
+                      raise SystemExit(f"PWA HTML copy does not match manifest: {asset['url']}")
 
           for name in ("index.html", "404.html"):
               html = (Path("publish/wwwroot") / name).read_text()

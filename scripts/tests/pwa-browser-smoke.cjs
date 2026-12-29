@@ -14,11 +14,12 @@ const registrator = fs.readFileSync(path.join(root, 'sw-registrator.js'));
 let version = 1;
 let unavailable = false;
 function assets() {
-    return {
+    const files = {
         'index.html': Buffer.from(`<!doctype html><html><head><base href="/"></head><body data-version="${version}"><script src="sw-registrator.js"></script></body></html>`),
         'sw-registrator.js': registrator,
         '_framework/runtime.js': Buffer.from('runtime-' + version)
     };
+    return files;
 }
 const server = http.createServer((req, res) => {
     if (unavailable) { res.writeHead(503).end(); return; }
@@ -34,10 +35,16 @@ const server = http.createServer((req, res) => {
             }))
         };
         body = 'self.assetsManifest = ' + JSON.stringify(manifest) + ';';
-    } else body = files[name || 'index.html'];
+    } else if (name.endsWith('.html.dat')) {
+        body = files[name.slice(0, -4)];
+    } else {
+        body = files[name || 'index.html'];
+        // Simulate a CDN injecting a script into HTML responses.
+        if (body && (!name || name.endsWith('.html'))) body = Buffer.concat([body, Buffer.from('<script>/* CDN */</script>')]);
+    }
     if (!body) { res.writeHead(404).end(); return; }
     res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('Content-Type', name.endsWith('.js') ? 'text/javascript' : 'text/html');
+    res.setHeader('Content-Type', name.endsWith('.js') ? 'text/javascript' : name.endsWith('.dat') ? 'application/octet-stream' : 'text/html');
     res.end(body);
 });
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -121,11 +128,16 @@ async function run() {
         assert.equal(await evaluate('fetch("_framework/runtime.js").then(r => r.text())'), 'runtime-2');
         console.log('PWA browser smoke passed: update, activation, consistent cache and offline reload.');
     } finally {
+        if (socket?.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ id: 0, method: 'Browser.close' }));
+            await Promise.race([browserExited, delay(5000)]);
+        }
         socket?.close();
         browser.kill();
         server.close();
+        server.closeAllConnections();
         await browserExited;
-        fs.rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
+        fs.rmSync(profile, { recursive: true, force: true, maxRetries: 30, retryDelay: 200 });
     }
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });
