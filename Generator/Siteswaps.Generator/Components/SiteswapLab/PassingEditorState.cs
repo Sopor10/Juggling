@@ -192,8 +192,7 @@ public sealed class PassingEditorState
         if (pending.Count == 0)
             return true;
 
-        // Each edge represents the best height for one source and one landing slot.
-        // Prefer keeping the partner, then keeping the height, then smaller height changes.
+        // Prefer keeping the partner, then the height, then smaller height changes.
         const long impossible = 1_000_000_000_000;
         var count = pending.Count;
         var heightWeight = (long)count * MaxThrowHeight + 1;
