@@ -44,7 +44,10 @@ const server = http.createServer((req, res) => {
     }
     if (!body) { res.writeHead(404).end(); return; }
     res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('Content-Type', name.endsWith('.js') ? 'text/javascript' : name.endsWith('.dat') ? 'application/octet-stream' : 'text/html');
+    let contentType = 'text/html';
+    if (name.endsWith('.js')) contentType = 'text/javascript';
+    if (name.endsWith('.dat')) contentType = 'application/octet-stream';
+    res.setHeader('Content-Type', contentType);
     res.end(body);
 });
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
