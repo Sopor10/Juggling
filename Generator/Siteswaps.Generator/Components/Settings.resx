@@ -26,4 +26,6 @@
   <data name="Update available" xml:space="preserve"><value>A new version is available.</value></data>
   <data name="Updates not available here" xml:space="preserve"><value>Updates are not available in this environment.</value></data>
   <data name="Update check failed" xml:space="preserve"><value>Update check failed.</value></data>
+  <data name="Commit" xml:space="preserve"><value>Commit</value></data>
+  <data name="Local build" xml:space="preserve"><value>Local build</value></data>
 </root>

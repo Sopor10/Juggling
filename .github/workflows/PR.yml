@@ -67,12 +67,13 @@ jobs:
           persist-credentials: false
 
       - name: Publish site
-        run: >
-          dotnet publish Webassembly/Webassembly.csproj
-          -c:Release
-          -o:publish
-          -p:GHPages=true
-          -p:GHPagesBase=https://siteswaps.passing.zone
+        run: |
+          export BUILD_DATE="$(date -u +%F)"
+          dotnet publish Webassembly/Webassembly.csproj \
+            -c:Release \
+            -o:publish \
+            -p:GHPages=true \
+            -p:GHPagesBase=https://siteswaps.passing.zone
 
       - name: Check published Blazor startup
         run: |

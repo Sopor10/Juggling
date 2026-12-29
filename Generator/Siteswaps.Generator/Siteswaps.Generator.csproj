@@ -3,6 +3,11 @@
     <IsTrimmable>true</IsTrimmable>
   </PropertyGroup>
   <ItemGroup>
+    <AssemblyMetadata Include="BuildCommit" Value="$(GITHUB_SHA)" />
+    <AssemblyMetadata Include="BuildRun" Value="$(GITHUB_RUN_ID)" />
+    <AssemblyMetadata Include="BuildDate" Value="$(BUILD_DATE)" />
+  </ItemGroup>
+  <ItemGroup>
     <SupportedPlatform Include="browser" />
   </ItemGroup>
   <ItemGroup>

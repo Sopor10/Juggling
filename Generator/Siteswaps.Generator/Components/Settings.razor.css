@@ -163,3 +163,19 @@
     opacity: 0.6;
     cursor: not-allowed;
 }
+
+.settings-build-info {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 1rem;
+    margin-top: 2rem;
+    padding: 1rem 0;
+    border-top: 1px solid var(--decision-color-border-subtle);
+    color: var(--decision-color-brand);
+    font-size: 0.875rem;
+}
+
+.settings-build-info a {
+    color: var(--decision-color-brand-strong);
+}

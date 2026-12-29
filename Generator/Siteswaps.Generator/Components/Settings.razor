@@ -128,6 +128,27 @@
                         }
                     </div>
                 </div>
+
+                <footer class="settings-build-info">
+                    @if (BuildInformation.Commit is { } commit)
+                    {
+                        <a href="@($"https://github.com/Sopor10/Juggling/commit/{commit}")">
+                            @L["Commit"] @commit[..Math.Min(7, commit.Length)]
+                        </a>
+                        @if (BuildInformation.Run is { } run)
+                        {
+                            <a href="@($"https://github.com/Sopor10/Juggling/actions/runs/{run}")">CI</a>
+                        }
+                        @if (BuildInformation.Date is { } date)
+                        {
+                            <time datetime="@date">@date UTC</time>
+                        }
+                    }
+                    else
+                    {
+                        <span>@L["Local build"]</span>
+                    }
+                </footer>
             </div>
         </section>
     </div>
