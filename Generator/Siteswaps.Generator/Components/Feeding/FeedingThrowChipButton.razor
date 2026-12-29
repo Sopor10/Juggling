@@ -7,6 +7,10 @@
             aria-pressed="@(IsSelected ? "true" : "false")"
             @onclick="() => ChipClicked.InvokeAsync()">
         <span class="feeding-beat-throw" aria-hidden="true">@Chip.Display</span>
+        @if (ShowHands && Chip.SourceHand is not null)
+        {
+            <small class="feeding-beat-destination" aria-hidden="true">@Chip.SourceHand @if (Chip.DestinationHand is not null) { <text>→ @Chip.DestinationHand</text> }</small>
+        }
         @if (ShowDestination && Chip.Kind == PassOrSelf.Pass && Chip.Destination is not null)
         {
             <sub class="feeding-beat-destination" aria-hidden="true">@Chip.Destination</sub>
@@ -17,6 +21,10 @@ else
 {
     <div class="feeding-beat @KindClass" title="@KindTitle" aria-label="@AccessibleName">
         <span class="feeding-beat-throw">@Chip.Display</span>
+        @if (ShowHands && Chip.SourceHand is not null)
+        {
+            <small class="feeding-beat-destination" aria-hidden="true">@Chip.SourceHand @if (Chip.DestinationHand is not null) { <text>→ @Chip.DestinationHand</text> }</small>
+        }
         @if (ShowDestination && Chip.Kind == PassOrSelf.Pass && Chip.Destination is not null)
         {
             <sub class="feeding-beat-destination">@Chip.Destination</sub>
@@ -31,6 +39,7 @@ else
     [Parameter] public string StateClass { get; set; } = "";
     [Parameter] public string AccessibleName { get; set; } = "";
     [Parameter] public bool IsSelected { get; set; }
+    [Parameter] public bool ShowHands { get; set; }
     [Parameter] public bool ShowDestination { get; set; }
     [Parameter] public EventCallback ChipClicked { get; set; }
 }

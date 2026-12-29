@@ -6,6 +6,8 @@ using Siteswaps.Jif.Components;
 
 namespace Siteswaps.Generator.Components.SiteswapLab;
 
+public sealed record PassingHandOptions(IReadOnlySet<int> DisabledHands, bool UseGlobalOrder);
+
 public static class SiteswapLabJifMapper
 {
     public static ImmutableDictionary<
@@ -16,7 +18,8 @@ public static class SiteswapLabJifMapper
         IReadOnlyList<IReadOnlyList<int>> heights,
         IReadOnlyList<IReadOnlyList<int>> targets,
         IReadOnlyList<int>? handOrder = null,
-        IReadOnlySet<int>? disabledHands = null
+        IReadOnlySet<int>? disabledHands = null,
+        bool useGlobalHandOrder = false
     )
     {
         if (!heights.SelectMany(row => row).Any(height => height > 0))
@@ -36,7 +39,8 @@ public static class SiteswapLabJifMapper
                     heights,
                     targets,
                     handOrder,
-                    disabledHands
+                    disabledHands,
+                    useGlobalHandOrder
                 )
                 .StartProps;
         }
@@ -57,7 +61,7 @@ public static class SiteswapLabJifMapper
         string propType,
         IReadOnlyList<JugglerLayoutPose> layout,
         IReadOnlyList<int>? handOrder = null,
-        IReadOnlySet<int>? disabledHands = null
+        PassingHandOptions? handOptions = null
     )
     {
         var period = heights.Count == 0 ? 0 : heights[0].Count;
@@ -66,7 +70,8 @@ public static class SiteswapLabJifMapper
             heights,
             targets,
             handOrder,
-            disabledHands
+            handOptions?.DisabledHands,
+            handOptions?.UseGlobalOrder ?? false
         );
         var jif = global::Siteswaps.Components.Details.JifMapper.Map(
             causalDiagram,

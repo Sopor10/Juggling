@@ -15,6 +15,7 @@
                                     AccessibleName="@(AccessibleName?.Invoke(chip) ?? $"{chip.Display} {kind}")"
                                     IsSelected="selected"
                                     ShowDestination="ShowPassDestinations"
+                                    ShowHands="ShowHands"
                                     ChipClicked="@(ChipClicked.HasDelegate ? EventCallback.Factory.Create(this, () => ChipClicked.InvokeAsync(chip.LocalBeat)) : default)" />
         }
     </div>
@@ -29,5 +30,6 @@
     [Parameter] public Func<FeedingThrowDisplay.Chip, string>? AccessibleName { get; set; }
     [Parameter] public Func<PassOrSelf, string>? KindName { get; set; }
     [Parameter] public Func<FeedingThrowDisplay.Chip, string>? StateClass { get; set; }
+    [Parameter] public bool ShowHands { get; set; }
     [Parameter] public bool ShowPassDestinations { get; set; }
 }

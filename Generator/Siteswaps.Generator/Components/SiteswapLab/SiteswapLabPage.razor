@@ -121,11 +121,18 @@
             {
             <div class="wizard-measure">
                     <div class="lab-passing-overview" style="@($"--lab-period:{_direct.Period}")">
-                        <PatternTable Rows="LabTableRows" Class="lab-pattern-table" RowClass="lab-overview-row"
-                                      MetaClass="lab-overview-meta"
-                                      StartClubsClass="lab-start-props" StartClubsHandClass="lab-start-props-hand" ThrowsClass="lab-overview-throws">
-                            <Toolbar>
-                                <div class="lab-overview-toolbar">
+                        @if (ShowSeparateStartClubs)
+                        {
+                            <div class="lab-start-club-summary" aria-label="@L["Start clubs"]">
+                                <strong>@L["Start clubs"]</strong>
+                                @foreach (var row in StartClubRows.Where(row => row.StartClubsAriaLabel is not null))
+                                {
+                                    <span>@row.StartClubsAriaLabel</span>
+                                }
+                            </div>
+                        }
+
+                        <div class="lab-overview-toolbar">
                                     <div class="lab-overview-toolbar-group">
                                         <span class="lab-overview-toolbar-label" id="lab-rotation-label">@L["Rotate starting position"]</span>
                                         <div class="lab-overview-rotation" role="group" aria-labelledby="lab-rotation-label">
@@ -133,8 +140,81 @@
                                             <button type="button" class="lab-rotate" aria-label="@L["Rotate pattern right"]" disabled="@(_direct.Period <= 1)" @onclick="() => Rotate(-1)">►</button>
                                         </div>
                                     </div>
+                                    <button type="button" class="lab-destination-toggle @(_showHandRows ? "active" : null)"
+                                            aria-pressed="@(_showHandRows ? "true" : "false")" @onclick="ToggleHandRows">
+                                        @L["Show hands"]
+                                    </button>
                                 </div>
-                            </Toolbar>
+
+
+                        @if (_showHandRows)
+                        {
+                            var timeline = BuildHandTimeline();
+                            <div class="lab-hand-sequence">
+                                <strong>@L["Hand order"]</strong>
+                                <ol aria-label="@L["Hand order"]">
+                                    @foreach (var hand in _handOrder.Where(hand => !_disabledHands.Contains(hand)))
+                                    {
+                                        <li>@LabHandDisplay.Label(hand)</li>
+                                    }
+                                </ol>
+                            </div>
+                            @if (timeline.TimeCount > TimelineWindowSize)
+                            {
+                                <div class="lab-timeline-pages">
+                                    <button type="button" class="lab-rotate" disabled="@(timeline.Start == 0)" @onclick="() => ChangeTimelinePage(-1)" aria-label="@L["Earlier beats"]">◄</button>
+                                    <span>@timeline.Start–@(timeline.End - 1)</span>
+                                    <button type="button" class="lab-rotate" disabled="@(timeline.End == timeline.TimeCount)" @onclick="() => ChangeTimelinePage(1)" aria-label="@L["Later beats"]">►</button>
+                                </div>
+                            }
+                            <div class="lab-hand-timeline-scroll" tabindex="0" role="region" aria-label="@L["Hand timeline"]">
+                                <table class="lab-hand-timeline" style="--timeline-step:@(timeline.Step)px;--timeline-columns:@(timeline.End - timeline.Start);--timeline-tail:@(Math.Max(0, 44 - timeline.Step))px">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">@L["Hand"]</th>
+                                            @for (var time = timeline.Start; time < timeline.End; time++)
+                                            {
+                                                <th scope="col" class="lab-timeline-time"><span>@time</span></th>
+                                            }
+                                            <th class="lab-timeline-tail" aria-hidden="true"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @for (var hand = 0; hand < _direct.People.Count * 2; hand++)
+                                        {
+                                            <tr class="@(hand % 2 == 0 ? "lab-hand-pair-start" : null)">
+                                                <th scope="row">@LabHandDisplay.Label(hand)</th>
+                                                @for (var time = timeline.Start; time < timeline.End; time++)
+                                                {
+                                                    <td>
+                                                        @if (timeline.Events.TryGetValue((hand, time), out var entry))
+                                                        {
+                                                            var currentTime = time;
+                                                            var selected = IsTimelineSelected(entry, currentTime);
+                                                            var stateClass = TimelineStateClass(entry, timeline);
+                                                            <FeedingThrowChipButton Chip="entry.Chip"
+                                                                KindClass="@(entry.Chip.Kind == PassOrSelf.Pass ? "pass" : "self")"
+                                                                KindTitle="@PassingKindName(entry.Chip.Kind)"
+                                                                StateClass="@stateClass"
+                                                                AccessibleName="@TimelineAccessibleName(entry, currentTime)"
+                                                                IsSelected="selected"
+                                                                ShowDestination="_showPassDestinations"
+                                                                ChipClicked="() => OnTimelineClicked(entry)" />
+                                                        }
+                                                    </td>
+                                                }
+                                                <td class="lab-timeline-tail" aria-hidden="true"></td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                        else
+                        {
+                        <PatternTable Rows="GetLabTableRows()" Class="lab-pattern-table" RowClass="lab-overview-row"
+                                      MetaClass="lab-overview-meta"
+                                      StartClubsClass="lab-start-props" StartClubsHandClass="lab-start-props-hand" ThrowsClass="lab-overview-throws">
                             <LabelTemplate Context="tableRow">
                                 @{ var personIndex = PersonIndex(tableRow.Label); }
                                 <div class="lab-overview-person" aria-label="@($"{tableRow.Label}, {L["TimeZone {0}", _direct.People[personIndex].TimeZone]}")">
@@ -153,7 +233,10 @@
                                                      StateClass="chip => PassingChipStateClass(personIndex, chip.LocalBeat)"
                                                      KindName="PassingKindName" />
                             </RowTemplate>
-                            <RowsEditor>
+                        </PatternTable>
+                        }
+                        <div class="lab-timeline-editor">
+
                                 @if (_direct.HasSelection)
                                 {
                                     <PassingThrowEditor CanIncrease="@CanIncreaseSelectedHeight(_direct.SelectedPerson)"
@@ -167,8 +250,10 @@
                                                         TargetLabel="@L["Choose landing target"].Value"
                                                         TargetAriaLabel="SelectedTargetPillAriaLabel" />
                                 }
-                            </RowsEditor>
-                            <Legend>
+
+
+                        </div>
+
                                 <div class="lab-pattern-footer">
                                     <button type="button" class="lab-legend-toggle" aria-label="@L["Throw state legend"]" aria-expanded="@(_showThrowLegend ? "true" : "false")" aria-controls="lab-throw-legend" @onclick="() => _showThrowLegend = !_showThrowLegend">
                                         <span aria-hidden="true">ⓘ</span>
@@ -187,8 +272,8 @@
                                         <li><span class="feeding-beat self is-incoming" aria-hidden="true">·</span><span>@L["Incoming throw"]</span></li>
                                     </ul>
                                 }
-                            </Legend>
-                        </PatternTable>
+
+
                     </div>
                     <HandOrderEditor Order="_handOrder" Disabled="_disabledHands"
                                      Moved="MoveHand" Toggled="ToggleHand" />
@@ -292,21 +377,18 @@
     private List<int> _handOrder = [];
     private HashSet<int> _disabledHands = [];
 
+    private int[] TimeZones() => _direct.People.Select(person => person.TimeZone).ToArray();
+
+    private bool HasNormalHandOrder() => _handOrder.SequenceEqual(LabHandDisplay.NormalOrder(TimeZones()));
+
     private void EnsureHandOrder()
     {
         var count = _direct.People.Count;
         _handOrder.RemoveAll(hand => hand / 2 >= count);
         _disabledHands.RemoveWhere(hand => hand / 2 >= count);
-        foreach (var person in Enumerable.Range(0, count))
-        {
-            var right = person * 2;
-            if (!_handOrder.Contains(right))
-            {
-                var firstLeft = _handOrder.FindIndex(hand => hand % 2 != 0);
-                _handOrder.Insert(firstLeft < 0 ? _handOrder.Count : firstLeft, right);
-            }
-            if (!_handOrder.Contains(right + 1)) _handOrder.Add(right + 1);
-        }
+        foreach (var hand in LabHandDisplay.NormalOrder(TimeZones()))
+            if (!_handOrder.Contains(hand)) _handOrder.Add(hand);
+        _direct.ConfigureHands(_handOrder, _disabledHands);
     }
 
     private void MoveHand((int Hand, int Index) move)
@@ -314,6 +396,9 @@
         if (!_handOrder.Contains(move.Hand) || move.Index < 0 || move.Index >= _handOrder.Count) return;
         _handOrder.Remove(move.Hand);
         _handOrder.Insert(move.Index, move.Hand);
+        _direct.ConfigureHands(_handOrder, _disabledHands);
+        _showHandRows = _showHandRows || !HasNormalHandOrder() || _disabledHands.Count > 0;
+        _selectedTimelineTime = null;
         InvalidatePatternData();
         SaveStateToUrl();
     }
@@ -326,6 +411,9 @@
             if (_disabledHands.Contains(hand ^ 1)) return;
             _disabledHands.Add(hand);
         }
+        _direct.ConfigureHands(_handOrder, _disabledHands);
+        _showHandRows = _showHandRows || !HasNormalHandOrder() || _disabledHands.Count > 0;
+        _selectedTimelineTime = null;
         InvalidatePatternData();
         SaveStateToUrl();
     }
@@ -337,6 +425,9 @@
     public string? StateQuery { get; set; }
     private bool _showThrowLegend;
     private bool _showPassDestinations;
+    private bool _showHandRows;
+    private int? _selectedTimelineTime;
+    private int _timelinePage;
     private bool _showPassingAnimation = true;
     private bool _showCausalDiagram;
     private bool _stateInitialized;
@@ -363,13 +454,28 @@
 
     private string? _passingJifError => _cachedPassingJifError;
 
-    private IReadOnlyList<PatternTable.PatternRow> LabTableRows
+    private bool ShowSeparateStartClubs => _showHandRows || !HasNormalHandOrder() || _disabledHands.Count > 0;
+
+    private IReadOnlyList<PatternTable.PatternRow> StartClubRows
     {
         get
         {
             EnsureDerivedData();
             return _cachedLabTableRows;
         }
+    }
+
+    private IReadOnlyList<PatternTable.PatternRow> GetLabTableRows()
+    {
+        EnsureDerivedData();
+        return ShowSeparateStartClubs
+            ? _cachedLabTableRows.Select(row => row with
+            {
+                LeftClubs = null,
+                RightClubs = null,
+                StartClubsAriaLabel = null,
+            }).ToArray()
+            : _cachedLabTableRows;
     }
 
     private void EnsureDerivedData()
@@ -395,7 +501,8 @@
             heights,
             targets,
             _handOrder,
-            _disabledHands
+            _disabledHands,
+            useGlobalHandOrder: true
         );
         _cachedLabTableRows = people.Select((person, index) =>
         {
@@ -448,7 +555,8 @@
                 heights,
                 targets,
                 _handOrder,
-                _disabledHands
+                _disabledHands,
+                useGlobalHandOrder: true
             );
         }
         catch (ArgumentException)
@@ -492,7 +600,7 @@
                 propType: "club",
                 layout: _layoutPoses,
                 handOrder: _handOrder,
-                disabledHands: _disabledHands
+                handOptions: new PassingHandOptions(_disabledHands, true)
             );
         }
         catch (ArgumentException exception)
@@ -567,7 +675,9 @@
     }
     private void SetPersonCount(int count)
     {
+        var normal = HasNormalHandOrder();
         _direct.SetPersonCount(count);
+        if (normal) _handOrder = LabHandDisplay.NormalOrder(TimeZones()).ToList();
         EnsureHandOrder();
         RebuildLayoutForCurrentPreset();
         InvalidatePatternData();
@@ -576,7 +686,10 @@
 
     private void CycleTimeZone(int person)
     {
+        var normal = HasNormalHandOrder();
         _direct.CycleTimeZone(person);
+        if (normal) _handOrder = LabHandDisplay.NormalOrder(TimeZones()).ToList();
+        _direct.ConfigureHands(_handOrder, _disabledHands);
         RebuildLayoutForCurrentPreset();
         InvalidatePatternData();
         SaveStateToUrl();
@@ -666,6 +779,7 @@
 
     private void OnChipClicked(int person, int beat)
     {
+        _selectedTimelineTime = null;
         if (
             _direct.HasSelection
             && _direct.SelectedPerson == person
@@ -714,8 +828,11 @@
             _direct.SelectedBeat,
             SelectedPassingCell.Height
         );
+        var schedule = new LabHandDisplay(TimeZones(), _handOrder, _disabledHands);
+        var landingBeat = _direct.UnwrappedLandingBeat(person, _direct.SelectedBeat);
         return targets.Count > 1
-            ? targets.Select(index => new FeedingThrowChipTargetPill(index, _direct.People[index].Name)).ToArray()
+            ? targets.Select(index => new FeedingThrowChipTargetPill(
+                index, LabHandDisplay.Label(schedule.HandAt(index, landingBeat)))).ToArray()
             : [];
     }
 
@@ -746,23 +863,143 @@
         SaveStateToUrl();
     }
 
-    private IReadOnlyList<FeedingThrowDisplay.Chip> PassingChipsFor(int person) =>
-        _direct.People[person]
-            .Cells.Select(
-                (cell, beat) =>
-                    new FeedingThrowDisplay.Chip(
-                        FeedingThrowDisplay.Format(
-                            cell.Height,
-                            _direct.ActiveTimeZoneCount,
-                            _throwDisplayMode
-                        ),
-                        cell.TargetPerson == person ? PassOrSelf.Self : PassOrSelf.Pass,
-                        cell.Height,
-                        beat,
-                        cell.TargetPerson is int targetPerson ? _direct.People[targetPerson].Name : null
-                    )
-            )
-            .ToArray();
+    private const int TimelineWindowSize = 48;
+
+    private sealed record TimelineEntry(
+        int Slot, int Beat, int Time, int Hand, int TargetHand, int LandingTime,
+        FeedingThrowDisplay.Chip Chip
+    );
+
+    private sealed record HandTimeline(
+        int TimeCount, int Start, int End, int Step, Dictionary<(int Hand, int Time), TimelineEntry> Events
+    );
+
+    private static int GreatestCommonDivisor(int a, int b) => b == 0 ? a : GreatestCommonDivisor(b, a % b);
+
+    private int PhaseForSlot(int slot)
+    {
+        var zones = TimeZones();
+        return Array.IndexOf(zones.Distinct().Order().ToArray(), zones[slot]);
+    }
+
+    private HandTimeline BuildHandTimeline()
+    {
+        var hands = new LabHandDisplay(TimeZones(), _handOrder, _disabledHands);
+        var period = checked(_direct.Period * (hands.HandPeriod / GreatestCommonDivisor(_direct.Period, hands.HandPeriod)));
+        var stretch = _direct.ActiveTimeZoneCount;
+        var count = checked(period * stretch);
+        var start = Math.Min(_timelinePage * TimelineWindowSize, ((count - 1) / TimelineWindowSize) * TimelineWindowSize);
+        var end = Math.Min(count, start + TimelineWindowSize);
+        var events = new Dictionary<(int Hand, int Time), TimelineEntry>();
+        for (var slot = 0; slot < _direct.People.Count; slot++)
+        {
+            var phase = PhaseForSlot(slot);
+            for (var beat = 0; beat < period; beat++)
+            {
+                var time = beat * stretch + phase;
+                if (time < start || time >= end) continue;
+                var cellBeat = beat % _direct.Period;
+                var cell = _direct.People[slot].Cells[cellBeat];
+                var target = cell.TargetPerson ?? slot;
+                var landingBeat = _direct.UnwrappedLandingBeat(slot, cellBeat) + beat - cellBeat;
+                var from = hands.HandAt(slot, beat);
+                var to = hands.HandAt(target, landingBeat);
+                var chip = new FeedingThrowDisplay.Chip(
+                    FeedingThrowDisplay.Format(cell.Height, stretch, _throwDisplayMode),
+                    LabHandDisplay.IsPass(from, to) ? PassOrSelf.Pass : PassOrSelf.Self,
+                    cell.Height, cellBeat, ((char)('A' + to / 2)).ToString()
+                );
+                events.Add((from, time), new TimelineEntry(slot, beat, time, from, to, (time + cell.Height) % count, chip));
+            }
+        }
+        // Use the same half-tile stagger as the compact table when there are two phases.
+        // Widen the time step if one hand has throws close enough to overlap.
+        var minGap = events.Values.GroupBy(entry => entry.Hand)
+            .SelectMany(group => group.Select(entry => entry.Time).Order().Zip(
+                group.Select(entry => entry.Time).Order().Skip(1), (a, b) => b - a))
+            .DefaultIfEmpty(int.MaxValue).Min();
+        var step = Math.Max((int)Math.Ceiling(52.0 / stretch), (int)Math.Ceiling(52.0 / minGap));
+        return new HandTimeline(count, start, end, step, events);
+    }
+
+    private int? SelectedTimelineTime() => !_direct.HasSelection ? null :
+        _selectedTimelineTime ?? (_direct.SelectedBeat * _direct.ActiveTimeZoneCount + PhaseForSlot(_direct.SelectedPerson));
+
+    private bool IsTimelineSelected(TimelineEntry entry, int time) => SelectedTimelineTime() == time
+        && _direct.SelectedPerson == entry.Slot;
+
+    private string TimelineStateClass(TimelineEntry entry, HandTimeline timeline)
+    {
+        if (!_direct.HasSelection) return string.Empty;
+        var selectedTime = SelectedTimelineTime()!.Value;
+        var hands = new LabHandDisplay(TimeZones(), _handOrder, _disabledHands);
+        var selectedHand = hands.HandAt(_direct.SelectedPerson, selectedTime / _direct.ActiveTimeZoneCount);
+        var landingTime = (selectedTime + SelectedPassingCell.Height) % timeline.TimeCount;
+        var classes = new List<string>();
+        if (entry.Time == landingTime && entry.Hand == hands.HandAt(
+            SelectedPassingLanding.TargetPerson ?? _direct.SelectedPerson,
+            _direct.UnwrappedLandingBeat(_direct.SelectedPerson, _direct.SelectedBeat)
+                + selectedTime / _direct.ActiveTimeZoneCount - _direct.SelectedBeat))
+            classes.Add("is-landing");
+        if (entry.LandingTime == selectedTime && entry.TargetHand == selectedHand)
+            classes.Add("is-incoming");
+        if (classes.Count == 0 && !IsTimelineSelected(entry, entry.Time))
+            classes.Add("is-unrelated");
+        return string.Join(' ', classes);
+    }
+
+    private string TimelineAccessibleName(TimelineEntry entry, int time) =>
+        $"{LabHandDisplay.Label(entry.Hand)}, {L["Beat {0}", time]}, {entry.Chip.Display}, {PassingKindName(entry.Chip.Kind)}, {LabHandDisplay.Label(entry.TargetHand)}";
+
+    private void OnTimelineClicked(TimelineEntry entry)
+    {
+        if (IsTimelineSelected(entry, entry.Time))
+        {
+            _direct.ClearSelection();
+            _selectedTimelineTime = null;
+        }
+        else
+        {
+            _direct.SelectCell(entry.Slot, entry.Beat % _direct.Period);
+            _selectedTimelineTime = entry.Time;
+        }
+        InvalidateSelectionData();
+        SaveStateToUrl();
+    }
+
+    private void ToggleHandRows()
+    {
+        _showHandRows = !_showHandRows;
+        _selectedTimelineTime = null;
+        _timelinePage = 0;
+        InvalidateSelectionData();
+        SaveStateToUrl();
+    }
+
+    private void ChangeTimelinePage(int direction)
+    {
+        _timelinePage = Math.Max(0, _timelinePage + direction);
+    }
+
+    private IReadOnlyList<FeedingThrowDisplay.Chip> PassingChipsFor(int person)
+    {
+        var schedule = new LabHandDisplay(TimeZones(), _handOrder, _disabledHands);
+        return _direct.People[person].Cells.Select((cell, beat) =>
+        {
+            var from = schedule.HandAt(person, beat);
+            var target = cell.TargetPerson ?? person;
+            var to = schedule.HandAt(target, _direct.UnwrappedLandingBeat(person, beat));
+            return new FeedingThrowDisplay.Chip(
+                FeedingThrowDisplay.Format(cell.Height, _direct.ActiveTimeZoneCount, _throwDisplayMode),
+                LabHandDisplay.IsPass(from, to) ? PassOrSelf.Pass : PassOrSelf.Self,
+                cell.Height,
+                beat,
+                ((char)('A' + to / 2)).ToString(),
+                LabHandDisplay.Label(from),
+                cell.Height == 0 ? null : LabHandDisplay.Label(to)
+            );
+        }).ToArray();
+    }
 
     private async Task TogglePassDestinationsAsync()
     {
@@ -777,11 +1014,13 @@
             ? SelectedPassingLanding.TargetBeat
             : null;
 
-    private string PassingChipAccessibleName(int person, FeedingThrowDisplay.Chip chip)
+    private string PassingChipAccessibleName(int person, FeedingThrowDisplay.Chip chip) =>
+        $"{PassingChipDescription(person, chip)} {chip.SourceHand} → {chip.DestinationHand}";
+
+    private string PassingChipDescription(int person, FeedingThrowDisplay.Chip chip)
     {
         var landing = _direct.LandingFor(person, chip.LocalBeat);
-        var target =
-            landing.TargetPerson is { } targetPerson ? _direct.People[targetPerson].Name : "—";
+        var target = chip.Destination ?? "—";
         var slotState = LandingSlotStateName(person, chip.LocalBeat);
         if (
             _direct.HasSelection
@@ -794,11 +1033,9 @@
                 "Selected throw {0} {1}, {2} beat {3}. Lands on {4} beat {5}. Press to clear.",
                 chip.Display,
                 PassingKindName(chip.Kind),
-                _direct.People[person].Name,
+                chip.SourceHand ?? _direct.People[person].Name,
                 chip.LocalBeat + 1,
-                selectedLanding.TargetPerson is { } selectedTarget
-                    ? _direct.People[selectedTarget].Name
-                    : "—",
+                chip.DestinationHand ?? "—",
                 selectedLanding.TargetBeat + 1
             ];
         }
@@ -897,10 +1134,7 @@
     {
         if (e.Key is "Enter" or " ")
         {
-            _direct.CycleTimeZone(personIndex);
-            RebuildLayoutForCurrentPreset();
-            InvalidatePatternData();
-            SaveStateToUrl();
+            CycleTimeZone(personIndex);
         }
     }
 
@@ -976,11 +1210,11 @@
 
 
         var snapshot = new LabDeepLinkState(
-            1,
+            2,
             _direct.MaxThrowHeight,
             _direct.People.Select(person => person.TimeZone).ToArray(),
             _direct.People.Select(person => person.Cells.Select(cell => cell.Height).ToArray()).ToArray(),
-            _direct.People.Select(person => person.Cells.Select(cell => cell.TargetPerson ?? -1).ToArray()).ToArray(),
+            null,
             _direct.ThrowsInitialized,
             _direct.HasSelection,
             _direct.SelectedPerson,
@@ -991,7 +1225,10 @@
             _layoutPreset,
             _layoutPoses,
             _handOrder.ToArray(),
-            _disabledHands.Order().ToArray()
+            _disabledHands.Order().ToArray(),
+            SavedRoutes(),
+            _showHandRows,
+            _selectedTimelineTime
         );
         var json = JsonSerializer.Serialize(snapshot, LabJsonContext.Default.LabDeepLinkState);
         var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json))
@@ -1000,6 +1237,14 @@
             .Replace('/', '_');
         _lastAppliedState = encoded;
         UrlStateNavigation.SetQueryParameter("state", encoded, replace);
+    }
+
+    private int[][]? SavedRoutes()
+    {
+        if (!_direct.People.Any(person => person.Cells.Any(cell => cell.HasExplicitTarget)))
+            return null;
+        return _direct.People.Select(person => person.Cells.Select(cell =>
+            cell.HasExplicitTarget ? cell.TargetPerson ?? -1 : -1).ToArray()).ToArray();
     }
 
     private bool TryRestoreState(string? encoded, int? localMaxHeight)
@@ -1015,22 +1260,24 @@
             base64 += new string('=', (4 - base64.Length % 4) % 4);
             var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(base64));
             var state = JsonSerializer.Deserialize(json, LabJsonContext.Default.LabDeepLinkState);
-            if (state is null || state.Version != 1 || state.TimeZones is null || state.Heights is null || state.Targets is null)
+            if (state is null || state.Version is not (1 or 2) || state.TimeZones is null || state.Heights is null)
             {
                 return false;
             }
 
             var peopleCount = state.TimeZones.Length;
             if (peopleCount is < PassingEditorState.MinPeople or > PassingEditorState.MaxPeople
-                || state.Heights.Length != peopleCount || state.Targets.Length != peopleCount)
+                || state.Heights.Length != peopleCount)
             {
                 return false;
             }
 
+            var routes = state.Version == 1 ? state.Targets : state.Routes;
+            if (state.Version == 1 && routes is null) return false;
             var period = state.Heights[0]?.Length ?? 0;
             if (period is < 1 or > Siteswap.MaxPeriodLength
                 || state.Heights.Any(row => row is null || row.Length != period)
-                || state.Targets.Any(row => row is null || row.Length != period)
+                || (routes is not null && (routes.Length != peopleCount || routes.Any(row => row is null || row.Length != period)))
                 || state.TimeZones.Any(zone => zone < 0 || zone >= peopleCount))
             {
                 return false;
@@ -1061,6 +1308,10 @@
                 }
             }
 
+            if (state.HandOrder is null)
+                _handOrder = LabHandDisplay.NormalOrder(TimeZones()).ToList();
+
+            _direct.ConfigureHands(_handOrder, _disabledHands);
             if (state.ThrowsInitialized)
             {
                 _direct.InitializeThrowsForFirstEntry();
@@ -1070,7 +1321,7 @@
                     {
                         var height = Math.Clamp(state.Heights[person][beat], 0, maxHeight);
                         _direct.SetHeight(person, beat, height);
-                        var target = state.Targets[person][beat];
+                        var target = routes?[person][beat] ?? -1;
                         if (target >= 0 && target < peopleCount && _direct.CanSetTarget(person, beat, target))
                         {
                             _direct.SetTarget(person, beat, target);
@@ -1079,6 +1330,9 @@
                 }
             }
 
+            _showHandRows = state.ShowHandRows ?? !HasNormalHandOrder();
+            _selectedTimelineTime = state.SelectedTimelineTime;
+            _timelinePage = Math.Max(0, _selectedTimelineTime.GetValueOrDefault() / TimelineWindowSize);
             _cellsStep = Math.Clamp(state.CellsStep, 0, CellsStepCount - 1);
             _visitedCellsSteps.Clear();
             _visitedCellsSteps.Add(0);
@@ -1137,7 +1391,7 @@
         int MaxHeight,
         int[] TimeZones,
         int[][] Heights,
-        int[][] Targets,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[][]? Targets,
         bool ThrowsInitialized,
         bool HasSelection,
         int SelectedPerson,
@@ -1148,7 +1402,10 @@
         string? LayoutPreset = null,
         JugglerLayoutPose[]? LayoutPoses = null,
         int[]? HandOrder = null,
-        int[]? DisabledHands = null
+        int[]? DisabledHands = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[][]? Routes = null,
+        bool? ShowHandRows = null,
+        int? SelectedTimelineTime = null
     );
 
     [JsonSerializable(typeof(LabDeepLinkState))]

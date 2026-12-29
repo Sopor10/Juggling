@@ -67,12 +67,14 @@
 ::deep .feeding-beat {
     appearance: none;
     display: inline-flex;
+    flex-direction: column;
+    gap: 3px;
     box-sizing: border-box;
     min-width: var(--lab-chip-size, 48px);
     min-height: var(--lab-chip-size, 48px);
     align-items: center;
     justify-content: center;
-    padding: 8px;
+    padding: 4px;
     border: 2px solid transparent;
     border-radius: 10px;
     color: var(--decision-color-text-strong);
@@ -861,4 +863,128 @@ button:disabled {
     .lab-jif:not([hidden]) {
         padding: 8px;
     }
+}
+
+.lab-start-club-summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 12px;
+    margin-bottom: 12px;
+    font-size: .85rem;
+}
+
+.lab-hand-timeline-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--decision-color-border-subtle);
+    border-radius: 14px;
+    background: var(--decision-color-surface-card);
+    padding: 6px;
+}
+
+.lab-hand-timeline {
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: calc(48px + var(--timeline-columns) * var(--timeline-step) + var(--timeline-tail));
+    margin-inline: auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.lab-hand-timeline th {
+    padding: 0;
+    text-align: center;
+    font-size: .8rem;
+    color: var(--decision-color-brand-strong);
+}
+
+.lab-hand-timeline th:first-child {
+    width: 48px;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--decision-color-surface-card);
+    padding-inline: 5px;
+}
+
+.lab-hand-timeline td {
+    position: relative;
+    width: var(--timeline-step);
+    height: 48px;
+    padding: 0;
+    text-align: center;
+}
+
+.lab-hand-timeline .lab-timeline-time {
+    position: relative;
+    width: var(--timeline-step);
+    height: 24px;
+}
+
+.lab-timeline-time span {
+    position: absolute;
+    left: 0;
+    width: 44px;
+    text-align: center;
+}
+
+.lab-hand-timeline .lab-timeline-tail {
+    width: var(--timeline-tail);
+}
+
+::deep .lab-hand-timeline .feeding-beat {
+    position: absolute;
+    left: 0;
+    top: 2px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+}
+
+.lab-hand-pair-start th,
+.lab-hand-pair-start td {
+    border-top: 1px solid var(--decision-color-border-subtle);
+}
+
+.lab-timeline-pages {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-block: 8px;
+}
+
+.lab-hand-sequence,
+.lab-hand-sequence ol {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.lab-hand-sequence {
+    margin-block: 8px;
+    font-size: .85rem;
+}
+
+.lab-hand-sequence ol {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.lab-hand-sequence li {
+    padding: 3px 7px;
+    border: 1px solid var(--decision-color-border-subtle);
+    border-radius: 6px;
+    background: var(--decision-color-surface-card);
+    font-weight: 800;
+}
+
+.lab-hand-sequence li + li::before {
+    content: "→";
+    margin-right: 6px;
+    color: var(--decision-color-brand-accent);
 }

@@ -15,7 +15,8 @@ public static class PassingDiagramBuilder
         int DiagramPatternPeriod,
         ImmutableList<Hand> Hands,
         IReadOnlyList<int> HandOrder,
-        IReadOnlySet<int> DisabledHands
+        PassingHandSchedule HandSchedule,
+        bool UseGlobalHandOrder
     );
 
     public static DiagramSet Build(
@@ -23,7 +24,8 @@ public static class PassingDiagramBuilder
         IReadOnlyList<IReadOnlyList<int>> heights,
         IReadOnlyList<IReadOnlyList<int>> targets,
         IReadOnlyList<int>? handOrder = null,
-        IReadOnlySet<int>? disabledHands = null
+        IReadOnlySet<int>? disabledHands = null,
+        bool useGlobalHandOrder = false
     )
     {
         ArgumentNullException.ThrowIfNull(timeZones);
@@ -34,10 +36,14 @@ public static class PassingDiagramBuilder
 
         var distinctZones = timeZones.Distinct().Order().ToArray();
         var timeStretch = Math.Max(1, distinctZones.Length);
-        var diagramPatternPeriod = period % 2 == 0 ? period : period * 2;
         var normalizedTimeZones = NormalizeTimeZones(timeZones, distinctZones);
         var jugglers = CreateJugglers(timeZones.Count);
-        var order = handOrder ?? Enumerable.Range(0, jugglers.Count * 2).ToArray();
+        var order = handOrder
+            ?? (
+                useGlobalHandOrder
+                    ? PassingHandSchedule.NormalOrder(timeZones)
+                    : Enumerable.Range(0, jugglers.Count * 2).ToArray()
+            );
         var disabled = disabledHands ?? new HashSet<int>();
         if (
             order.Count != jugglers.Count * 2
@@ -50,6 +56,10 @@ public static class PassingDiagramBuilder
             throw new ArgumentException(
                 "Hand order must contain each hand once and leave at least one hand per juggler."
             );
+        var schedule = new PassingHandSchedule(timeZones, order, disabled, useGlobalHandOrder);
+        var diagramPatternPeriod = checked(
+            period * (schedule.HandPeriod / GreatestCommonDivisor(period, schedule.HandPeriod))
+        );
         var hands = order
             .Select(index => new Hand(index % 2 == 0 ? "R" : "L", jugglers[index / 2]))
             .ToImmutableList();
@@ -64,7 +74,8 @@ public static class PassingDiagramBuilder
                 diagramPatternPeriod,
                 hands,
                 order,
-                disabled
+                schedule,
+                useGlobalHandOrder
             )
         );
         if (throwEntries.Count == 0)
@@ -76,10 +87,7 @@ public static class PassingDiagramBuilder
         var (causalArrows, ladderArrows) = CreateArrows(throwEntries, hands, timeStretch);
         var nodes = throwEntries.Select(entry => entry.Node).ToList();
         var basePeriod = diagramPatternPeriod * timeStretch;
-        var limbPermutation = Enumerable
-            .Range(0, timeZones.Count * 2)
-            .Select(limb => limb / 2 * 2 + (limb % 2 + diagramPatternPeriod % 2) % 2)
-            .ToImmutableList();
+        var limbPermutation = Enumerable.Range(0, hands.Count).ToImmutableList();
 
         var diagram = new DiagramSet(
             Hands: hands,
@@ -154,6 +162,9 @@ public static class PassingDiagramBuilder
             );
     }
 
+    private static int GreatestCommonDivisor(int a, int b) =>
+        b == 0 ? a : GreatestCommonDivisor(b, a % b);
+
     private static int[] NormalizeTimeZones(IReadOnlyList<int> timeZones, int[] distinctZones) =>
         timeZones.Select(zone => Array.IndexOf(distinctZones, zone)).ToArray();
 
@@ -200,32 +211,23 @@ public static class PassingDiagramBuilder
         var timeStretch = context.TimeStretch;
         var hands = context.Hands;
         var handOrder = context.HandOrder;
-        var disabledHands = context.DisabledHands;
-        var targetPerson = targets[person][beat % targets[person].Count];
         var time = beat * timeStretch + normalizedTimeZones[person];
-        var landingTimeZone = (normalizedTimeZones[person] + height) % timeStretch;
-        if (landingTimeZone != normalizedTimeZones[targetPerson])
-            throw new ArgumentException(
-                $"Throw from juggler {person} at beat {beat} cannot land in the selected juggler's time zone.",
-                nameof(context)
-            );
-
+        var preferred = targets[person][beat % targets[person].Count];
+        var targetPerson = context.UseGlobalHandOrder
+            ? context.HandSchedule.LandingSlot(person, height, preferred)
+            : preferred;
+        if (
+            (normalizedTimeZones[person] + height) % timeStretch
+            != normalizedTimeZones[targetPerson]
+        )
+            throw new ArgumentException("The selected target cannot catch at the landing time.");
         var landingLocalBeat =
             beat
             + (normalizedTimeZones[person] + height - normalizedTimeZones[targetPerson])
                 / timeStretch;
-        int LimbAt(int owner, int localBeat)
-        {
-            var available = Enumerable
-                .Range(0, handOrder.Count)
-                .Where(index =>
-                    handOrder[index] / 2 == owner && !disabledHands.Contains(handOrder[index])
-                )
-                .ToArray();
-            return available[localBeat % available.Length];
-        }
-        var fromLimb = LimbAt(person, beat);
-        var toLimb = LimbAt(targetPerson, landingLocalBeat);
+        var fromLimb = IndexOfHand(context.HandSchedule.HandAt(person, beat));
+        var toLimb = IndexOfHand(context.HandSchedule.HandAt(targetPerson, landingLocalBeat));
+        int IndexOfHand(int hand) => Array.IndexOf(handOrder.ToArray(), hand);
         return (new DiagramThrow(hands[fromLimb], time, toLimb), height);
     }
 

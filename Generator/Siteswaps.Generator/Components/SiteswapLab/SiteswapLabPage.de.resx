@@ -98,9 +98,14 @@
   <data name="Hide causal diagram" xml:space="preserve"><value>Kausales Diagramm ausblenden</value></data>
   <data name="The causal diagram is unavailable for this pattern." xml:space="preserve"><value>Für dieses Muster ist kein kausales Diagramm verfügbar.</value></data>
   <data name="Hand order" xml:space="preserve"><value>Handreihenfolge</value></data>
-  <data name="Hands take turns in the listed order for each person. Uncheck a hand to leave it out." xml:space="preserve"><value>Die Hände wechseln sich pro Person in dieser Reihenfolge ab. Entferne den Haken, um eine Hand auszulassen.</value></data>
+  <data name="Hands take turns in the listed order. Uncheck a hand to leave it out." xml:space="preserve"><value>Die Hände wechseln sich in dieser Reihenfolge ab. Entferne den Haken, um eine Hand auszulassen.</value></data>
   <data name="Right hand" xml:space="preserve"><value>Rechte Hand</value></data>
   <data name="Left hand" xml:space="preserve"><value>Linke Hand</value></data>
   <data name="Move hand up" xml:space="preserve"><value>Hand nach oben verschieben</value></data>
   <data name="Move hand down" xml:space="preserve"><value>Hand nach unten verschieben</value></data>
+  <data name="Show hands" xml:space="preserve"><value>Hände anzeigen</value></data>
+  <data name="Hand timeline" xml:space="preserve"><value>Hand-Zeitleiste</value></data>
+  <data name="Hand" xml:space="preserve"><value>Hand</value></data>
+  <data name="Earlier beats" xml:space="preserve"><value>Frühere Beats</value></data>
+  <data name="Later beats" xml:space="preserve"><value>Spätere Beats</value></data>
 </root>
