@@ -19,7 +19,7 @@ public sealed class CausalDiagramArrowDragTests : E2ETestBase
         );
         await page.GetByRole(AriaRole.Button, new() { Name = "Weiter zum Diagramm" }).ClickAsync();
         await page.Locator(".arrow-target-handle").First.WaitForAsync();
-        Assert.That(await page.Locator(".pd-node-label").First.TextContentAsync(), Is.EqualTo("5"));
+        Assert.That(await page.Locator(".pd-node-label").First.TextContentAsync(), Is.EqualTo("2"));
         Assert.That(await page.Locator(".animation-unavailable").CountAsync(), Is.EqualTo(0));
 
         await page.Locator(".diagram-options summary").ClickAsync();

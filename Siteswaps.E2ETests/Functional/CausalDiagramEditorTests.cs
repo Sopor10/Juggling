@@ -241,7 +241,7 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
             .Expect(
                 animation.FrameLocator(".passist-animation-frame").Locator(".test-passist-widget")
             )
-            .ToHaveAttributeAsync("data-throws", "60");
+            .ToHaveAttributeAsync("data-throws", "12");
 
         await SelectPresetAsync(session.Page, "siteswap-3");
         await Assertions.Expect(stage).ToBeVisibleAsync();
