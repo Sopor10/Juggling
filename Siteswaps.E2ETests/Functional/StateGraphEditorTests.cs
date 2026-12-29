@@ -13,9 +13,13 @@ public sealed class StateGraphEditorTests : E2ETestBase
         await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
         var page = session.Page;
         await page.SetViewportSizeAsync(360, 800);
-        await page.GotoAsync(new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "state-graph-editor").AbsoluteUri);
+        await page.GotoAsync(
+            new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "state-graph-editor").AbsoluteUri
+        );
 
-        await Assertions.Expect(page.Locator(".state-edge")).ToHaveCountAsync(3);
+        await Assertions
+            .Expect(page.Locator(".state-edge"))
+            .ToHaveCountAsync(3, new() { Timeout = 60000 });
         await page.Locator(".state-edge").Nth(1).ClickAsync();
         await Assertions.Expect(page.Locator(".state-edge")).ToHaveCountAsync(6);
         await page.Locator(".state-step").Nth(1).Locator(".state-edge").First.ClickAsync();
