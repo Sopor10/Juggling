@@ -34,34 +34,37 @@ public static class StateGraphUrlState
             return false;
 
         var restored = new StateGraphWalk(new State((uint)initial), height);
-        if (!string.IsNullOrEmpty(throws))
-        {
-            if (throws.Length > StateGraphWalk.MaxLength * 3)
-                return false;
-
-            var values = throws.Split(',');
-            if (values.Length > StateGraphWalk.MaxLength)
-                return false;
-
-            foreach (var text in values)
-            {
-                if (
-                    !int.TryParse(
-                        text,
-                        NumberStyles.None,
-                        CultureInfo.InvariantCulture,
-                        out var value
-                    )
-                    || value > height
-                    || !restored.CanExtend
-                    || !restored.TransitionsAt(restored.Steps.Count).Any(edge => edge.Data == value)
-                )
-                    return false;
-                restored.Select(restored.Steps.Count, value);
-            }
-        }
+        if (!TryApplyThrows(restored, throws, height))
+            return false;
 
         walk = restored;
+        return true;
+    }
+
+    private static bool TryApplyThrows(StateGraphWalk restored, string? throws, int height)
+    {
+        if (string.IsNullOrEmpty(throws))
+            return true;
+
+        if (throws.Length > StateGraphWalk.MaxLength * 3)
+            return false;
+
+        var values = throws.Split(',');
+        if (values.Length > StateGraphWalk.MaxLength)
+            return false;
+
+        foreach (var text in values)
+        {
+            if (
+                !int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value)
+                || value > height
+                || !restored.CanExtend
+                || !restored.TransitionsAt(restored.Steps.Count).Any(edge => edge.Data == value)
+            )
+                return false;
+            restored.Select(restored.Steps.Count, value);
+        }
+
         return true;
     }
 

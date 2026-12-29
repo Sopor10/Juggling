@@ -96,7 +96,7 @@
     private sealed record GraphChoice(string To, int Value);
     private sealed record GraphData(GraphNode[] Nodes, GraphEdge[] Edges, GraphChoice[] Outgoing, string Current);
 
-    private static string Id(State state) => state.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    private static string StateId(State state) => state.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     private GraphData BuildGraph()
     {
@@ -104,17 +104,17 @@
         var edges = _walk.Steps.Concat(outgoing).Distinct().ToArray();
         var visited = _walk.Steps.Select(edge => edge.N2).Append(_walk.Start).ToHashSet();
         var nodes = visited.Concat(outgoing.Select(edge => edge.N2)).Distinct()
-            .Select(state => new GraphNode(Id(state), state.StateRepresentation(), visited.Contains(state), state == _walk.Current))
+            .Select(state => new GraphNode(StateId(state), state.StateRepresentation(), visited.Contains(state), state == _walk.Current))
             .ToArray();
         return new GraphData(nodes,
-            edges.Select(edge => new GraphEdge($"{Id(edge.N1)}:{edge.Data}", Id(edge.N1), Id(edge.N2),
+            edges.Select(edge => new GraphEdge($"{StateId(edge.N1)}:{edge.Data}", StateId(edge.N1), StateId(edge.N2),
                 Siteswap.Transform(edge.Data), _walk.Steps.Contains(edge))).ToArray(),
-            outgoing.Select(edge => new GraphChoice(Id(edge.N2), edge.Data)).ToArray(), Id(_walk.Current));
+            outgoing.Select(edge => new GraphChoice(StateId(edge.N2), edge.Data)).ToArray(), StateId(_walk.Current));
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        var key = $"{_height}/{Id(_walk.Start)}/{string.Join(",", _walk.Steps.Select(edge => edge.Data))}";
+        var key = $"{_height}/{StateId(_walk.Start)}/{string.Join(",", _walk.Steps.Select(edge => edge.Data))}";
         if (firstRender)
         {
             _graphModule = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Siteswaps.Components/stateGraphEditor.js");
