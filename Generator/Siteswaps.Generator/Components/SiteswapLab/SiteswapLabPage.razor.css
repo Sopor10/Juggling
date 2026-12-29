@@ -833,3 +833,49 @@ button:disabled {
 .wizard-measure:has(.lab-passing-overview) {
     max-width: 70rem;
 }
+
+::deep .lab-pattern-table .pattern-table-rows {
+    padding: 8px 26px 8px 8px;
+}
+
+::deep .lab-overview-row {
+    border-radius: 10px;
+    padding-block: 4px;
+}
+
+::deep .lab-overview-person {
+    color: var(--decision-color-brand-strong);
+}
+
+.lab-jif:not([hidden]) {
+    padding: 16px;
+    margin: 12px 0;
+    border: 1px solid var(--decision-color-border-subtle);
+    border-radius: 16px;
+    background: var(--decision-color-surface-card);
+    min-width: 0;
+}
+
+.lab-jif h3 {
+    margin: 0 0 12px;
+    color: var(--decision-color-brand-strong);
+}
+
+@media (max-width: 480px) {
+    .lab-jif:not([hidden]) {
+        padding: 8px;
+    }
+}
+
+::deep .lab-pattern-table .pattern-table-rows {
+    border: 1px solid var(--decision-color-border-subtle);
+    border-radius: 14px;
+    background: var(--decision-color-surface-card);
+}
+
+::deep .lab-overview-person {
+    min-height: 36px;
+    align-items: center;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--decision-color-brand-strong) 8%, var(--decision-color-white));
+}

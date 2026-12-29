@@ -11,3 +11,60 @@ li { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--d
 label { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .hand-drag { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; touch-action: none; cursor: grab; }
 button { min-width: 44px; min-height: 44px; cursor: pointer; }
+
+.hand-order-editor {
+    margin: 12px 0;
+    padding: 12px 16px;
+    background: var(--decision-color-surface-card);
+    border-radius: 12px;
+}
+
+summary {
+    display: list-item;
+    padding: 10px 0;
+    color: var(--decision-color-brand-strong);
+    box-sizing: border-box;
+}
+
+p {
+    color: var(--decision-color-text-muted);
+    font-size: .9rem;
+    line-height: 1.5;
+}
+
+li {
+    gap: 8px;
+    padding: 6px 0;
+    flex-wrap: wrap;
+}
+
+label {
+    min-width: 90px;
+    color: var(--decision-color-text-strong);
+    font-weight: 700;
+}
+
+input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--decision-color-brand-strong);
+}
+
+button {
+    border: 2px solid var(--decision-color-border-subtle);
+    border-radius: 10px;
+    background: var(--decision-color-white);
+    color: var(--decision-color-brand-strong);
+    font: inherit;
+    font-weight: 800;
+}
+
+button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+button:focus-visible, summary:focus-visible, input:focus-visible {
+    outline: 3px solid var(--decision-color-action-primary);
+    outline-offset: 3px;
+}
