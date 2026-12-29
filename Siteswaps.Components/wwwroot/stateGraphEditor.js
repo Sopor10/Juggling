@@ -128,7 +128,9 @@ function installTouchPan(element, graph) {
     };
 }
 
-export function create(element, data, tokens, callback) {
+export function create(element, dataJson, tokensJson, callback) {
+    const data = JSON.parse(dataJson);
+    const tokens = JSON.parse(tokensJson);
     const nodes = new DataSet(data.nodes.map(node => nodeStyle(node, tokens)));
     const edges = new DataSet(data.edges.map(edge => edgeStyle(edge, tokens)));
     const network = new Network(element, { nodes, edges }, {
@@ -159,7 +161,8 @@ export function create(element, data, tokens, callback) {
     focusCurrent(graph, data.current, false);
 }
 
-export function update(element, data) {
+export function update(element, dataJson) {
+    const data = JSON.parse(dataJson);
     const graph = graphs.get(element);
     if (!graph) return;
     finishAppearance(graph);
