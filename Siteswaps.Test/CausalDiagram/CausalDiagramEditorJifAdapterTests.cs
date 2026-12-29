@@ -13,6 +13,93 @@ namespace Siteswaps.Test.CausalDiagram;
 public sealed class CausalDiagramEditorJifAdapterTests
 {
     [Test]
+    public void LocalOnesWithDifferentBeatCountsAndOffsets_MapToValidPassistJif()
+    {
+        CheckProperty(CausalPatternSeed.Arbitrary, sample =>
+        {
+            var random = new Random(sample.Value);
+            var beatCounts = Enumerable
+                .Range(0, random.Next(1, 6))
+                .Select(_ => random.Next(1, 7))
+                .ToArray();
+            var offsets = beatCounts.Select(_ => random.Next(100)).ToArray();
+            var cycle = beatCounts.Aggregate(100, (a, b) => a / GreatestCommonDivisor(a, b) * b);
+            var state = new CausalDiagramEditorState
+            {
+                CycleLength = cycle,
+                ActiveJugglerId = "P1",
+            };
+            for (var person = 0; person < beatCounts.Length; person++)
+            {
+                var id = $"P{person + 1}";
+                state.Jugglers.Add(new EditorJuggler(id, $"Jongleur {person + 1}"));
+                var count = beatCounts[person];
+                var beatDuration = cycle / count;
+                var phase = offsets[person] * beatDuration / 100;
+                for (var beat = 0; beat < count; beat++)
+                {
+                    var nodeId = $"{id}-{beat}";
+                    state.Throws.Add(
+                        new EditorThrow(
+                            nodeId,
+                            id,
+                            beat % 2 == 0 ? "R" : "L",
+                            phase + beat * beatDuration
+                        )
+                    );
+                    state.CausalEdges.Add(
+                        new EditorCausalEdge(
+                            $"e-{nodeId}",
+                            nodeId,
+                            $"{id}-{(beat + count - 1) % count}",
+                            beat == 0 ? -1 : 0
+                        )
+                    );
+                }
+            }
+
+            var context =
+                $"seed {sample.Value}, beats [{string.Join(",", beatCounts)}], offsets [{string.Join(",", offsets)}]/100";
+            var globalBeat = state.GetGlobalBeatDuration();
+            foreach (var node in state.Throws)
+            {
+                var localBeat =
+                    state.CycleLength
+                    / state.Throws.Count(item => item.JugglerId == node.JugglerId);
+                (state.HeightOf(node.Id) * globalBeat).Should().Be(localBeat, context);
+            }
+            CausalDiagramEditorJifAdapter
+                .TryMap(state, out var mapped, out var error)
+                .Should()
+                .BeTrue("{0}: {1}", context, error);
+            mapped.Should().NotBeNull(context);
+            mapped!.Valid.Should().BeTrue(context);
+            mapped.Repetition!.Period.Should().BePositive(context);
+            mapped.Props.Should().HaveCount(beatCounts.Length, context);
+            mapped.Throws.Should().NotBeNullOrEmpty(context);
+            mapped
+                .Throws!.Should()
+                .OnlyContain(
+                    item =>
+                        item.Time >= 0
+                        && item.Time < mapped.Repetition.Period
+                        && item.Duration > 0
+                        && item.From >= 0
+                        && item.From < mapped.Limbs!.Count
+                        && item.To >= 0
+                        && item.To < mapped.Limbs.Count
+                        && item.Prop >= 0
+                        && item.Prop < mapped.Props!.Count,
+                    context
+                );
+            return true;
+        });
+    }
+
+    private static int GreatestCommonDivisor(int a, int b) =>
+        b == 0 ? a : GreatestCommonDivisor(b, a % b);
+
+    [Test]
     public void DefaultJugglers_UseLocalOnesAndExpandTheHandPeriodForAnimation()
     {
         var state = CausalDiagramEditorPresets
