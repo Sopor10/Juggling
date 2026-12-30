@@ -12,7 +12,7 @@
                                     KindClass="@(chip.Kind == PassOrSelf.Pass ? "pass" : "self")"
                                     KindTitle="@kind"
                                     StateClass="@state"
-                                    AccessibleName="@((AccessibleName?.Invoke(chip) ?? $"{chip.Display} {kind}") + (chip.HandRoute is { } route ? $" · {(route == "x" ? CrossingLabel : StraightLabel)}" : ""))"
+                                    AccessibleName="@((AccessibleName?.Invoke(chip) ?? $"{chip.Display} {kind}") + (ShowPassDestinations && chip.Kind == PassOrSelf.Pass && chip.Destination is not null && chip.HandRoute is { } route ? $" · {(route == "x" ? CrossingLabel : StraightLabel)}" : ""))"
                                     IsSelected="selected"
                                     ShowDestination="ShowPassDestinations"
                                     KeyPressed="@(KeyPressed.HasDelegate ? EventCallback.Factory.Create<Microsoft.AspNetCore.Components.Web.KeyboardEventArgs>(this, e => KeyPressed.InvokeAsync((chip.LocalBeat, e))) : default)"

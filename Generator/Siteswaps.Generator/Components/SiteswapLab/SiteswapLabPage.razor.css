@@ -932,9 +932,3 @@ button:disabled {
     outline-offset: 2px;
     border-radius: 50%;
 }
-::deep .feeding-hand-route {
-    align-self: flex-end;
-    font-size: .65em;
-    line-height: 1;
-    margin-inline-start: .15em;
-}

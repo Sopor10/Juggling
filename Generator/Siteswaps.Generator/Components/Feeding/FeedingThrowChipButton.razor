@@ -8,10 +8,9 @@
             @onclick="() => ChipClicked.InvokeAsync()"
             @onkeydown="e => KeyPressed.InvokeAsync(e)">
         <span class="feeding-beat-throw" aria-hidden="true">@Chip.Display</span>
-        @if (Chip.HandRoute is not null) { <sub class="feeding-hand-route" aria-hidden="true">@Chip.HandRoute</sub> }
         @if (ShowDestination && Chip.Kind == PassOrSelf.Pass && Chip.Destination is not null)
         {
-            <sub class="feeding-beat-destination" aria-hidden="true">@Chip.Destination</sub>
+            <sub class="feeding-beat-destination" aria-hidden="true">@(Chip.HandRoute is null ? Chip.Destination : $"{Chip.Destination} {Chip.HandRoute}")</sub>
         }
     </button>
 }
@@ -19,10 +18,9 @@ else
 {
     <div class="feeding-beat @KindClass" title="@KindTitle" aria-label="@AccessibleName">
         <span class="feeding-beat-throw">@Chip.Display</span>
-        @if (Chip.HandRoute is not null) { <sub class="feeding-hand-route" aria-hidden="true">@Chip.HandRoute</sub> }
         @if (ShowDestination && Chip.Kind == PassOrSelf.Pass && Chip.Destination is not null)
         {
-            <sub class="feeding-beat-destination">@Chip.Destination</sub>
+            <sub class="feeding-beat-destination">@(Chip.HandRoute is null ? Chip.Destination : $"{Chip.Destination} {Chip.HandRoute}")</sub>
         }
     </div>
 }

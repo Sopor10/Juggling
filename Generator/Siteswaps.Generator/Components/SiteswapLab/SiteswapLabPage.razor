@@ -290,7 +290,10 @@
                                         <li><span class="feeding-beat self is-landing" aria-hidden="true">·</span><span>@L["Landing target"]</span></li>
                                         <li><span class="feeding-beat self is-incoming" aria-hidden="true">·</span><span>@L["Incoming throw"]</span></li>
                                         <li><span class="lab-start-props-hand is-rethrow" aria-hidden="true">2</span><span>@L["Start hand with rethrow"]</span></li>
-                                        <li><span aria-hidden="true">x / ||</span><span>@L["Crossing"] / @L["Straight"]</span></li>
+                                        @if (_showPassDestinations)
+                                        {
+                                            <li><span aria-hidden="true">x / ||</span><span>@L["Crossing"] / @L["Straight"]</span></li>
+                                        }
                                     </ul>
                                 }
                             </Legend>
