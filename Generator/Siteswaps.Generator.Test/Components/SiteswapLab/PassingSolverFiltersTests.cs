@@ -12,6 +12,37 @@ namespace Siteswaps.Generator.Test.Components.SiteswapLab;
 public class PassingSolverFiltersTests
 {
     [Test]
+    public void Random_Search_Returns_Varied_Results_That_Match_The_Filter()
+    {
+        var state = new PassingEditorState("000");
+        var slots = Enumerable
+            .Range(0, state.Period)
+            .Select(beat => new PassingThrowSlot(0, beat))
+            .ToHashSet();
+        var filter = Number(0, 1, null);
+        var results = PassingBacktrackingSolver
+            .Generate(
+                state,
+                slots,
+                filter,
+                fromScratch: true,
+                allowedHeights: new HashSet<int> { 0, 1, 2, 3 },
+                randomize: true
+            )
+            .OfType<PassingThrowValue[][]>()
+            .Take(30)
+            .ToArray();
+
+        results.Should().HaveCount(30);
+        results
+            .Select(row => string.Join(",", row[0].Select(cell => cell.Height)))
+            .Distinct()
+            .Should()
+            .HaveCountGreaterThan(1);
+        results.Should().OnlyContain(result => result[0].Count(cell => cell.Height == 0) == 1);
+    }
+
+    [Test]
     public void Filter_Labels_Use_The_Table_Mode_Without_Changing_The_Height()
     {
         var global = PassingSolverFilters.DisplayThrow(2, 2, FeedingThrowDisplay.Mode.Global);

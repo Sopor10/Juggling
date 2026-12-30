@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Siteswaps.Generator.Components.Internal.EasyFilter;
 using Siteswaps.Generator.Components.State;
 using Siteswaps.Generator.Components.State.FilterTrees;
@@ -19,7 +20,8 @@ internal static class PassingBacktrackingSolver
         IReadOnlySet<PassingThrowSlot> adjustable,
         FilterNode? filters,
         bool fromScratch = false,
-        IReadOnlySet<int>? allowedHeights = null
+        IReadOnlySet<int>? allowedHeights = null,
+        bool randomize = false
     )
     {
         var original = state.CaptureThrows();
@@ -80,8 +82,31 @@ internal static class PassingBacktrackingSolver
         var residues = ReachableResidues(variables, cycle);
         var fixedSum = values.SelectMany(row => row).Sum(v => v?.Height ?? 0);
         var nodes = 0;
-        foreach (var result in Search(0, fixedSum))
-            yield return result;
+        var initialValues = values.Select(row => row.ToArray()).ToArray();
+        var initialOccupied = occupied.ToHashSet();
+        while (nodes <= 250_000)
+        {
+            if (randomize)
+                foreach (var variable in variables)
+                    RandomNumberGenerator.Shuffle(variable.Choices.AsSpan());
+
+            var found = false;
+            foreach (var result in Search(0, fixedSum))
+            {
+                yield return result;
+                if (randomize && result is not null)
+                {
+                    found = true;
+                    break;
+                }
+            }
+            if (!randomize || !found)
+                yield break;
+
+            // Start a fresh search after each random result.
+            values = initialValues.Select(row => row.ToArray()).ToArray();
+            occupied = initialOccupied.ToHashSet();
+        }
 
         IEnumerable<PassingThrowValue[][]?> Search(int depth, int sum)
         {

@@ -114,6 +114,7 @@
                     <div class="wizard-field">
                     <ThrowsChipGrid Selected="_allowedThrows" Options="SolverThrows" Label="SolverThrowLabel"
                                     SelectionChanged="SolverThrowsChanged" />
+                    <FeedingThrowDisplayModeToggle Mode="_throwDisplayMode" ModeChanged="OnThrowDisplayModeChanged" />
                     </div>
                         <section class="wizard-field lab-solver" aria-labelledby="lab-solver-title">
                             <div class="lab-solver-heading">
@@ -125,6 +126,10 @@
                                 </button>
                             </div>
                             <p id="lab-solver-help" hidden="@(!_showSolverHelp)">@L["Generate a new pattern using these filters."]</p>
+                            <label class="lab-random-mode">
+                                <input type="checkbox" checked="@_randomGeneration" @onchange="OnRandomGenerationChanged" />
+                                @L["Random generation"]
+                            </label>
                             <FilterList Tree="_solverFilters" ShowHints="false" Edit="EditSolverFilter"
                                         RemoveRequested="RemoveSolverFilter" AddInGroup="AddSolverFilterInGroup"
                                         TreeChanged="ChangeSolverFilters" />
@@ -483,6 +488,14 @@
 
     private void SolverThrowsChanged() => SolverFiltersChanged();
 
+    private bool _randomGeneration = true;
+
+    private void OnRandomGenerationChanged(ChangeEventArgs args)
+    {
+        _randomGeneration = args.Value is true;
+        SolverFiltersChanged();
+    }
+
     [JSInvokable]
     public async Task OnTouchSwipe(bool next)
     {
@@ -717,7 +730,7 @@
         {
             await Task.Yield();
             foreach (var candidate in PassingBacktrackingSolver.Generate(copy, adjustable, filters, fromScratch: true,
-                allowedHeights: _allowedThrows.Select(t => t.Height).ToHashSet()))
+                allowedHeights: _allowedThrows.Select(t => t.Height).ToHashSet(), randomize: _randomGeneration))
             {
                 if (version != _generationVersion || elapsed.Elapsed > TimeSpan.FromSeconds(15))
                     break;
@@ -1580,7 +1593,8 @@
             4,
             _allowedThrows.Select(t => t.Height).Order().ToArray(),
             _resultSetId,
-            VariantIndex
+            VariantIndex,
+            _randomGeneration
         );
         var json = JsonSerializer.Serialize(snapshot, LabJsonContext.Default.LabDeepLinkState);
         var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json))
@@ -1736,6 +1750,7 @@
                 _ => Math.Clamp(state.CellsStep, 0, CellsStepCount - 1),
             };
             _resultSetId = state.ResultSetId;
+            _randomGeneration = state.RandomGeneration ?? true;
             _restoredVariantIndex = state.VariantIndex;
             _visitedCellsSteps.Clear();
             _visitedCellsSteps.Add(0);
@@ -1813,7 +1828,8 @@
         int StepsVersion = 0,
         int[]? AllowedThrowHeights = null,
         string? ResultSetId = null,
-        int VariantIndex = 0
+        int VariantIndex = 0,
+        bool? RandomGeneration = null
     );
 
     [JsonSerializable(typeof(LabDeepLinkState))]

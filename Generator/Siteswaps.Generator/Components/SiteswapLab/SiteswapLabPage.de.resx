@@ -144,4 +144,5 @@
   <data name="{0} results" xml:space="preserve"><value>{0} Ergebnisse</value></data>
   <data name="Load more ({0} of {1})" xml:space="preserve"><value>Mehr laden ({0} von {1})</value></data>
   <data name="Generate variants in the filters tab." xml:space="preserve"><value>Erzeuge Varianten im Filter-Tab.</value></data>
+  <data name="Random generation" xml:space="preserve"><value>Zufällige Generierung</value></data>
 </root>
