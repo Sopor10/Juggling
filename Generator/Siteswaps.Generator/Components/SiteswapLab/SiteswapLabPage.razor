@@ -1078,6 +1078,15 @@
         return people.Select((person, index) =>
         {
             causalStarts.TryGetValue(person.Name, out var clubs);
+            string? startClubsAriaLabel = null;
+            if (clubs is not null)
+            {
+                startClubsAriaLabel = L["Start clubs {0}: left {1}, right {2}", person.Name, clubs.Left, clubs.Right].Value;
+                if (rethrowHands.Contains(index * 2 + 1))
+                    startClubsAriaLabel += $" · {L["Rethrow in left hand"]}";
+                if (rethrowHands.Contains(index * 2))
+                    startClubsAriaLabel += $" · {L["Rethrow in right hand"]}";
+            }
             return new PatternTable.PatternRow(
                 person.Name,
                 Phase: _direct.TimelinePhaseFor(index),
@@ -1085,11 +1094,7 @@
                 LeftClubs: clubs?.Left,
                 RightClubs: clubs?.Right,
                 TimeZone: person.TimeZone,
-                StartClubsAriaLabel: clubs is null
-                    ? null
-                    : L["Start clubs {0}: left {1}, right {2}", person.Name, clubs.Left, clubs.Right].Value
-                        + (rethrowHands.Contains(index * 2 + 1) ? $" · {L["Rethrow in left hand"]}" : "")
-                        + (rethrowHands.Contains(index * 2) ? $" · {L["Rethrow in right hand"]}" : ""),
+                StartClubsAriaLabel: startClubsAriaLabel,
                 LeftRethrow: rethrowHands.Contains(index * 2 + 1),
                 RightRethrow: rethrowHands.Contains(index * 2)
             );

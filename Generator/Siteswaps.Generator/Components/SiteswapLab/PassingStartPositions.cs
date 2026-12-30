@@ -114,41 +114,69 @@ public static class PassingStartPositions
         var scores = new HashSet<(int Person, int Beat)>[allRotations ? period : 1];
         for (var rotation = 0; rotation < scores.Length; rotation++)
         {
-            var rethrows = new HashSet<(int Person, int Beat)>();
-            foreach (var slot in slots)
-            {
-                var beat = (slot.Beat + rotation) % period;
-                var height = heights[slot.Person][beat];
-                var index = indices[(slot.Person, slot.Beat)];
-                long landingIndex;
-                if (height == 0)
-                    landingIndex = index;
-                else
-                {
-                    if (
-                        targets[slot.Person][beat] is not int target
-                        || target < 0
-                        || target >= timeZones.Count
-                    )
-                        return [];
-                    var landingTime = (long)slot.Time + height;
-                    if (landingTime % stretch != phases[target])
-                        return [];
-                    var cycle = landingTime / duration;
-                    var landingBeat = (int)(landingTime % duration) / stretch;
-                    landingIndex = cycle * slots.Length + indices[(target, landingBeat)];
-                }
-                if (
-                    JifDetails::Siteswap.Details.Siteswap.IsRethrowAt(
-                        index,
-                        landingIndex - index,
-                        objects
-                    )
-                )
-                    rethrows.Add((slot.Person, slot.Beat));
-            }
-            scores[rotation] = rethrows;
+            var score = ScoreRotation(slots, indices, phases, heights, targets, rotation, stretch, duration, objects);
+            if (score is null)
+                return [];
+            scores[rotation] = score;
         }
         return scores;
+    }
+
+    private static HashSet<(int Person, int Beat)>? ScoreRotation(
+        Slot[] slots,
+        Dictionary<(int Person, int Beat), int> indices,
+        int[] phases,
+        IReadOnlyList<IReadOnlyList<int>> heights,
+        IReadOnlyList<IReadOnlyList<int?>> targets,
+        int rotation,
+        int stretch,
+        int duration,
+        long objects
+    )
+    {
+        var rethrows = new HashSet<(int Person, int Beat)>();
+        foreach (var slot in slots)
+        {
+            var beat = (slot.Beat + rotation) % heights[0].Count;
+            var height = heights[slot.Person][beat];
+            var index = indices[(slot.Person, slot.Beat)];
+            if (!TryLandingIndex(slot, beat, height, index, slots.Length, indices, phases, targets, stretch, duration, out var landingIndex))
+                return null;
+
+            if (JifDetails::Siteswap.Details.Siteswap.IsRethrowAt(index, landingIndex - index, objects))
+                rethrows.Add((slot.Person, slot.Beat));
+        }
+        return rethrows;
+    }
+
+    private static bool TryLandingIndex(
+        Slot slot,
+        int beat,
+        int height,
+        int index,
+        int slotCount,
+        Dictionary<(int Person, int Beat), int> indices,
+        int[] phases,
+        IReadOnlyList<IReadOnlyList<int?>> targets,
+        int stretch,
+        int duration,
+        out long landingIndex
+    )
+    {
+        landingIndex = index;
+        if (height == 0)
+            return true;
+
+        if (targets[slot.Person][beat] is not int target || target < 0 || target >= phases.Length)
+            return false;
+
+        var landingTime = (long)slot.Time + height;
+        if (landingTime % stretch != phases[target])
+            return false;
+
+        var cycle = landingTime / duration;
+        var landingBeat = (int)(landingTime % duration) / stretch;
+        landingIndex = cycle * slotCount + indices[(target, landingBeat)];
+        return true;
     }
 }
