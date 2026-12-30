@@ -201,7 +201,7 @@
             @if (_cellsStep == 3)
             {
             <div class="wizard-measure">
-                    <div class="lab-passing-overview" style="@($"--lab-period:{_direct.Period}")">
+                    <div class="lab-passing-overview" data-wizard-no-swipe style="@($"--lab-period:{_direct.Period}")">
                         <PatternTable Rows="LabTableRows" Class="lab-pattern-table" RowClass="lab-overview-row"
                                       MetaClass="lab-overview-meta"
                                       StartClubsClass="lab-start-props" StartClubsHandClass="lab-start-props-hand" ThrowsClass="lab-overview-throws">
