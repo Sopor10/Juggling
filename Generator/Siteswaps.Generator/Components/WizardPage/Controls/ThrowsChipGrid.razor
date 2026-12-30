@@ -6,7 +6,7 @@
         <p class="wizard-section-label">@L["Allowed throws"]</p>
     </div>
     <div class="wizard-chip-grid" role="group" aria-label="@L["Allowed throws"]">
-        @foreach (var t in AllThrows)
+        @foreach (var t in Options ?? AllThrows)
         {
             var isActive = Selected.Any(x => x.Height == t.Height);
             <button type="button"
@@ -15,7 +15,7 @@
                     title="@L["{0} (height {1})", t.Name, t.Height]"
                     @onpointerdown:stopPropagation="true"
                     @onclick="() => Toggle(t)">
-                @t.GetDisplayValue(true)
+                @(Label?.Invoke(t) ?? t.GetDisplayValue(true))
             </button>
         }
     </div>
@@ -30,6 +30,12 @@
 
     [Parameter]
     public EventCallback SelectionChanged { get; set; }
+
+    [Parameter]
+    public IEnumerable<Throw>? Options { get; set; }
+
+    [Parameter]
+    public Func<Throw, string>? Label { get; set; }
 
     private IEnumerable<Throw> AllThrows => Throw.All(MaxHeight);
 

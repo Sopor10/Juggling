@@ -21,7 +21,7 @@
            value="@Value.Amount" @oninput="OnAmountChanged" />
     <WizardSelect Id="numThrow"
                   AriaLabel="@L["Throw"]"
-                  Value="@Value.Throw.Height.ToString()"
+                  Value="@ThrowValue"
                   ValueChanged="OnThrowChanged"
                   Options="_throwOptions" />
 </div>
@@ -49,6 +49,17 @@
     [Parameter]
     public int NumberOfJugglers { get; set; } = 2;
 
+    [Parameter]
+    public bool ShowNamedThrows { get; set; }
+
+    private string ThrowLabel(Throw value) =>
+        ShowNamedThrows && value.Height >= 0 && value.Name != value.DisplayValue
+            ? $"{value.Name} ({value.DisplayValue})"
+            : value.GetDisplayValue(true);
+
+    private string ThrowValue => Value.PassTargetIndex is { } target
+        ? $"pass:{target}" : Value.Throw.Height.ToString();
+
     private string ScopeValue =>
         Value.JugglerIndex is { } juggler && juggler < NumberOfJugglers
             ? juggler.ToString()
@@ -61,9 +72,18 @@
 
     protected override void OnParametersSet()
     {
-        _throwOptions = PossibleThrows
-            .Select(t => new WizardSelect.Option(t.Height.ToString(), t.GetDisplayValue(true)))
-            .ToArray();
+        var throws = PossibleThrows
+            .Select(t => new WizardSelect.Option(t.Height.ToString(), ThrowLabel(t)))
+            .ToList();
+        if (ShowNamedThrows)
+        {
+            throws.Add(new WizardSelect.Option("-2", L["Any pass"].Value));
+            for (var target = 0; target < NumberOfJugglers; target++)
+                if (target != Value.JugglerIndex)
+                    throws.Add(new WizardSelect.Option($"pass:{target}",
+                        L["Pass to {0}", (char)('A' + target)].Value));
+        }
+        _throwOptions = throws;
         RefreshScopeOptions();
     }
 
@@ -85,7 +105,11 @@
     private async Task OnScopeChanged(string value)
     {
         int? juggler = value == "global" ? null : int.Parse(value);
-        await Update(Value with { JugglerIndex = juggler });
+        await Update(Value with
+        {
+            JugglerIndex = juggler,
+            PassTargetIndex = Value.PassTargetIndex == juggler ? null : Value.PassTargetIndex,
+        });
     }
 
     private async Task OnTypeChanged(string value)
@@ -106,12 +130,23 @@
 
     private async Task OnThrowChanged(string value)
     {
+        if (value.StartsWith("pass:", StringComparison.Ordinal)
+            && int.TryParse(value[5..], out var target))
+        {
+            await Update(Value with { Throw = Throw.AnyPass, PassTargetIndex = target });
+            return;
+        }
+        if (value == "-2")
+        {
+            await Update(Value with { Throw = Throw.AnyPass, PassTargetIndex = null });
+            return;
+        }
         if (
             int.TryParse(value, out var height)
             && PossibleThrows.FirstOrDefault(t => t.Height == height) is { } t
         )
         {
-            await Update(Value with { Throw = t });
+            await Update(Value with { Throw = t, PassTargetIndex = null });
         }
     }
 

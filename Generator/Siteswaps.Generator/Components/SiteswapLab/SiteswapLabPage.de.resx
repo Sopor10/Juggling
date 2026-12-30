@@ -103,4 +103,46 @@
   <data name="Left hand" xml:space="preserve"><value>Linke Hand</value></data>
   <data name="Move hand up" xml:space="preserve"><value>Hand nach oben verschieben</value></data>
   <data name="Move hand down" xml:space="preserve"><value>Hand nach unten verschieben</value></data>
+  <data name="Resolve landing collisions" xml:space="preserve"><value>Landekollisionen lösen</value></data>
+  <data name="Auto solve help" xml:space="preserve"><value>Hilfe zur automatischen Lösung</value></data>
+  <data name="Only local 3s may change. Filters use local throw heights." xml:space="preserve"><value>Nur lokale 3er dürfen sich ändern. Die Filter verwenden lokale Wurfhöhen.</value></data>
+  <data name="Throw filter" xml:space="preserve"><value>Wurffilter</value></data>
+  <data name="Throws with collisions" xml:space="preserve"><value>Würfe mit Kollisionen</value></data>
+  <data name="All throws" xml:space="preserve"><value>Alle Würfe</value></data>
+  <data name="Everyone" xml:space="preserve"><value>Alle Personen</value></data>
+  <data name="Height" xml:space="preserve"><value>Höhe</value></data>
+  <data name="Any height" xml:space="preserve"><value>Beliebige Höhe</value></data>
+  <data name="Auto solve" xml:space="preserve"><value>Automatisch lösen</value></data>
+  <data name="No solution for this club count and selection. Change the club count or select more throws." xml:space="preserve"><value>Für diese Keulenzahl und Auswahl gibt es keine Lösung. Ändere die Keulenzahl oder wähle weitere Würfe aus.</value></data>
+  <data name="Landing collisions resolved." xml:space="preserve"><value>Landekollisionen gelöst.</value></data>
+  <data name="Number of clubs" xml:space="preserve"><value>Anzahl der Keulen</value></data>
+  <data name="Fixed" xml:space="preserve"><value>Fest</value></data>
+  <data name="Generate variants" xml:space="preserve"><value>Varianten erzeugen</value></data>
+  <data name="Compare variants" xml:space="preserve"><value>Varianten vergleichen</value></data>
+  <data name="Previous variant" xml:space="preserve"><value>Vorherige Variante</value></data>
+  <data name="Next variant" xml:space="preserve"><value>Nächste Variante</value></data>
+  <data name="Variant" xml:space="preserve"><value>Variante</value></data>
+  <data name="Original" xml:space="preserve"><value>Original</value></data>
+  <data name="Keep variant" xml:space="preserve"><value>Variante übernehmen</value></data>
+  <data name="Restore original" xml:space="preserve"><value>Original wiederherstellen</value></data>
+  <data name="Generating variants…" xml:space="preserve"><value>Varianten werden erzeugt …</value></data>
+  <data name="Found {0} variants so far." xml:space="preserve"><value>Bisher {0} Varianten gefunden.</value></data>
+  <data name="Found {0} variants." xml:space="preserve"><value>{0} Varianten gefunden.</value></data>
+  <data name="No variant found. Change the filters or fixed throws." xml:space="preserve"><value>Keine Variante gefunden. Ändere die Filter oder die festen Würfe.</value></data>
+  <data name="Variant kept." xml:space="preserve"><value>Variante übernommen.</value></data>
+  <data name="Filters" xml:space="preserve"><value>Filter</value></data>
+  <data name="Generate a new pattern using these filters." xml:space="preserve"><value>Erzeuge mit diesen Filtern ein neues Muster.</value></data>
+  <data name="No variant found. Change the filters." xml:space="preserve"><value>Keine Variante gefunden. Ändere die Filter.</value></data>
+  <data name="Variants and editing" xml:space="preserve"><value>Varianten und Bearbeitung</value></data>
+  <data name="Generate" xml:space="preserve"><value>Generieren</value></data>
+  <data name="Variants" xml:space="preserve"><value>Varianten</value></data>
+  <data name="Open variant {0}" xml:space="preserve"><value>Variante {0} öffnen</value></data>
+  <data name="Variant {0}" xml:space="preserve"><value>Variante {0}</value></data>
+  <data name="Jugglers" xml:space="preserve"><value>Jongleure</value></data>
+  <data name="TimeZone help" xml:space="preserve"><value>Hilfe zu TimeZones</value></data>
+  <data name="Any filters?" xml:space="preserve"><value>Filter hinzufügen?</value></data>
+  <data name="{0} results" xml:space="preserve"><value>{0} Ergebnisse</value></data>
+  <data name="Load more ({0} of {1})" xml:space="preserve"><value>Mehr laden ({0} von {1})</value></data>
+  <data name="Generate variants in the filters tab." xml:space="preserve"><value>Erzeuge Varianten im Filter-Tab.</value></data>
+  <data name="Random generation" xml:space="preserve"><value>Zufällige Generierung</value></data>
 </root>

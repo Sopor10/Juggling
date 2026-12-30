@@ -142,7 +142,7 @@ internal static partial class GenerationWorkflowUrlState
             NewPatternFilterInformation pattern => new Filter(
                 "pattern",
                 Heights: pattern.Pattern.Select(x => x.Height).ToArray(),
-                Rotation: pattern.Rotation.Value,
+                Rotation: pattern.PatternRotation.Value,
                 Include: pattern.IsIncludePattern,
                 LocallyValid: pattern.IsValidLocally
             ),

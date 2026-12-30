@@ -17,6 +17,9 @@ public static class EasyNumberFilter
         /// </summary>
         public int? JugglerIndex { get; set; }
 
+        /// <summary>When set, counts passes to this juggler.</summary>
+        public int? PassTargetIndex { get; set; }
+
         public string Display() =>
             JugglerIndex is { } juggler
                 ? $"{Type} {Amount} {Throw.DisplayValue} juggler {(char)('A' + juggler)}"

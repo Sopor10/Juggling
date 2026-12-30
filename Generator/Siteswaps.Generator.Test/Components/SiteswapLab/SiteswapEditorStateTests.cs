@@ -8,6 +8,159 @@ namespace Siteswaps.Generator.Test.Components.SiteswapLab;
 [TestFixture]
 public class PassingEditorStateTests
 {
+    [Test]
+    public void Auto_Solve_Variations_Produce_Distinct_Valid_Patterns()
+    {
+        var patterns = new HashSet<string>();
+        for (var variation = 1; variation <= 10; variation++)
+        {
+            var state = new PassingEditorState();
+            state.InitializeThrowsForFirstEntry();
+            var adjustable = Enumerable
+                .Range(0, state.People.Count)
+                .SelectMany(person =>
+                    Enumerable
+                        .Range(0, state.Period)
+                        .Select(beat => new PassingThrowSlot(person, beat))
+                )
+                .ToHashSet();
+
+            var solved = state.TrySolveCollisions(adjustable, 9, variation: variation);
+
+            solved.Should().BeTrue();
+            state.CollisionTargets.Should().BeEmpty();
+            state
+                .People.SelectMany(person => person.Cells)
+                .Sum(cell => cell.Height)
+                .Should()
+                .Be(90);
+            patterns.Add(state.Notation);
+        }
+
+        patterns.Should().HaveCountGreaterThan(1);
+    }
+
+    [Test]
+    public void Auto_Solve_Rejects_Forbidden_Heights_On_Fixed_Throws()
+    {
+        var state = new PassingEditorState("531");
+
+        var solved = state.TrySolveCollisions(
+            new HashSet<PassingThrowSlot> { new(0, 1) },
+            3,
+            new HashSet<int> { 5 }
+        );
+
+        solved.Should().BeFalse();
+        state.People[0].Cells.Select(cell => cell.Height).Should().Equal(5, 3, 1);
+    }
+
+    [Test]
+    public void Auto_Solve_Does_Not_Use_Forbidden_Heights_For_Adjustable_Throws()
+    {
+        var state = new PassingEditorState("531");
+
+        var solved = state.TrySolveCollisions(
+            new HashSet<PassingThrowSlot> { new(0, 1) },
+            4,
+            new HashSet<int> { 3, 6 }
+        );
+
+        solved.Should().BeFalse();
+        state.People[0].Cells.Select(cell => cell.Height).Should().Equal(5, 3, 1);
+    }
+
+    [Test]
+    public void Auto_Solve_Uses_The_Requested_Club_Count()
+    {
+        var state = new PassingEditorState("531");
+
+        var solved = state.TrySolveCollisions(new HashSet<PassingThrowSlot> { new(0, 1) }, 4);
+
+        solved.Should().BeTrue();
+        state.People[0].Cells.Sum(cell => cell.Height).Should().Be(12);
+        state.CollisionTargets.Should().BeEmpty();
+    }
+
+    [Test]
+    public void Auto_Solve_Leaves_State_Unchanged_When_Club_Count_Is_Unreachable()
+    {
+        var state = new PassingEditorState("531");
+        var notation = state.Notation;
+
+        var solved = state.TrySolveCollisions(new HashSet<PassingThrowSlot> { new(0, 1) }, 10);
+
+        solved.Should().BeFalse();
+        state.Notation.Should().Be(notation);
+    }
+
+    [Test]
+    public void Auto_Solve_Adjusts_A_Local_Three_Around_A_Fixed_Throw()
+    {
+        var state = new PassingEditorState("531");
+        state.SetHeight(0, 0, 4);
+        state.CollisionTargets.Should().NotBeEmpty();
+
+        var solved = state.TrySolveCollisions(
+            new HashSet<PassingThrowSlot> { new(0, 0), new(0, 1) },
+            3
+        );
+
+        solved.Should().BeTrue();
+        state.People[0].Cells.Select(cell => cell.Height).Should().Equal(4, 4, 1);
+        state.CollisionTargets.Should().BeEmpty();
+    }
+
+    [Test]
+    public void Auto_Solve_Cannot_Change_A_Non_Three_Even_When_Selected()
+    {
+        var state = new PassingEditorState("531");
+
+        var solved = state.TrySolveCollisions(new HashSet<PassingThrowSlot> { new(0, 0) }, 4);
+
+        solved.Should().BeFalse();
+        state.People[0].Cells.Select(cell => cell.Height).Should().Equal(5, 3, 1);
+    }
+
+    [Test]
+    public void Auto_Solve_Changes_Only_An_Allowed_Target()
+    {
+        var state = new PassingEditorState();
+        state.InitializeThrowsForFirstEntry();
+        state.SetTarget(1, 0, 2).Should().BeTrue();
+        var heights = state
+            .People.SelectMany(person => person.Cells)
+            .Select(cell => cell.Height)
+            .ToArray();
+
+        var solved = state.TrySolveCollisions(new HashSet<PassingThrowSlot> { new(1, 0) }, 9);
+
+        solved.Should().BeTrue();
+        state.CollisionTargets.Should().BeEmpty();
+        state.People[1].Cells[0].TargetPerson.Should().Be(1);
+        state.People[2].Cells[0].TargetPerson.Should().Be(2);
+        state
+            .People.SelectMany(person => person.Cells)
+            .Select(cell => cell.Height)
+            .Should()
+            .Equal(heights);
+    }
+
+    [Test]
+    public void Auto_Solve_Leaves_State_Unchanged_When_Fixed_Throws_Collide()
+    {
+        var state = new PassingEditorState();
+        state.InitializeThrowsForFirstEntry();
+        state.SetTarget(1, 0, 2).Should().BeTrue();
+        var notation = state.Notation;
+
+        var solved = state.TrySolveCollisions(new HashSet<PassingThrowSlot> { new(0, 0) }, 9);
+
+        solved.Should().BeFalse();
+        state.Notation.Should().Be(notation);
+        state.CollisionTargets.Should().NotBeEmpty();
+    }
+
     private static PassingEditorState CreateThreePersonIndexTimeZoneState()
     {
         var state = new PassingEditorState("531");

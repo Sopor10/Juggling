@@ -13,12 +13,18 @@ else
     <div class="wizard-filter-groups" role="list">
         @RenderNode(Tree.Root!, isRoot: true)
     </div>
-    <p class="wizard-filters-hint">@L["Groups can mix AND/OR and nest inside each other."]</p>
+    @if (ShowHints)
+    {
+        <p class="wizard-filters-hint">@L["Groups can mix AND/OR and nest inside each other."]</p>
+    }
 }
 
 @code {
     [Parameter, EditorRequired]
     public FilterTree Tree { get; set; } = new(null);
+
+    [Parameter]
+    public bool ShowHints { get; set; } = true;
 
     [Parameter]
     public EventCallback<WizardFilterEntry> Edit { get; set; }
@@ -140,6 +146,19 @@ else
             EasyNumberFilter.NumberFilterType.AtLeast => L["At least"].Value,
             _ => "",
         };
+        if (filter.Throw.Height == -2 && filter.PassTargetIndex is null)
+        {
+            return filter.JugglerIndex is { } source
+                ? L["{0} {1} passes · juggler {2}", comparison, filter.Amount, ((char)('A' + source)).ToString()].Value
+                : L["{0} {1} passes", comparison, filter.Amount].Value;
+        }
+        if (filter.PassTargetIndex is { } target)
+        {
+            var destination = ((char)('A' + target)).ToString();
+            return filter.JugglerIndex is { } source
+                ? L["{0} {1} passes · {2} → {3}", comparison, filter.Amount, ((char)('A' + source)).ToString(), destination].Value
+                : L["{0} {1} passes to {2}", comparison, filter.Amount, destination].Value;
+        }
         var core = $"{comparison} {filter.Amount}× {filter.Throw.GetDisplayValue(true)}";
         return filter.JugglerIndex is { } juggler
             ? L["{0} · juggler {1}", core, (char)('A' + juggler)].Value
@@ -156,5 +175,7 @@ else
     }
 
     private string DescribeState(EasyStateFilter.StateFilter filter) =>
-        L["State · {0}", filter.Notation()];
+        filter.JugglerIndex is { } juggler
+            ? L["State · {0} · juggler {1}", filter.Notation(), (char)('A' + juggler)]
+            : L["State · {0}", filter.Notation()];
 }

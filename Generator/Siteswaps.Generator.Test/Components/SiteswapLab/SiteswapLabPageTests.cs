@@ -42,23 +42,17 @@ public class SiteswapLabPageTests
             .Contain(
                 "<label class=\"wizard-sr-only\" for=\"@_inputId\">@ValueAccessibleName</label>"
             );
-        stepper.Should().NotContain("aria-label=\"@ValueAccessibleName\"");
         stepper.Should().Contain("disabled=\"@(Value <= Min)\"");
         stepper.Should().Contain("disabled=\"@(Value >= Max)\"");
-        page.Should().Contain("<PeriodStepper Value=\"_direct.People.Count\"");
-        page.Should().Contain("<PeriodStepper Value=\"_direct.Period\"");
-        page.Should().Contain("Remove person, People");
-        page.Should().Contain("Add person, People");
-        page.Should().Contain("Remove last beat, Period");
-        page.Should().Contain("Append beat, Period");
+        page.Should()
+            .Contain(
+                "<JugglerPicker Value=\"_direct.People.Count\" ValueChanged=\"SetPersonCount\""
+            );
+        page.Should().Contain("<PeriodStepper Value=\"_direct.Period\" ValueChanged=\"SetPeriod\"");
         page.Should()
             .Contain(
                 "role=\"alert\">Dieses Muster hat keinen periodisch darstellbaren JIF-Prop-Fluss: @_passingJifError</p>"
             );
-        page.Should().NotContain("lab-diagnostics");
-        page.Should().NotContain("Pattern needs attention");
-        page.Should().NotContain("lab-statusbar");
-        page.Should().NotContain("Clubs / average");
     }
 
     [Test]
@@ -97,98 +91,38 @@ public class SiteswapLabPageTests
         page.Should().Contain("class=\"lab-timezone-row\"");
         page.Should().Contain("class=\"lab-timezone-marker\"");
         page.Should().Contain("lab-timezone-cell-active");
-        page.Should().Contain("class=\"lab-timezone-row-label\"");
-        page.Should().NotContain("class=\"lab-timezone-card\"");
-        page.Should().NotContain("@L[\"TimeZone {0}\", timeZoneIndex]");
-        page.Should().Contain("People in the same timezone throw synchronously");
+        page.Should().Contain("aria-expanded=\"@(_showTimeZoneHelp ? \"true\" : \"false\")\"");
         page.Should().Contain("@onclick=\"() => CycleTimeZone(personIndex)\"");
-        page.Should().Contain("private void CycleTimeZone(int person)");
-        page.Should()
-            .Contain(
-                "_direct.CycleTimeZone(person);\n        RebuildLayoutForCurrentPreset();\n        InvalidatePatternData();\n        SaveStateToUrl();"
-            );
-        page.Should().Contain("private void OnThrowDisplayModeChanged(");
-        page.Should().Contain("_throwDisplayMode = mode;\n        SaveStateToUrl();");
-        page.Should().Contain("OnTimeZoneRowKeyDown");
-        page.Should().Contain("{0}, TimeZone {1}. Tap for next phase.");
-        page.Should().Contain("class=\"lab-timezones\"");
-        page.Should().NotContain("lab-timezone-arrows");
-        page.Should().NotContain("LabTimeZoneArrowPath");
-        page.Should().NotContain("lab-timezone-token");
-        page.Should().NotContain("lab-timezone-person");
-        page.Should().Contain("lab-timezone-cell lab-timezone-cell-active");
-        page.Should().Contain("class=\"lab-timezone-phase-marker\"");
-        page.Should().NotContain("CyclePersonForTimeZone");
-        page.Should().NotContain("DisplayedPersonForTimeZone");
-        page.Should().NotContain("PeopleInTimeZone");
-        page.Should().NotContain("lab-timezone-shared");
-        page.Should().Contain("<FeedingThrowChipRow");
+        page.Should().Contain("_direct.CycleTimeZone(person);");
+        page.Should().Contain("RelabelSolverFilters();");
         page.Should()
             .Contain(
                 "<FeedingThrowDisplayModeToggle Mode=\"_throwDisplayMode\" ModeChanged=\"OnThrowDisplayModeChanged\" />"
             );
         page.Should().Contain("<PatternTable Rows=\"LabTableRows\"");
-        page.Should().Contain("private IReadOnlyList<PatternTable.PatternRow> LabTableRows");
-        page.Should().Contain("CausalStartProps");
-        page.Should().Contain("GeneratorStorageJsonContext.Default.SettingsDto");
         page.Should().Contain("<PassingThrowEditor");
-        page.Should().Contain("lab-overview-meta");
-        page.Should().Contain("Increase=\"IncreaseSelectedHeight\"");
-        page.Should().Contain("Decrease=\"DecreaseSelectedHeight\"");
-        page.Should().NotContain("class=\"lab-selected-cell\"");
-        page.Should().NotContain("class=\"lab-height-editor\"");
-        page.Should().NotContain("class=\"lab-target-editor\"");
-        page.Should().Contain("Targets=");
-        page.Should().Contain("TargetSelected=");
-        page.Should().Contain("SelectedTargetPillsFor");
-        page.Should().NotContain("class=\"feeding-throw-mode\"");
-        page.Should().NotContain("Select a throw above to see where it lands and edit it.");
-        page.Should().NotContain("AdjustPassingHeightByPeriod");
-        page.Should().NotContain("SetPassingTarget(");
         page.Should().Contain("<PassistAnimation");
-        page.Should().Contain("JugglerNames=");
-        page.Should().Contain("LayoutPoses=\"_layoutPoses\"");
-        page.Should().Contain("OnChipClicked");
-        page.Should().NotContain("EnableDragDrop");
-        page.Should().Contain("HasSelection");
-        page.Should().NotContain("class=\"lab-palette\"");
-        page.Should().NotContain("Tap a throw to select it. Drag to change where it lands.");
-        page.Should().NotContain("class=\"lab-throws-hint\"");
-        page.Should().NotContain("ChipClicked=\"beat => _direct.SelectCell");
     }
 
     [Test]
-    public void Cells_Renders_Two_Step_Wizard_And_Initializes_Throws_On_Entry()
+    public void Cells_Renders_Four_Step_Wizard_And_Initializes_Throws_On_Entry()
     {
         var page = ReadGeneratorSource(
             Path.Combine("Components", "SiteswapLab", "SiteswapLabPage.razor")
         );
-
-        page.Should().Contain("<ProgressDots Total=\"2\"");
+        page.Should().Contain("<ProgressDots Total=\"4\"");
         page.Should().Contain("wizard-swipe-hint");
         page.Should().Contain("wizard-sr-only");
         page.Should().Contain("Step {0} / {1}: {2}");
-        page.Should().Contain("People + TimeZones");
-        page.Should().Contain("Next: {0}");
         page.Should().Contain("wizard-next-preview");
         page.Should().Contain("WizardShellSections.Footer");
-        page.Should().Contain("<WizardStepPanel StepIndex=\"0\" IsActive=\"@IsStepActive(0)\">");
-        page.Should().Contain("<WizardStepPanel StepIndex=\"1\" IsActive=\"@IsStepActive(1)\">");
-        page.Should().Contain("class=\"wizard-steps\"");
-        page.Should().NotContain("class=\"siteswap-lab\"");
-        page.Should().NotContain("lab-steps");
-        page.Should().Contain("IsStepActive");
-        page.Should()
-            .NotContain("@if (_cellsStep == 0)\n            {\n                <WizardStepPanel");
-        page.Should().Contain("EnterThrowsStep");
+        for (var step = 0; step < 4; step++)
+            page.Should()
+                .Contain(
+                    $"<WizardStepPanel StepIndex=\"{step}\" IsActive=\"@IsStepActive({step})\">"
+                );
         page.Should().Contain("_direct.InitializeThrowsForFirstEntry()");
-        page.Should().Contain("_direct.SelectCell(0, 0)");
         page.Should().Contain("ReturnToPeopleStep");
-        page.Should().NotContain("_cellsStep == 1 ? \"wizard-invisible\"");
-        page.Should().NotContain("lab-step-hint");
-        page.Should().NotContain("lab-wizard-nav");
-        page.Should().NotContain("Reset to 3-person local-3 feed");
-        page.Should().NotContain("ApplyNormalFeedPreset");
     }
 
     [Test]
@@ -256,9 +190,8 @@ public class SiteswapLabPageTests
     public void Throws_Step_Shows_Starting_Clubs_And_Rotation_Controls()
     {
         var page = ReadGeneratorSource(
-                Path.Combine("Components", "SiteswapLab", "SiteswapLabPage.razor")
-            )
-            .Replace("\r\n", "\n", StringComparison.Ordinal);
+            Path.Combine("Components", "SiteswapLab", "SiteswapLabPage.razor")
+        );
         var css = ReadGeneratorSource(
             Path.Combine("Components", "SiteswapLab", "SiteswapLabPage.razor.css")
         );
@@ -266,17 +199,12 @@ public class SiteswapLabPageTests
         page.Should().Contain("class=\"lab-overview-rotation\"");
         page.Should().Contain("@onclick=\"() => Rotate(1)\"");
         page.Should().Contain("@onclick=\"() => Rotate(-1)\"");
-        page.Should().Contain("private void Rotate(int steps)");
-        page.Should()
-            .Contain(
-                "_direct.Rotate(steps);\n        InvalidatePatternData();\n        SaveStateToUrl();"
-            );
-        page.Should().Contain("Rotate starting position");
+        page.Should().Contain("_direct.Rotate(steps);");
+        page.Should().Contain("InvalidateEditedVariant();");
         page.Should().Contain("StartClubsClass=\"lab-start-props\"");
         page.Should().Contain("CausalStartProps");
         page.Should().Contain("LeftClubs: clubs?.Left");
         page.Should().Contain("RightClubs: clubs?.Right");
-        page.Should().Contain("Start clubs");
         css.Should().Contain(".lab-start-props");
         css.Should().Contain(".lab-rotate");
     }

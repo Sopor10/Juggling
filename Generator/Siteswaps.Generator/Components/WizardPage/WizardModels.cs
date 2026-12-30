@@ -114,7 +114,7 @@ public sealed class WizardState
         AllowedThrows.RemoveAll(t => t.Height > MaxThrowHeight);
     }
 
-    private static List<Throw> DefaultThrows() =>
+    internal static List<Throw> DefaultThrows() =>
         new()
         {
             Throw.Zip,

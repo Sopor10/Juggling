@@ -71,6 +71,12 @@
     [Parameter]
     public int NumberOfJugglers { get; set; } = 2;
 
+    [Parameter]
+    public bool LocalJugglerPatternsOnly { get; set; }
+
+    [Parameter]
+    public bool ShowNamedThrows { get; set; }
+
     private int _activeSlotIndex;
     private IJSObjectReference? _jsModule;
     private string? _focusTargetId;
@@ -79,7 +85,12 @@
     private IEnumerable<Throw> PaletteThrows =>
         WizardPatternFilterUi.WithDontCarePalette(PossibleThrows);
 
-    private static string PaletteLabel(Throw t) => WizardPatternFilterUi.Label(t);
+    private string PaletteLabel(Throw t)
+    {
+        if (ShowNamedThrows && t.Height >= 0 && t.Name != t.DisplayValue)
+            return $"{t.Name} ({t.DisplayValue})";
+        return WizardPatternFilterUi.Label(t);
+    }
 
     protected override void OnInitialized()
     {
@@ -110,11 +121,12 @@
     }
 
     private IEnumerable<PatternRotation> RotationOptions =>
-        Enumerable
-            .Range(0, NumberOfJugglers)
-            .Select(x => new PatternRotation(x))
-            .Prepend(PatternRotation.Local)
-            .Prepend(PatternRotation.Global);
+        LocalJugglerPatternsOnly
+            ? Enumerable.Range(0, NumberOfJugglers).Select(x => new PatternRotation(x))
+            : Enumerable.Range(0, NumberOfJugglers)
+                .Select(x => new PatternRotation(x))
+                .Prepend(PatternRotation.Local)
+                .Prepend(PatternRotation.Global);
 
     private void RefreshRotationOptions()
     {
@@ -131,10 +143,12 @@
             _ => L["Local – juggler {0}", r.Display],
         };
 
-    private int ComputeLength(PatternRotation rotation) =>
-        rotation == PatternRotation.Global
-            ? Math.Max(1, Period)
-            : Math.Max(1, new Period(Period).GetLocalPeriod(NumberOfJugglers).Value);
+    private int ComputeLength(PatternRotation rotation)
+    {
+        if (LocalJugglerPatternsOnly || rotation == PatternRotation.Global)
+            return Math.Max(1, Period);
+        return Math.Max(1, new Period(Period).GetLocalPeriod(NumberOfJugglers).Value);
+    }
 
     private void ResizePatternToCurrentLength()
     {
