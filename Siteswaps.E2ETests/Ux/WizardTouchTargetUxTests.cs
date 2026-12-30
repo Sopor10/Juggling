@@ -110,10 +110,11 @@ public class WizardTouchTargetUxTests : E2ETestBase
 
         async Task Touch(string type, double? x)
         {
-            object points = x.HasValue
-                ? new[] { new { x = x.Value, y } }
-                : Array.Empty<object>();
-            await cdp.SendAsync("Input.dispatchTouchEvent", new Dictionary<string, object> { ["type"] = type, ["touchPoints"] = points });
+            object points = x.HasValue ? new[] { new { x = x.Value, y } } : Array.Empty<object>();
+            await cdp.SendAsync(
+                "Input.dispatchTouchEvent",
+                new Dictionary<string, object> { ["type"] = type, ["touchPoints"] = points }
+            );
         }
 
         // Separate the handles before dragging the upper one.
@@ -124,9 +125,13 @@ public class WizardTouchTargetUxTests : E2ETestBase
         {
             await Touch("touchStart", X(from));
             await Touch("touchMove", X(to));
-            await Assertions.Expect(wizard.ClubsEcho).ToContainTextAsync(to.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            await Assertions
+                .Expect(wizard.ClubsEcho)
+                .ToContainTextAsync(to.ToString(System.Globalization.CultureInfo.InvariantCulture));
             await Touch("touchEnd", null);
-            await Assertions.Expect(wizard.DualRangeInputs.Nth(1)).ToHaveValueAsync(to.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            await Assertions
+                .Expect(wizard.DualRangeInputs.Nth(1))
+                .ToHaveValueAsync(to.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         await cdp.DetachAsync();
