@@ -114,7 +114,17 @@ public static class PassingStartPositions
         var scores = new HashSet<(int Person, int Beat)>[allRotations ? period : 1];
         for (var rotation = 0; rotation < scores.Length; rotation++)
         {
-            var score = ScoreRotation(slots, indices, phases, heights, targets, rotation, stretch, duration, objects);
+            var score = ScoreRotation(
+                slots,
+                indices,
+                phases,
+                heights,
+                targets,
+                rotation,
+                stretch,
+                duration,
+                objects
+            );
             if (score is null)
                 return [];
             scores[rotation] = score;
@@ -140,10 +150,30 @@ public static class PassingStartPositions
             var beat = (slot.Beat + rotation) % heights[0].Count;
             var height = heights[slot.Person][beat];
             var index = indices[(slot.Person, slot.Beat)];
-            if (!TryLandingIndex(slot, beat, height, index, slots.Length, indices, phases, targets, stretch, duration, out var landingIndex))
+            if (
+                !TryLandingIndex(
+                    slot,
+                    beat,
+                    height,
+                    index,
+                    slots.Length,
+                    indices,
+                    phases,
+                    targets,
+                    stretch,
+                    duration,
+                    out var landingIndex
+                )
+            )
                 return null;
 
-            if (JifDetails::Siteswap.Details.Siteswap.IsRethrowAt(index, landingIndex - index, objects))
+            if (
+                JifDetails::Siteswap.Details.Siteswap.IsRethrowAt(
+                    index,
+                    landingIndex - index,
+                    objects
+                )
+            )
                 rethrows.Add((slot.Person, slot.Beat));
         }
         return rethrows;
