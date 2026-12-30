@@ -25,7 +25,8 @@ public sealed class SiteswapLabStartupTests
         shell.WaitForAssertion(() =>
         {
             shell.FindAll(".lab-timezone-table tbody tr").Should().HaveCount(3);
-            shell.FindAll(".lab-config .wizard-stepper-btn").Should().HaveCount(4);
+            shell.FindAll(".wizard-field .wizard-stepper-btn").Should().HaveCount(4);
+            shell.FindAll(".lab-timezone-table tbody button").Should().HaveCount(3);
         });
     }
 
