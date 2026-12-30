@@ -12,7 +12,9 @@ public sealed class FeedingKeyboardTests : E2ETestBase
     {
         await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
         var page = session.Page;
-        await page.GotoAsync(new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "siteswap-lab").AbsoluteUri);
+        await page.GotoAsync(
+            new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "siteswap-lab").AbsoluteUri
+        );
         await FeedingLabNavigation.OpenEditorAsync(page);
 
         var chips = page.Locator(".lab-passing-overview button.feeding-beat");
