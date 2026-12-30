@@ -202,23 +202,16 @@ internal static class PassingBacktrackingSolver
     {
         if (filter.JugglerIndex is { } person && (person < 0 || person >= values.Length))
             return false;
-        var minimum = 0;
-        var unknown = 0;
-        for (var personIndex = 0; personIndex < values.Length; personIndex++)
-        {
-            if (filter.JugglerIndex is { } source && source != personIndex)
-                continue;
-            foreach (var cell in values[personIndex])
-            {
-                if (filter.Throw.Height == -2 && (filter.PassTargetIndex == personIndex))
-                    continue;
-                if (cell is null)
-                    unknown++;
-                else if (MatchesNumberCell(filter, cell.Value, personIndex))
-                    minimum++;
-            }
-        }
-        var maximum = minimum + unknown;
+        var cells = Enumerable
+            .Range(0, values.Length)
+            .Where(person => filter.JugglerIndex is null || filter.JugglerIndex == person)
+            .Where(person => filter.Throw.Height != -2 || filter.PassTargetIndex != person)
+            .SelectMany(person => values[person].Select(cell => (Person: person, Cell: cell)))
+            .ToArray();
+        var minimum = cells.Count(item =>
+            item.Cell is { } cell && MatchesNumberCell(filter, cell, item.Person)
+        );
+        var maximum = minimum + cells.Count(item => item.Cell is null);
         return filter.Type switch
         {
             EasyNumberFilter.NumberFilterType.Exactly => minimum <= filter.Amount
