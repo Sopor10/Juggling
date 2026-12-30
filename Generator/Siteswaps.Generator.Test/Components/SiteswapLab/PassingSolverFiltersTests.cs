@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Siteswaps.Generator.Components.Feeding;
 using Siteswaps.Generator.Components.Internal.EasyFilter;
 using Siteswaps.Generator.Components.SiteswapLab;
 using Siteswaps.Generator.Components.State;
@@ -10,6 +11,16 @@ namespace Siteswaps.Generator.Test.Components.SiteswapLab;
 [TestFixture]
 public class PassingSolverFiltersTests
 {
+    [Test]
+    public void Filter_Labels_Use_The_Table_Mode_Without_Changing_The_Height()
+    {
+        var global = PassingSolverFilters.DisplayThrow(2, 2, FeedingThrowDisplay.Mode.Global);
+        var local = PassingSolverFilters.DisplayThrow(2, 2, FeedingThrowDisplay.Mode.Local);
+
+        global.Should().Be(new Throw(global.Name, 2, "2"));
+        local.Should().Be(new Throw(global.Name, 2, "1"));
+    }
+
     [Test]
     public void Number_Filters_Respect_Person_Scope_And_Groups()
     {

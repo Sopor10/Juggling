@@ -24,40 +24,62 @@ internal static class PassingSolverFilters
         return new Throw(name, height, label);
     }
 
-    public static FilterNode? Relabel(FilterNode? node, int scale) =>
-        node is null ? null : RelabelNode(node, scale);
+    public static Throw DisplayThrow(int height, int scale, Feeding.FeedingThrowDisplay.Mode mode)
+    {
+        var local = LocalThrow(height, scale);
+        return local with
+        {
+            DisplayValue = Feeding.FeedingThrowDisplay.Format(height, scale, mode),
+        };
+    }
 
-    private static FilterNode RelabelNode(FilterNode node, int scale) =>
+    public static FilterNode? Relabel(
+        FilterNode? node,
+        int scale,
+        Feeding.FeedingThrowDisplay.Mode mode
+    ) => node is null ? null : RelabelNode(node, scale, mode);
+
+    private static FilterNode RelabelNode(
+        FilterNode node,
+        int scale,
+        Feeding.FeedingThrowDisplay.Mode mode
+    ) =>
         node switch
         {
             AndNode andNode => new AndNode(
-                andNode.Children.Select(child => RelabelNode(child, scale)).ToImmutableList()
+                andNode.Children.Select(child => RelabelNode(child, scale, mode)).ToImmutableList()
             ),
             OrNode orNode => new OrNode(
-                orNode.Children.Select(child => RelabelNode(child, scale)).ToImmutableList()
+                orNode.Children.Select(child => RelabelNode(child, scale, mode)).ToImmutableList()
             ),
             FilterLeaf leaf when leaf.Filter is WizardIdentifiedFilter identified => new FilterLeaf(
                 identified with
                 {
-                    Inner = RelabelFilter(identified.Inner, scale),
+                    Inner = RelabelFilter(identified.Inner, scale, mode),
                 }
             ),
             _ => node,
         };
 
-    private static IFilterInformation RelabelFilter(IFilterInformation filter, int scale) =>
+    private static IFilterInformation RelabelFilter(
+        IFilterInformation filter,
+        int scale,
+        Feeding.FeedingThrowDisplay.Mode mode
+    ) =>
         filter switch
         {
             EasyNumberFilter.NumberFilter number => number with
             {
                 Throw =
-                    number.Throw.Height < 0 ? number.Throw : LocalThrow(number.Throw.Height, scale),
+                    number.Throw.Height < 0
+                        ? number.Throw
+                        : DisplayThrow(number.Throw.Height, scale, mode),
             },
             NewPatternFilterInformation pattern => pattern with
             {
                 Pattern = pattern
                     .Pattern.Select(value =>
-                        value.Height < 0 ? value : LocalThrow(value.Height, scale)
+                        value.Height < 0 ? value : DisplayThrow(value.Height, scale, mode)
                     )
                     .ToList(),
             },

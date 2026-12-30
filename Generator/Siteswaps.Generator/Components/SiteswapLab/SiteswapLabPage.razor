@@ -348,7 +348,7 @@
             }
         </WizardStepPanel>
     </div>
-    <FilterBottomSheet @ref="_solverSheet" AllowedThrows="_allowedThrows"
+    <FilterBottomSheet @ref="_solverSheet" AllowedThrows="FilterThrows"
                                                Period="@_direct.Period"
                                                NumberOfJugglers="@_direct.People.Count" ShowThrowNames="false" LocalJugglerPatternsOnly="true" ShowNamedThrows="true"
                                                FilterAdded="SolverFilterAdded" FilterEdited="SolverFilterEdited"
@@ -525,9 +525,13 @@
         .Select(height => PassingSolverFilters.LocalThrow(height, _direct.ActiveTimeZoneCount))
         .ToArray();
 
+    private IReadOnlyList<Throw> FilterThrows => _allowedThrows
+        .Select(t => PassingSolverFilters.DisplayThrow(t.Height, _direct.ActiveTimeZoneCount, _throwDisplayMode))
+        .ToArray();
+
     private void RelabelSolverFilters()
     {
-        _solverFilters = new FilterTree(PassingSolverFilters.Relabel(_solverFilters.Root, _direct.ActiveTimeZoneCount));
+        _solverFilters = new FilterTree(PassingSolverFilters.Relabel(_solverFilters.Root, _direct.ActiveTimeZoneCount, _throwDisplayMode));
         var heights = _allowedThrows.Select(t => t.Height).ToHashSet();
         _allowedThrows.Clear();
         _allowedThrows.AddRange(SolverThrows.Where(t => heights.Contains(t.Height)));
@@ -1080,6 +1084,7 @@
     private void OnThrowDisplayModeChanged(FeedingThrowDisplay.Mode mode)
     {
         _throwDisplayMode = mode;
+        RelabelSolverFilters();
         SaveStateToUrl();
     }
 
@@ -1567,8 +1572,9 @@
             _allowedThrows.Clear();
             allowedHeights ??= WizardState.DefaultThrows().Select(t => t.Height).ToHashSet();
             _allowedThrows.AddRange(SolverThrows.Where(t => allowedHeights.Contains(t.Height)));
+            _throwDisplayMode = FeedingThrowDisplay.ParseMode(state.DisplayMode);
             _solverFilters = new FilterTree(PassingSolverFilters.Relabel(
-                WizardUrlState.FromDto(state.SolverFilters), _direct.ActiveTimeZoneCount));
+                WizardUrlState.FromDto(state.SolverFilters), _direct.ActiveTimeZoneCount, _throwDisplayMode));
             _nextSolverFilterId = WizardFilterTree.Leaves(_solverFilters)
                 .Select(leaf => (leaf.Filter as WizardIdentifiedFilter)?.Id ?? 0)
                 .DefaultIfEmpty(0).Max() + 1;
@@ -1641,7 +1647,6 @@
                 _direct.ClearSelection();
             }
 
-            _throwDisplayMode = FeedingThrowDisplay.ParseMode(state.DisplayMode);
             _layoutPreset = state.LayoutPreset is "circle" or "w-v" or "custom"
                 ? state.LayoutPreset
                 : "w-v";
