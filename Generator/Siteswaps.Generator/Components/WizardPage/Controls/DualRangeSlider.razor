@@ -17,14 +17,14 @@
                min="@LowerBound" max="@UpperBound" step="1" value="@_a"
                aria-label="@(_a <= _b ? MinLabel : MaxLabel)"
                @onpointerdown:stopPropagation="true"
-               @oninput="OnAInput" />
+               @onchange="OnAInput" />
         <label class="wizard-sr-only" for="@($"{Id}-b")">@MaxLabel</label>
         <input @ref="_bInputRef" id="@($"{Id}-b")" type="range"
                class="wizard-dualrange-input wizard-dualrange-input-b @_bRoleClass"
                min="@LowerBound" max="@UpperBound" step="1" value="@_b"
                aria-label="@(_b < _a ? MinLabel : MaxLabel)"
                @onpointerdown:stopPropagation="true"
-               @oninput="OnBInput" />
+               @onchange="OnBInput" />
     </div>
     <div class="wizard-dualrange-bounds">
         <span>@LowerBound</span><span>@UpperBound</span>

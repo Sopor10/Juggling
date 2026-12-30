@@ -90,6 +90,53 @@ public class WizardTouchTargetUxTests : E2ETestBase
         await WizardUxGeometry.AssertWebkitThumbMinSizeAsync(page, ".wizard-dualrange-input");
     }
 
+    [Test]
+    public async Task Clubs_DualRange_Supports_Repeated_Touch_Drags()
+    {
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        var page = session.Page;
+        await WizardUxGeometry.EnsureMobileViewportAsync(page);
+        var wizard = await page.OpenWizardAsync(E2EBaseUrl.FromFixture(Host.Fixture));
+        await wizard.WaitUntilLoadedAsync();
+        await wizard.ClickNextAsync();
+        await wizard.ExpectStepAsync(1);
+
+        var track = wizard.DualRangeTrackWrap;
+        await track.ScrollIntoViewIfNeededAsync();
+        var box = (await track.BoundingBoxAsync())!;
+        var y = box.Y + box.Height / 2;
+        double X(int value) => box.X + 20 + (box.Width - 40) * (value - 2) / 28;
+        var cdp = await session.Context.NewCDPSessionAsync(page);
+
+        async Task Touch(string type, double? x)
+        {
+            object points = x.HasValue ? new[] { new { x = x.Value, y } } : Array.Empty<object>();
+            await cdp.SendAsync(
+                "Input.dispatchTouchEvent",
+                new Dictionary<string, object> { ["type"] = type, ["touchPoints"] = points }
+            );
+        }
+
+        // Separate the handles before dragging the upper one.
+        await Touch("touchStart", X(20));
+        await Touch("touchEnd", null);
+        await Assertions.Expect(wizard.ClubsEcho).ToContainTextAsync("20");
+        foreach (var (from, to) in new[] { (20, 12), (12, 23), (23, 16) })
+        {
+            await Touch("touchStart", X(from));
+            await Touch("touchMove", X(to));
+            await Assertions
+                .Expect(wizard.ClubsEcho)
+                .ToContainTextAsync(to.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            await Touch("touchEnd", null);
+            await Assertions
+                .Expect(wizard.DualRangeInputs.Nth(1))
+                .ToHaveValueAsync(to.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        await cdp.DetachAsync();
+    }
+
     /// <summary>Summary: Default 5–7 clubs must keep both range values bound to the visible controls.</summary>
     [Test]
     public async Task Clubs_DualRange_Default_Is_Inclusive_Five_To_Seven()
