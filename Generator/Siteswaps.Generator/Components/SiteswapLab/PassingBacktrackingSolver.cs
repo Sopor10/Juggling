@@ -84,7 +84,7 @@ internal static class PassingBacktrackingSolver
         var nodes = 0;
         var initialValues = values.Select(row => row.ToArray()).ToArray();
         var initialOccupied = occupied.ToHashSet();
-        while (nodes <= 250_000)
+        while (true)
         {
             if (randomize)
                 foreach (var variable in variables)
