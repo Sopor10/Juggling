@@ -87,7 +87,7 @@ public sealed class StepClubsThrowsInteractionTests
                 .Add(component => component.MaxLabel, "Clubs maximum")
         );
 
-        await cut.Find("input[aria-label='Clubs minimum']").InputAsync("6");
+        await cut.Find("input[aria-label='Clubs minimum']").ChangeAsync("6");
 
         await DesignFixtureTestSupport.VerifyHtmlAsync(cut);
     }
