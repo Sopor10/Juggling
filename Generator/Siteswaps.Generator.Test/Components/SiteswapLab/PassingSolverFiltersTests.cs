@@ -13,6 +13,30 @@ namespace Siteswaps.Generator.Test.Components.SiteswapLab;
 public class PassingSolverFiltersTests
 {
     [Test]
+    public void Exhaustive_Search_Continues_Beyond_The_Old_Step_Limit()
+    {
+        var state = new PassingEditorState("000000000");
+        var slots = Enumerable
+            .Range(0, state.Period)
+            .Select(beat => new PassingThrowSlot(0, beat))
+            .ToHashSet();
+
+        var count = PassingBacktrackingSolver
+            .Generate(
+                state,
+                slots,
+                null,
+                fromScratch: true,
+                allowedHeights: Enumerable.Range(0, 9).ToHashSet()
+            )
+            .OfType<PassingThrowValue[][]>()
+            .Take(100_000)
+            .Count();
+
+        count.Should().Be(100_000);
+    }
+
+    [Test]
     public void Random_Search_Returns_Varied_Results_That_Match_The_Filter()
     {
         var state = new PassingEditorState("000");

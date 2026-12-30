@@ -846,6 +846,45 @@ button:disabled {
     gap: .4rem;
 }
 .lab-solver-heading h2 { margin: 0; }
+.lab-search-limits {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .75rem 1.5rem;
+    min-width: 0;
+    margin: 1rem 0;
+    padding: .75rem 1rem 1rem;
+    border: 1px solid var(--decision-color-border-subtle);
+    border-radius: 12px;
+    background: var(--decision-color-surface-card);
+}
+.lab-search-limits legend {
+    float: none;
+    width: auto;
+    margin: 0;
+    padding: 0 .35rem;
+    color: var(--decision-color-brand-strong);
+    font-size: .9rem;
+    font-weight: 700;
+}
+.lab-search-limit {
+    display: grid;
+    gap: .25rem;
+    min-width: 0;
+    text-align: center;
+    color: var(--decision-color-text-strong);
+    font-weight: 600;
+}
+.lab-search-limit ::deep .wizard-period-value {
+    width: 6rem;
+}
+.lab-search-status {
+    padding: .65rem .85rem;
+    border: 1px solid var(--decision-color-border-subtle);
+    border-radius: 10px;
+    background: var(--decision-color-surface-card);
+    color: var(--decision-color-text-strong);
+}
 .lab-variant-list {
     display: grid;
     gap: .85rem;
