@@ -216,41 +216,49 @@ internal static class PassingSolverFilters
     private static bool MatchesState(EasyStateFilter.StateFilter filter, PassingEditorState state)
     {
         var cycle = state.Period * state.ActiveTimeZoneCount;
-        return Enumerable
-            .Range(0, cycle)
-            .Any(start =>
+        return Enumerable.Range(0, cycle).Any(start => MatchesStateAt(filter, state, start, cycle));
+    }
+
+    private static bool MatchesStateAt(
+        EasyStateFilter.StateFilter filter,
+        PassingEditorState state,
+        int start,
+        int cycle
+    )
+    {
+        var occupied = new bool[filter.Items.Length];
+        foreach (var person in state.People)
+        {
+            for (var beat = 0; beat < state.Period; beat++)
             {
-                var occupied = new bool[filter.Items.Length];
-                foreach (var person in state.People)
-                    for (var beat = 0; beat < state.Period; beat++)
+                var height = person.Cells[beat].Height;
+                var source = beat * state.ActiveTimeZoneCount + person.TimeZone;
+                MarkLandings(occupied, source, height, start, cycle);
+            }
+        }
+        return filter
+            .Items.Select(
+                (value, index) =>
+                    value switch
                     {
-                        var height = person.Cells[beat].Height;
-                        var source = beat * state.ActiveTimeZoneCount + person.TimeZone;
-                        for (
-                            var previous = source - cycle;
-                            previous + height >= start;
-                            previous -= cycle
-                        )
-                        {
-                            if (previous >= start)
-                                continue;
-                            var landing = previous + height - start;
-                            if (landing >= 0 && landing < occupied.Length)
-                                occupied[landing] = true;
-                        }
+                        StateValue.Occupied => occupied[index],
+                        StateValue.Free => !occupied[index],
+                        _ => true,
                     }
-                return filter
-                    .Items.Select(
-                        (value, index) =>
-                            value switch
-                            {
-                                StateValue.Occupied => occupied[index],
-                                StateValue.Free => !occupied[index],
-                                _ => true,
-                            }
-                    )
-                    .All(match => match);
-            });
+            )
+            .All(match => match);
+    }
+
+    private static void MarkLandings(bool[] occupied, int source, int height, int start, int cycle)
+    {
+        for (var previous = source - cycle; previous + height >= start; previous -= cycle)
+        {
+            if (previous >= start)
+                continue;
+            var landing = previous + height - start;
+            if (landing >= 0 && landing < occupied.Length)
+                occupied[landing] = true;
+        }
     }
 
     public static HashSet<int> ForbiddenHeights(FilterNode? node) =>

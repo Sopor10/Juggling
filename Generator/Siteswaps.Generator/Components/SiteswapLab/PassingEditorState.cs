@@ -186,11 +186,13 @@ public sealed class PassingEditorState
     internal void RestoreThrows(PassingThrowValue[][] values)
     {
         for (var person = 0; person < _people.Count; person++)
-        for (var beat = 0; beat < Period; beat++)
         {
-            var cell = _people[person].MutableCells[beat];
-            cell.Height = values[person][beat].Height;
-            cell.TargetPerson = values[person][beat].TargetPerson;
+            for (var beat = 0; beat < Period; beat++)
+            {
+                var cell = _people[person].MutableCells[beat];
+                cell.Height = values[person][beat].Height;
+                cell.TargetPerson = values[person][beat].TargetPerson;
+            }
         }
         LastTargetAdjustment = null;
         ThrowsInitialized = true;
@@ -215,6 +217,8 @@ public sealed class PassingEditorState
     }
 
     /// <summary>Resolves collisions using only the allowed throws. The club count is optional.</summary>
+    // The assignment and height allocation algorithms share a cost matrix.
+#pragma warning disable S3776
     public bool TrySolveCollisions(
         IReadOnlySet<PassingThrowSlot> adjustable,
         int? clubCount = null,
@@ -269,7 +273,7 @@ public sealed class PassingEditorState
         // Prefer keeping the partner, then the height, then smaller height changes.
         const long impossible = 1_000_000_000_000;
         var count = pending.Count;
-        var random = variation == 0 ? null : new Random(variation);
+        var random = variation == 0 ? null : new VariationNoise(variation);
         var heightWeight = (long)count * MaxThrowHeight + 1;
         var targetWeight = (count + 1L) * heightWeight + (long)count * MaxThrowHeight + 1;
         var costs = new long[count, count];
@@ -322,41 +326,43 @@ public sealed class PassingEditorState
             return false;
 
         var chosenHeights = AllocateHeights(
-            matching,
-            forbiddenHeights,
-            minimumHeights,
-            maximumHeights,
-            pending,
-            requiredHeight,
-            fixedHeight,
-            Period * ActiveTimeZoneCount,
-            variation
+            new(
+                matching,
+                forbiddenHeights,
+                new(minimumHeights, maximumHeights),
+                pending,
+                requiredHeight,
+                fixedHeight,
+                Period * ActiveTimeZoneCount,
+                variation
+            )
         );
         if (chosenHeights is null)
         {
             // Try assignments with the lowest and highest possible total heights.
             for (var direction = 0; direction < 2 && chosenHeights is null; direction++)
             {
-                var alternativeCosts = new long[count, count];
-                for (var row = 0; row < count; row++)
-                for (var column = 0; column < count; column++)
-                    alternativeCosts[row, column] =
-                        maximumHeights[row, column] < 0 ? impossible
-                        : direction == 0 ? minimumHeights[row, column]
-                        : MaxThrowHeight - maximumHeights[row, column];
+                var alternativeCosts = AlternativeCosts(
+                    count,
+                    maximumHeights,
+                    minimumHeights,
+                    direction,
+                    impossible
+                );
                 var alternative = MinimumCostAssignment(alternativeCosts, impossible);
                 if (alternative is null)
                     continue;
                 chosenHeights = AllocateHeights(
-                    alternative,
-                    forbiddenHeights,
-                    minimumHeights,
-                    maximumHeights,
-                    pending,
-                    requiredHeight,
-                    fixedHeight,
-                    Period * ActiveTimeZoneCount,
-                    variation
+                    new(
+                        alternative,
+                        forbiddenHeights,
+                        new(minimumHeights, maximumHeights),
+                        pending,
+                        requiredHeight,
+                        fixedHeight,
+                        Period * ActiveTimeZoneCount,
+                        variation
+                    )
                 );
                 if (chosenHeights is not null)
                     matching = alternative;
@@ -377,18 +383,57 @@ public sealed class PassingEditorState
         return true;
     }
 
-    private static int[]? AllocateHeights(
+    private long[,] AlternativeCosts(
+        int count,
+        int[,] maximum,
+        int[,] minimum,
+        int direction,
+        long impossible
+    )
+    {
+        var costs = new long[count, count];
+        for (var row = 0; row < count; row++)
+        {
+            for (var column = 0; column < count; column++)
+            {
+                if (maximum[row, column] < 0)
+                    costs[row, column] = impossible;
+                else if (direction == 0)
+                    costs[row, column] = minimum[row, column];
+                else
+                    costs[row, column] = MaxThrowHeight - maximum[row, column];
+            }
+        }
+        return costs;
+    }
+
+    private sealed record HeightBounds(int[,] Minimum, int[,] Maximum);
+
+    private sealed record HeightAllocation(
         int[] assignment,
         IReadOnlySet<int>? forbiddenHeights,
-        int[,] minimumHeights,
-        int[,] maximumHeights,
+        HeightBounds bounds,
         List<PassingEditorLanding> pending,
         int? requiredHeight,
         int fixedHeight,
         int cycle,
-        int variation
-    )
+        int Variation
+    );
+
+    private static int[]? AllocateHeights(HeightAllocation allocation)
     {
+        var (
+            assignment,
+            forbiddenHeights,
+            bounds,
+            pending,
+            requiredHeight,
+            fixedHeight,
+            cycle,
+            variation
+        ) = allocation;
+        var minimumHeights = bounds.Minimum;
+        var maximumHeights = bounds.Maximum;
         var count = assignment.Length;
         var minimumTotal = Enumerable
             .Range(0, count)
@@ -408,7 +453,7 @@ public sealed class PassingEditorState
         var previous = Enumerable.Repeat(int.MaxValue, units + 1).ToArray();
         previous[0] = 0;
         var choices = new int[count, units + 1];
-        var random = variation == 0 ? null : new Random(variation);
+        var random = variation == 0 ? null : new VariationNoise(variation);
         var weight = count * 3 + 1;
         for (var row = 0; row < count; row++)
         {
@@ -538,6 +583,8 @@ public sealed class PassingEditorState
         }
         return result;
     }
+
+#pragma warning restore S3776
 
     public string Notation =>
         string.Join(

@@ -191,8 +191,8 @@
                             @if (_solverVariants.Count > 1)
                             {
                                 <div class="lab-variant-controls" role="group" aria-label="@L["Compare variants"]">
-                                    <button type="button" class="wizard-btn-ghost" disabled="@(_variantIndex == 0)"
-                                            aria-label="@L["Previous variant"]" @onclick="() => ShowSolverVariant(_variantIndex - 1)">◄</button>
+                                    <button type="button" class="wizard-btn-ghost" disabled="@(VariantIndex == 0)"
+                                            aria-label="@L["Previous variant"]" @onclick="() => ShowSolverVariant(VariantIndex - 1)">◄</button>
                                     <label>@L["Variant"]
                                         <select @bind="VariantIndex" @bind:after="ShowSelectedVariant">
                                             <option value="0">@L["Original"]</option>
@@ -202,9 +202,9 @@
                                             }
                                         </select>
                                     </label>
-                                    <button type="button" class="wizard-btn-ghost" disabled="@(_variantIndex >= _solverVariants.Count - 1)"
-                                            aria-label="@L["Next variant"]" @onclick="() => ShowSolverVariant(_variantIndex + 1)">►</button>
-                                    <button type="button" class="wizard-btn-ghost" disabled="@(_variantIndex == 0)"
+                                    <button type="button" class="wizard-btn-ghost" disabled="@(VariantIndex >= _solverVariants.Count - 1)"
+                                            aria-label="@L["Next variant"]" @onclick="() => ShowSolverVariant(VariantIndex + 1)">►</button>
+                                    <button type="button" class="wizard-btn-ghost" disabled="@(VariantIndex == 0)"
                                             @onclick="KeepSolverVariant">@L["Keep variant"]</button>
                                     <button type="button" class="wizard-btn-ghost" @onclick="CancelSolverVariants">@L["Restore original"]</button>
                                 </div>
@@ -476,25 +476,34 @@
     [JSInvokable]
     public async Task OnTouchSwipe(bool next)
     {
-        if (_generatingVariants || _solverSheet?.IsOpen == true)
+        if (_generatingVariants || _solverSheet is { IsOpen: true })
             return;
         if (next)
         {
-            if (_cellsStep == 0)
-                OpenFilterStep();
-            else if (_cellsStep == 1)
-            {
-                if (_solverVariants.Count > 1)
-                    SelectCellsStep(2);
-                else if (_allowedThrows.Count > 0)
-                    await GenerateSolverVariants();
-            }
-            else if (_cellsStep == 2 && _solverVariants.Count > 1)
-                OpenGeneratedVariant(_variantIndex > 0 ? _variantIndex : 1);
+            await AdvanceOnSwipe();
         }
         else if (_cellsStep > 0)
             ReturnToPeopleStep();
         await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task AdvanceOnSwipe()
+    {
+        switch (_cellsStep)
+        {
+            case 0:
+                OpenFilterStep();
+                break;
+            case 1 when _solverVariants.Count > 1:
+                SelectCellsStep(2);
+                break;
+            case 1 when _allowedThrows.Count > 0:
+                await GenerateSolverVariants();
+                break;
+            case 2 when _solverVariants.Count > 1:
+                OpenGeneratedVariant(Math.Max(1, VariantIndex));
+                break;
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -517,7 +526,10 @@
                 await _swipeModule.DisposeAsync();
             }
         }
-        catch (JSDisconnectedException) { }
+        catch (JSDisconnectedException)
+        {
+            // The browser has already disconnected.
+        }
         _swipeReference?.Dispose();
     }
 
@@ -587,7 +599,7 @@
         _generationVersion++;
         _generatingVariants = false;
         _solverVariants.Clear();
-        _variantIndex = 0;
+        VariantIndex = 0;
         _solverMessage = null;
         SaveStateToUrl();
     }
@@ -597,15 +609,9 @@
     private int _visibleVariantCount = VariantBatchSize;
     private void LoadMoreVariants() =>
         _visibleVariantCount = Math.Min(_visibleVariantCount + VariantBatchSize, _solverVariants.Count - 1);
-    private int _variantIndex;
+    private int VariantIndex { get; set; }
     private int _generationVersion;
     private bool _generatingVariants;
-
-    private int VariantIndex
-    {
-        get => _variantIndex;
-        set => _variantIndex = value;
-    }
 
     private static string SolverVariantKey(PassingThrowValue[][] values) =>
         string.Join("|", values.SelectMany(row => row).Select(cell => $"{cell.Height}:{cell.TargetPerson}"));
@@ -642,7 +648,7 @@
                 }
                 if (seen.Add(SolverVariantKey(candidate)))
                     variants.Add(candidate);
-                if (variants.Count > 500)
+                if (seen.Count == 500)
                     break;
             }
 
@@ -654,7 +660,7 @@
             _solverVariants.AddRange(variants);
             if (variants.Count > 1)
             {
-                _variantIndex = 0;
+                VariantIndex = 0;
                 _visitedCellsSteps.Remove(3);
                 _visitedCellsSteps.Add(2);
                 _cellsStep = 2;
@@ -706,13 +712,13 @@
         SaveStateToUrl();
     }
 
-    private void ShowSelectedVariant() => ShowSolverVariant(_variantIndex);
+    private void ShowSelectedVariant() => ShowSolverVariant(VariantIndex);
 
     private void ShowSolverVariant(int index)
     {
         if (index < 0 || index >= _solverVariants.Count)
             return;
-        _variantIndex = index;
+        VariantIndex = index;
         _direct.RestoreThrows(_solverVariants[index]);
         InvalidatePatternData(keepSolverVariants: true);
         SaveStateToUrl();
@@ -721,7 +727,7 @@
     private void KeepSolverVariant()
     {
         _solverVariants.Clear();
-        _variantIndex = 0;
+        VariantIndex = 0;
         _solverMessage = L["Variant kept."].Value;
         SaveStateToUrl();
     }
@@ -730,7 +736,7 @@
     {
         ShowSolverVariant(0);
         _solverVariants.Clear();
-        _variantIndex = 0;
+        VariantIndex = 0;
         _solverMessage = null;
     }
 
@@ -971,7 +977,7 @@
             _generationVersion++;
             _generatingVariants = false;
             _solverVariants.Clear();
-            _variantIndex = 0;
+            VariantIndex = 0;
         }
         _patternDataIsCurrent = false;
         _passingDiagramIsCurrent = false;
@@ -980,10 +986,10 @@
 
     private void InvalidateEditedVariant()
     {
-        if (_variantIndex >= 0 && _variantIndex < _solverVariants.Count)
+        if (VariantIndex >= 0 && VariantIndex < _solverVariants.Count)
         {
-            _solverVariants[_variantIndex] = _direct.CaptureThrows();
-            _variantRows.Remove(_variantIndex);
+            _solverVariants[VariantIndex] = _direct.CaptureThrows();
+            _variantRows.Remove(VariantIndex);
             InvalidatePatternData(keepSolverVariants: true);
         }
         else
@@ -1581,9 +1587,9 @@
             _automaticPassFilters.Clear();
             _automaticOutgoingPassFilters.Clear();
             var synchronousPairs = SynchronousPairs();
-            foreach (var leaf in WizardFilterTree.Leaves(_solverFilters))
+            foreach (var filter in WizardFilterTree.Leaves(_solverFilters).Select(leaf => leaf.Filter))
             {
-                if (leaf.Filter is WizardIdentifiedFilter outgoing
+                if (filter is WizardIdentifiedFilter outgoing
                     && outgoing.Inner is EasyNumberFilter.NumberFilter
                     {
                         Type: EasyNumberFilter.NumberFilterType.Exactly,
@@ -1594,7 +1600,7 @@
                     }
                     && outgoingSource is 1 or 2)
                     _automaticOutgoingPassFilters.TryAdd(outgoingSource, outgoing.Id);
-                if (leaf.Filter is WizardIdentifiedFilter identified
+                if (filter is WizardIdentifiedFilter identified
                     && identified.Inner is EasyNumberFilter.NumberFilter
                     {
                         Type: EasyNumberFilter.NumberFilterType.Exactly,

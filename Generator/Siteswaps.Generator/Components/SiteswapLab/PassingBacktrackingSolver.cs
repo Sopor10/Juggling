@@ -12,7 +12,8 @@ internal static class PassingBacktrackingSolver
 
     private sealed record Variable(PassingThrowSlot Slot, Choice[] Choices);
 
-    // A null result lets the caller yield to the UI during a long search.
+    /// <summary>A null result lets the caller yield to the UI during a long search.</summary>
+#pragma warning disable S3776
     public static IEnumerable<PassingThrowValue[][]?> Generate(
         PassingEditorState state,
         IReadOnlySet<PassingThrowSlot> adjustable,
@@ -27,43 +28,46 @@ internal static class PassingBacktrackingSolver
         var variables = new List<Variable>();
 
         for (var person = 0; person < state.People.Count; person++)
-        for (var beat = 0; beat < state.Period; beat++)
         {
-            var slot = new PassingThrowSlot(person, beat);
-            var cell = original[person][beat];
-            if (adjustable.Contains(slot) && (fromScratch || state.CanAutoSolveThrow(person, beat)))
+            for (var beat = 0; beat < state.Period; beat++)
             {
-                var choices = (
-                    from height in Enumerable.Range(0, state.MaxThrowHeight + 1)
-                    where allowedHeights is null || allowedHeights.Contains(height)
-                    from target in state.AvailableTargetsFor(person, beat, height)
-                    where ChoiceAllowed(filters, person, target, height)
-                    orderby fromScratch
-                        ? 0
-                        : (
-                            height == cell.Height && target == cell.TargetPerson ? 0 : 1
-                        ), fromScratch ? 0 : (target == cell.TargetPerson ? 0 : 1), fromScratch
-                        ? height
-                        : Math.Abs(height - cell.Height), height, target
-                    select new Choice(
-                        height,
-                        target,
-                        new(target, state.LandingBeatForHeight(person, beat, height))
-                    )
-                ).ToArray();
-                variables.Add(new(slot, choices));
-                continue;
-            }
-
-            if (
-                cell.TargetPerson is not { } fixedTarget
-                || !state.AvailableTargetsFor(person, beat, cell.Height).Contains(fixedTarget)
-                || !occupied.Add(
-                    new(fixedTarget, state.LandingBeatForHeight(person, beat, cell.Height))
+                var slot = new PassingThrowSlot(person, beat);
+                var cell = original[person][beat];
+                if (
+                    adjustable.Contains(slot)
+                    && (fromScratch || state.CanAutoSolveThrow(person, beat))
                 )
-            )
-                yield break;
-            values[person][beat] = cell;
+                {
+                    var choices = (
+                        from height in Enumerable.Range(0, state.MaxThrowHeight + 1)
+                        where allowedHeights is null || allowedHeights.Contains(height)
+                        from target in state.AvailableTargetsFor(person, beat, height)
+                        where ChoiceAllowed(filters, person, target, height)
+                        orderby ChangeRank(fromScratch, cell, height, target), TargetRank(
+                            fromScratch,
+                            cell,
+                            target
+                        ), HeightRank(fromScratch, cell, height), height, target
+                        select new Choice(
+                            height,
+                            target,
+                            new(target, state.LandingBeatForHeight(person, beat, height))
+                        )
+                    ).ToArray();
+                    variables.Add(new(slot, choices));
+                    continue;
+                }
+
+                if (
+                    cell.TargetPerson is not { } fixedTarget
+                    || !state.AvailableTargetsFor(person, beat, cell.Height).Contains(fixedTarget)
+                    || !occupied.Add(
+                        new(fixedTarget, state.LandingBeatForHeight(person, beat, cell.Height))
+                    )
+                )
+                    yield break;
+                values[person][beat] = cell;
+            }
         }
 
         // Fill the most constrained slots first.
@@ -124,6 +128,20 @@ internal static class PassingBacktrackingSolver
             }
         }
     }
+#pragma warning restore S3776
+
+    private static int ChangeRank(
+        bool fromScratch,
+        PassingThrowValue cell,
+        int height,
+        int target
+    ) => fromScratch || (height == cell.Height && target == cell.TargetPerson) ? 0 : 1;
+
+    private static int TargetRank(bool fromScratch, PassingThrowValue cell, int target) =>
+        fromScratch || target == cell.TargetPerson ? 0 : 1;
+
+    private static int HeightRank(bool fromScratch, PassingThrowValue cell, int height) =>
+        fromScratch ? height : Math.Abs(height - cell.Height);
 
     private static bool ChoiceAllowed(FilterNode? node, int source, int target, int height) =>
         node switch
@@ -196,13 +214,7 @@ internal static class PassingBacktrackingSolver
                     continue;
                 if (cell is null)
                     unknown++;
-                else if (
-                    filter.Throw.Height == -2
-                        ? cell.Value.TargetPerson is { } target
-                            && target != personIndex
-                            && (filter.PassTargetIndex is null || target == filter.PassTargetIndex)
-                        : cell.Value.Height == filter.Throw.Height
-                )
+                else if (MatchesNumberCell(filter, cell.Value, personIndex))
                     minimum++;
             }
         }
@@ -215,6 +227,19 @@ internal static class PassingBacktrackingSolver
             EasyNumberFilter.NumberFilterType.AtLeast => maximum >= filter.Amount,
             _ => false,
         };
+    }
+
+    private static bool MatchesNumberCell(
+        EasyNumberFilter.NumberFilter filter,
+        PassingThrowValue cell,
+        int source
+    )
+    {
+        if (filter.Throw.Height != -2)
+            return cell.Height == filter.Throw.Height;
+        return cell.TargetPerson is { } target
+            && target != source
+            && (filter.PassTargetIndex is null || target == filter.PassTargetIndex);
     }
 
     private static bool PatternCanMatch(
@@ -234,28 +259,42 @@ internal static class PassingBacktrackingSolver
         var certain = false;
         for (var offset = 0; offset < period; offset++)
         {
-            var can = true;
-            var must = true;
-            for (var index = 0; index < filter.Pattern.Count; index++)
-            {
-                var height = filter.Pattern[index].Height;
-                if (height == -1)
-                    continue;
-                var cell = values[person][(index + offset) % period];
-                if (cell is null)
-                    must = false;
-                else if (height < 0)
-                {
-                    var isSelf = cell.Value.TargetPerson == person;
-                    if ((height == -3 && !isSelf) || (height == -2 && isSelf))
-                        can = false;
-                }
-                else if (cell.Value.Height != height)
-                    can = false;
-            }
+            var (can, must) = PatternAtOffset(filter, values[person], person, period, offset);
             possible |= can;
             certain |= can && must;
         }
         return filter.IsIncludePattern ? possible : !certain;
     }
+
+    private static (bool Can, bool Must) PatternAtOffset(
+        NewPatternFilterInformation filter,
+        PassingThrowValue?[] row,
+        int person,
+        int period,
+        int offset
+    )
+    {
+        var can = true;
+        var must = true;
+        for (var index = 0; index < filter.Pattern.Count; index++)
+        {
+            var height = filter.Pattern[index].Height;
+            if (height == -1)
+                continue;
+            var cell = row[(index + offset) % period];
+            if (cell is null)
+                must = false;
+            else if (!MatchesPatternCell(height, cell.Value, person))
+                can = false;
+        }
+        return (can, must);
+    }
+
+    private static bool MatchesPatternCell(int height, PassingThrowValue cell, int person) =>
+        height switch
+        {
+            -3 => cell.TargetPerson == person,
+            -2 => cell.TargetPerson != person,
+            _ => cell.Height == height,
+        };
 }

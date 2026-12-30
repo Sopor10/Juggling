@@ -143,10 +143,12 @@
             _ => L["Local – juggler {0}", r.Display],
         };
 
-    private int ComputeLength(PatternRotation rotation) =>
-        LocalJugglerPatternsOnly ? Math.Max(1, Period) : rotation == PatternRotation.Global
-            ? Math.Max(1, Period)
-            : Math.Max(1, new Period(Period).GetLocalPeriod(NumberOfJugglers).Value);
+    private int ComputeLength(PatternRotation rotation)
+    {
+        if (LocalJugglerPatternsOnly || rotation == PatternRotation.Global)
+            return Math.Max(1, Period);
+        return Math.Max(1, new Period(Period).GetLocalPeriod(NumberOfJugglers).Value);
+    }
 
     private void ResizePatternToCurrentLength()
     {
