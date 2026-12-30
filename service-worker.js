@@ -1,4 +1,4 @@
-/* Manifest version: BSZ1SSmk */
+/* Manifest version: oxlpEa9G */
 // Caution! Be sure you understand the caveats before publishing an application with
 // offline support. See https://aka.ms/blazor-offline-considerations
 
@@ -40,24 +40,34 @@ async function onInstall(event) {
         .filter(asset => offlineAssetsInclude.some(pattern => pattern.test(asset.url)))
         .filter(asset => !offlineAssetsExclude.some(pattern => pattern.test(asset.url)));
     const cache = await caches.open(cacheName);
-    const html = assets.filter(asset => asset.url.endsWith('.html'));
-    const requests = assets.filter(asset => !asset.url.endsWith('.html'))
-        .map(asset => new Request(asset.url, { integrity: asset.hash, cache: 'no-cache' }));
-    await cache.addAll(requests);
 
-    // CDNs may inject scripts into HTML responses. Fetch the published
-    // byte-for-byte copies and cache them under their original URLs.
-    for (const asset of html) {
-        const response = await fetch(new Request(asset.url + '.dat', {
-            integrity: asset.hash, cache: 'no-cache'
+    // Some CDNs retain unversioned files across deployments even when a
+    // request asks for revalidation. Use the manifest version in the download
+    // URL and keep the original URL as the offline cache key.
+    const downloads = await Promise.all(assets.map(async asset => {
+        const originalUrl = new URL(asset.url, baseUrl);
+        const downloadUrl = new URL(originalUrl);
+        const isHtml = asset.url.endsWith('.html');
+        if (isHtml) downloadUrl.pathname += '.dat';
+        downloadUrl.searchParams.set('asset-version', self.assetsManifest.version);
+
+        const response = await fetch(new Request(downloadUrl.href, {
+            integrity: asset.hash,
+            cache: 'no-cache'
         }));
         if (!response.ok) throw new Error('Could not install ' + asset.url);
+
+        if (!isHtml) return [originalUrl.href, response];
+
+        // HTML copies preserve the published bytes when a CDN rewrites HTML.
         const headers = new Headers(response.headers);
         headers.set('Content-Type', 'text/html; charset=utf-8');
-        await cache.put(new URL(asset.url, baseUrl).href, new Response(response.body, {
+        return [originalUrl.href, new Response(response.body, {
             status: response.status, headers
-        }));
-    }
+        })];
+    }));
+
+    await Promise.all(downloads.map(([url, response]) => cache.put(url, response)));
 }
 
 async function onActivate(event) {
