@@ -48,6 +48,26 @@ public class PassingStartPositionsTests
     }
 
     [Test]
+    public void Prefers_A_Pass_Start_When_Rethrow_Counts_Are_Equal()
+    {
+        PassingStartPositions.BestRotation(
+            [0, 0],
+            [[2, 2], [2, 2]],
+            [[0, 1], [1, 0]]
+        ).Should().Be(1);
+    }
+
+    [Test]
+    public void Keeps_The_Current_Pass_Start_When_Scores_Are_Equal()
+    {
+        PassingStartPositions.BestRotation(
+            [0, 0],
+            [[2, 2], [2, 2]],
+            [[1, 0], [0, 1]]
+        ).Should().Be(0);
+    }
+
+    [Test]
     public void Leaves_Incomplete_Patterns_Unchanged()
     {
         PassingStartPositions.BestRotation([0], [[3, 3]], [[null, 0]])

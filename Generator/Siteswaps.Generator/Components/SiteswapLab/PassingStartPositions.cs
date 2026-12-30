@@ -14,7 +14,46 @@ public static class PassingStartPositions
         IReadOnlyList<IReadOnlyList<int?>> targets)
     {
         var scores = RethrowsByRotation(timeZones, heights, targets);
-        return scores.Length == 0 ? 0 : Enumerable.Range(0, scores.Length).MinBy(i => scores[i].Count);
+        if (scores.Length == 0)
+            return 0;
+
+        return Enumerable.Range(0, scores.Length)
+            .OrderBy(i => scores[i].Count)
+            .ThenByDescending(i => StartsWithPass(timeZones, heights, targets, i))
+            .ThenBy(i => i)
+            .First();
+    }
+
+    /// <summary>A pass by any juggler at the first active time counts as a pass start.</summary>
+    private static bool StartsWithPass(
+        IReadOnlyList<int> timeZones,
+        IReadOnlyList<IReadOnlyList<int>> heights,
+        IReadOnlyList<IReadOnlyList<int?>> targets,
+        int rotation)
+    {
+        var period = heights[0].Count;
+        var zones = timeZones.Distinct().Order().ToArray();
+        var firstTime = int.MaxValue;
+        var hasPass = false;
+        for (var person = 0; person < timeZones.Count; person++)
+        {
+            for (var beat = 0; beat < period; beat++)
+            {
+                var sourceBeat = (beat + rotation) % period;
+                if (heights[person][sourceBeat] == 0)
+                    continue;
+                var time = beat * zones.Length + Array.IndexOf(zones, timeZones[person]);
+                var isPass = targets[person][sourceBeat] is int target && target != person;
+                if (time < firstTime)
+                {
+                    firstTime = time;
+                    hasPass = isPass;
+                }
+                else if (time == firstTime)
+                    hasPass |= isPass;
+            }
+        }
+        return hasPass;
     }
 
     /// <summary>Returns the throws that land during the start phase of the current rotation.</summary>
