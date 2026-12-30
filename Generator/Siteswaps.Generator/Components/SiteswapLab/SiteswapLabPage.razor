@@ -145,7 +145,9 @@
                     </div>
                     @if (_solverVariants.Count <= 1)
                     {
-                        <p role="status">@L["Generate variants in the filters tab."]</p>
+                        <p role="status">@(_hasGeneratedResults
+                            ? L["No variant found. Change the filters."]
+                            : L["Generate variants in the filters tab."])</p>
                     }
                     <ol class="wizard-results-grid lab-variant-list">
                         @for (var index = 1; index < _solverVariants.Count && index <= _visibleVariantCount; index++)
@@ -488,14 +490,14 @@
             return;
         if (next)
         {
-            AdvanceOnSwipe();
+            await AdvanceOnSwipe();
         }
         else if (_cellsStep > 0)
             ReturnToPeopleStep();
         await InvokeAsync(StateHasChanged);
     }
 
-    private void AdvanceOnSwipe()
+    private async Task AdvanceOnSwipe()
     {
         switch (_cellsStep)
         {
@@ -503,9 +505,10 @@
                 OpenFilterStep();
                 break;
             case 1:
-                _cellsStep = 2;
-                _visitedCellsSteps.Add(2);
-                SaveStateToUrl();
+                if (!_hasGeneratedResults)
+                    await GenerateSolverVariants();
+                else
+                    OpenResultsStep();
                 break;
             case 2:
                 OpenVariantEditor();
@@ -515,12 +518,14 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
-            return;
-        _swipeModule = await JsRuntime.InvokeAsync<IJSObjectReference>("import",
-            "./_content/Siteswaps.Generator/Components/WizardPage/WizardPage.razor.js");
-        _swipeReference = DotNetObjectReference.Create(this);
-        await _swipeModule.InvokeVoidAsync("initTouchSwipe", _swipeHost, _swipeReference);
+        if (firstRender)
+        {
+            _swipeModule = await JsRuntime.InvokeAsync<IJSObjectReference>("import",
+                "./_content/Siteswaps.Generator/Components/WizardPage/WizardPage.razor.js");
+            _swipeReference = DotNetObjectReference.Create(this);
+            await _swipeModule.InvokeVoidAsync("initTouchSwipe", _swipeHost, _swipeReference);
+        }
+        await StoreResultsIfNeeded();
     }
 
     public async ValueTask DisposeAsync()
@@ -605,13 +610,83 @@
         _visitedCellsSteps.Remove(3);
         _generationVersion++;
         _generatingVariants = false;
-        _solverVariants.Clear();
+        ClearResults();
         VariantIndex = 0;
         _solverMessage = null;
         SaveStateToUrl();
     }
 
     private readonly List<PassingThrowValue[][]> _solverVariants = [];
+    private const string ResultsStorageKey = "siteswap-lab-results";
+    private string? _resultSetId;
+    private bool _hasGeneratedResults;
+    private bool _resultsDirty;
+
+    private void OpenResultsStep()
+    {
+        _cellsStep = 2;
+        _visitedCellsSteps.Add(2);
+        SaveStateToUrl();
+    }
+
+    private void ClearResults()
+    {
+        _solverVariants.Clear();
+        _variantRows.Clear();
+        _resultSetId = null;
+        _hasGeneratedResults = false;
+        _resultsDirty = false;
+        VariantIndex = 0;
+    }
+
+    private sealed record StoredResults(string Id, PassingThrowValue[][][] Variants);
+
+    private async Task StoreResultsIfNeeded()
+    {
+        if (!_resultsDirty || _resultSetId is null)
+            return;
+        _resultsDirty = false;
+        var stored = new StoredResults(_resultSetId, _solverVariants.ToArray());
+        try
+        {
+            await LocalStorage.SetItemAsync(ResultsStorageKey, stored, LabJsonContext.Default.StoredResults);
+        }
+        catch (JSException)
+        {
+            // Results remain available in the current page if browser storage is unavailable.
+        }
+    }
+
+    private async Task RestoreStoredResults()
+    {
+        if (_resultSetId is null)
+            return;
+        try
+        {
+            var stored = await LocalStorage.GetItemAsync(ResultsStorageKey, LabJsonContext.Default.StoredResults);
+            if (stored is null || stored.Id != _resultSetId || !ValidStoredResults(stored.Variants))
+            {
+                ClearResults();
+                return;
+            }
+            _solverVariants.AddRange(stored.Variants);
+            _hasGeneratedResults = true;
+            VariantIndex = Math.Clamp(_restoredVariantIndex, 0, _solverVariants.Count - 1);
+        }
+        catch (JSException)
+        {
+            ClearResults();
+        }
+    }
+
+    private bool ValidStoredResults(PassingThrowValue[][][]? variants) =>
+        variants is { Length: > 0 and <= 501 }
+        && variants.All(variant => variant is not null && variant.Length == _direct.People.Count
+            && variant.All(row => row is not null && row.Length == _direct.Period
+                && row.All(cell => cell.Height >= 0 && cell.Height <= _direct.MaxThrowHeight
+                    && (cell.TargetPerson is null || cell.TargetPerson >= 0 && cell.TargetPerson < _direct.People.Count))));
+
+    private int _restoredVariantIndex;
     private const int VariantBatchSize = 40;
     private int _visibleVariantCount = VariantBatchSize;
     private void LoadMoreVariants() =>
@@ -665,13 +740,14 @@
             _visibleVariantCount = VariantBatchSize;
             _variantRows.Clear();
             _solverVariants.AddRange(variants);
+            _resultSetId = Guid.NewGuid().ToString("N");
+            _hasGeneratedResults = true;
+            _resultsDirty = true;
+            VariantIndex = 0;
+            OpenResultsStep();
             if (variants.Count > 1)
             {
-                VariantIndex = 0;
                 _visitedCellsSteps.Remove(3);
-                _visitedCellsSteps.Add(2);
-                _cellsStep = 2;
-                SaveStateToUrl();
                 _solverMessage = L["Found {0} variants.", variants.Count - 1].Value;
             }
             else
@@ -745,8 +821,6 @@
 
     private void KeepSolverVariant()
     {
-        _solverVariants.Clear();
-        VariantIndex = 0;
         _solverMessage = L["Variant kept."].Value;
         SaveStateToUrl();
     }
@@ -754,8 +828,6 @@
     private void CancelSolverVariants()
     {
         ShowSolverVariant(0);
-        _solverVariants.Clear();
-        VariantIndex = 0;
         _solverMessage = null;
     }
 
@@ -995,8 +1067,7 @@
         {
             _generationVersion++;
             _generatingVariants = false;
-            _solverVariants.Clear();
-            VariantIndex = 0;
+            ClearResults();
         }
         _patternDataIsCurrent = false;
         _passingDiagramIsCurrent = false;
@@ -1009,6 +1080,7 @@
         {
             _solverVariants[VariantIndex] = _direct.CaptureThrows();
             _variantRows.Remove(VariantIndex);
+            _resultsDirty = true;
             InvalidatePatternData(keepSolverVariants: true);
         }
         else
@@ -1043,6 +1115,8 @@
         _throwDisplayMode = FeedingThrowDisplay.ParseMode(settings?.ThrowDisplayMode);
         _showPassDestinations = settings?.ShowPassDestinations ?? false;
         var restored = TryRestoreState(StateQuery, settings?.MaxHeight);
+        if (restored)
+            await RestoreStoredResults();
         _stateInitialized = true;
         _lastAppliedState = StateQuery;
         if (!restored)
@@ -1054,7 +1128,7 @@
         }
     }
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         if (!_stateInitialized || string.Equals(StateQuery, _lastAppliedState, StringComparison.Ordinal))
         {
@@ -1067,8 +1141,9 @@
             return;
         }
 
-        TryRestoreState(StateQuery, _direct.MaxThrowHeight);
         InvalidatePatternData();
+        if (TryRestoreState(StateQuery, _direct.MaxThrowHeight))
+            await RestoreStoredResults();
     }
     private void SetPersonCount(int count)
     {
@@ -1503,7 +1578,9 @@
             null,
             WizardUrlState.ToDto(_solverFilters.Root),
             4,
-            _allowedThrows.Select(t => t.Height).Order().ToArray()
+            _allowedThrows.Select(t => t.Height).Order().ToArray(),
+            _resultSetId,
+            VariantIndex
         );
         var json = JsonSerializer.Serialize(snapshot, LabJsonContext.Default.LabDeepLinkState);
         var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json))
@@ -1658,12 +1735,12 @@
                 2 when state.CellsStep == 2 => 3,
                 _ => Math.Clamp(state.CellsStep, 0, CellsStepCount - 1),
             };
-            // Generated lists live in the current session. Return to filters when opening a list link.
-            if (_cellsStep == 2)
-                _cellsStep = 1;
+            _resultSetId = state.ResultSetId;
+            _restoredVariantIndex = state.VariantIndex;
             _visitedCellsSteps.Clear();
             _visitedCellsSteps.Add(0);
             if (_cellsStep >= 1) _visitedCellsSteps.Add(1);
+            if (_cellsStep >= 2) _visitedCellsSteps.Add(2);
             if (_cellsStep == 3) _visitedCellsSteps.Add(3);
             if (state.HasSelection && state.SelectedPerson >= 0 && state.SelectedPerson < peopleCount && state.SelectedBeat >= 0 && state.SelectedBeat < period)
             {
@@ -1734,10 +1811,13 @@
         int[][]? SolverForbiddenHeights = null,
         WizardUrlState.NodeDto? SolverFilters = null,
         int StepsVersion = 0,
-        int[]? AllowedThrowHeights = null
+        int[]? AllowedThrowHeights = null,
+        string? ResultSetId = null,
+        int VariantIndex = 0
     );
 
     [JsonSerializable(typeof(LabDeepLinkState))]
+    [JsonSerializable(typeof(StoredResults))]
     private sealed partial class LabJsonContext : JsonSerializerContext { }
 
 }
