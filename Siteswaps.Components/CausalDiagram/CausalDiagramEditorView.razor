@@ -191,7 +191,7 @@
         }
       <div class="diagram-scroll pd-wrap">
         @{ var connectionIssueIds = ShowConnectionIssues ? ConnectionIssues().Select(issue => issue.ThrowId).ToHashSet(StringComparer.Ordinal) : new HashSet<string>(StringComparer.Ordinal); }
-        <svg @ref="_svg" class="diagram-canvas pd-svg" width="@SvgWidth" style="width: @(SvgWidth)px" viewBox="0 0 @SvgWidth @SvgHeight" role="group" aria-label="Kausales Jonglierdiagramm" @onpointerup="EndDrag" @onpointercancel="EndDrag">
+        <svg @ref="_svg" class="diagram-canvas pd-svg" data-wizard-no-swipe width="@SvgWidth" style="width: @(SvgWidth)px" viewBox="0 0 @SvgWidth @SvgHeight" role="group" aria-label="Kausales Jonglierdiagramm" @onpointerup="EndDrag" @onpointercancel="EndDrag">
             @foreach (var juggler in _state.Jugglers.Select((item, index) => (item, index)))
             {
                 var y = CausalDiagramEditorLayout.JugglerY(_state, juggler.index);

@@ -42,7 +42,7 @@
         <button type="button" disabled="@(_walk.Steps.Count == 0)" @onclick="Reset">@L["Reset"]</button>
     </div>
     <section class="state-path" aria-label="@L["Graph path"]">
-        <div class="state-network" @ref="_networkElement"></div>
+        <div class="state-network" data-wizard-no-swipe @ref="_networkElement"></div>
         <div class="state-branches">
             @if (_walk.CanExtend)
             {

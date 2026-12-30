@@ -488,3 +488,18 @@ Dieses Dokument ist eine Destillation aus:
 
 Bei Abweichungen gilt der Code. Verwandte Dokumente: `docs/arc42/05-building-blocks.md`,
 `docs/arc42/12-glossary.md`, `docs/passing-siteswap-learnings.md`.
+
+## Wischsteuerung und Ziehflächen
+
+Der Assistent prüft beim Beginn jeder Wischgeste das berührte Element und
+seine übergeordneten Elemente. Eingabefelder, Regler, horizontale
+Scrollbereiche und Flächen mit `touch-action: none` behalten die Geste.
+
+Neue eigene Ziehflächen erhalten zusätzlich `data-wizard-no-swipe` am
+äußeren Element der Ziehfläche. Das gilt auch für wiederverwendbare
+Komponenten in anderen Schritten. So bleibt der Schutz unabhängig vom
+jeweiligen Tab erhalten.
+
+Die Regressionstests in `FeedingSwipeProtectionTests` prüfen die Schritte
+des Labors. Änderungen an Ziehflächen sollten diese Tests ergänzen.
+Tests für normale Wisch-Navigation bleiben ebenfalls erforderlich.

@@ -110,9 +110,9 @@ internal static class PassingBacktrackingSolver
 
         IEnumerable<PassingThrowValue[][]?> Search(int depth, int sum)
         {
-            if (++nodes > 250_000)
-                yield break;
-            if (nodes % 1000 == 0)
+            // Yield regularly so the caller can update the UI and enforce its time limit.
+            nodes = (nodes + 1) % 1000;
+            if (nodes == 0)
                 yield return null;
             if (
                 !residues[depth, (cycle - sum % cycle) % cycle]
@@ -138,8 +138,6 @@ internal static class PassingBacktrackingSolver
             var variable = variables[depth];
             foreach (var choice in variable.Choices)
             {
-                if (nodes > 250_000)
-                    yield break;
                 if (!occupied.Add(choice.Landing))
                     continue;
                 values[variable.Slot.Person][variable.Slot.Beat] = new(

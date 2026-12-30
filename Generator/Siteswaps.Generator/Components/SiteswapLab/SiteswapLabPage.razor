@@ -130,6 +130,25 @@
                                     @onclick="ToggleRandomGeneration">
                                 @L["Random generation"]
                             </button>
+                            <fieldset class="lab-search-limits">
+                                <legend>@L["Stop criteria"]</legend>
+                                <div class="lab-search-limit">
+                                    <span>@L["Maximum variants"]</span>
+                                    <PeriodStepper Value="SearchVariantLimit" ValueChanged="SetSearchVariantLimit"
+                                                   Min="1" Max="@(int.MaxValue - 1)"
+                                                   ValueLabel="@L["Maximum variants"]"
+                                                   DecreaseLabel="@L["Decrease maximum variants"]"
+                                                   IncreaseLabel="@L["Increase maximum variants"]" />
+                                </div>
+                                <div class="lab-search-limit">
+                                    <span>@L["Time limit (seconds)"]</span>
+                                    <PeriodStepper Value="SearchTimeLimitSeconds" ValueChanged="SetSearchTimeLimit"
+                                                   Min="1" Max="int.MaxValue"
+                                                   ValueLabel="@L["Time limit (seconds)"]"
+                                                   DecreaseLabel="@L["Decrease time limit"]"
+                                                   IncreaseLabel="@L["Increase time limit"]" />
+                                </div>
+                            </fieldset>
                             <FilterList Tree="_solverFilters" ShowHints="false" Edit="EditSolverFilter"
                                         RemoveRequested="RemoveSolverFilter" AddInGroup="AddSolverFilterInGroup"
                                         TreeChanged="ChangeSolverFilters" />
@@ -145,14 +164,14 @@
             @if (_cellsStep == 2)
             {
                 <div class="wizard-measure">
-                    @if (_generatingVariants)
+                    @if (_solverMessage is not null)
                     {
-                        <p role="status">@_solverMessage</p>
+                        <p class="lab-search-status" role="status">@_solverMessage</p>
                     }
                     <div class="wizard-results-header">
                         <h2 class="wizard-results-title">@L["{0} results", Math.Max(0, _solverVariants.Count - 1)]</h2>
                     </div>
-                    @if (_solverVariants.Count <= 1)
+                    @if (_solverVariants.Count <= 1 && _solverMessage is null)
                     {
                         <p role="status">@(_hasGeneratedResults
                             ? L["No variant found. Change the filters."]
@@ -471,6 +490,34 @@
     private void SolverThrowsChanged() => SolverFiltersChanged();
 
     private bool _randomGeneration = true;
+    private const int DefaultSearchVariantLimit = 500;
+    private const int DefaultSearchTimeLimitSeconds = 15;
+    private int _searchVariantLimit = DefaultSearchVariantLimit;
+    private int _searchTimeLimitSeconds = DefaultSearchTimeLimitSeconds;
+
+    private int SearchVariantLimit
+    {
+        get => _searchVariantLimit;
+        set => _searchVariantLimit = Math.Clamp(value, 1, int.MaxValue - 1);
+    }
+
+    private int SearchTimeLimitSeconds
+    {
+        get => _searchTimeLimitSeconds;
+        set => _searchTimeLimitSeconds = Math.Max(1, value);
+    }
+
+    private void SetSearchVariantLimit(int value)
+    {
+        SearchVariantLimit = value;
+        SolverFiltersChanged();
+    }
+
+    private void SetSearchTimeLimit(int value)
+    {
+        SearchTimeLimitSeconds = value;
+        SolverFiltersChanged();
+    }
 
     private void ToggleRandomGeneration()
     {
@@ -675,7 +722,7 @@
     }
 
     private bool ValidStoredResults(PassingThrowValue[][][]? variants) =>
-        variants is { Length: > 0 and <= 501 }
+        variants is { Length: > 0 } && variants.Length <= (long)SearchVariantLimit + 1
         && variants.All(variant => variant is not null && variant.Length == _direct.People.Count
             && variant.All(row => row is not null && row.Length == _direct.Period
                 && row.All(cell => cell.Height >= 0 && cell.Height <= _direct.MaxThrowHeight
@@ -714,7 +761,7 @@
         try
         {
             await Task.Yield();
-            await StreamVariants(
+            var stopReason = await StreamVariants(
                 PassingBacktrackingSolver.Generate(copy, adjustable, filters,
                     fromScratch: true, allowedHeights: heights, randomize: _randomGeneration),
                 version);
@@ -723,9 +770,13 @@
             if (!_hasGeneratedResults)
                 PublishResults();
             _resultsDirty = true;
-            _solverMessage = _solverVariants.Count > 1
-                ? L["Found {0} variants.", _solverVariants.Count - 1].Value
-                : L["No variant found. Change the filters."].Value;
+            var count = _solverVariants.Count - 1;
+            _solverMessage = stopReason switch
+            {
+                SearchStopReason.TimeLimit => L["Time limit reached. Found {0} variants.", count].Value,
+                SearchStopReason.VariantLimit => L["Variant limit reached. Found {0} variants.", count].Value,
+                _ => L["Search complete. Found {0} variants.", count].Value
+            };
             SaveStateToUrl();
         }
         finally
@@ -735,14 +786,18 @@
         }
     }
 
-    private async Task StreamVariants(IEnumerable<PassingThrowValue[][]?> candidates, int version)
+    private enum SearchStopReason { Complete, TimeLimit, VariantLimit }
+
+    private async Task<SearchStopReason> StreamVariants(IEnumerable<PassingThrowValue[][]?> candidates, int version)
     {
         var seen = new HashSet<string>();
         var elapsed = System.Diagnostics.Stopwatch.StartNew();
         foreach (var candidate in candidates)
         {
-            if (version != _generationVersion || elapsed.Elapsed > TimeSpan.FromSeconds(15))
-                break;
+            if (version != _generationVersion)
+                return SearchStopReason.Complete;
+            if (elapsed.Elapsed >= TimeSpan.FromSeconds(SearchTimeLimitSeconds))
+                return SearchStopReason.TimeLimit;
             if (candidate is null)
             {
                 _solverMessage = L["Found {0} variants so far.", _solverVariants.Count - 1].Value;
@@ -757,9 +812,10 @@
                 StateHasChanged();
                 await Task.Yield();
             }
-            if (seen.Count == 500)
-                break;
+            if (seen.Count >= SearchVariantLimit)
+                return SearchStopReason.VariantLimit;
         }
+        return SearchStopReason.Complete;
     }
 
     private bool AddGeneratedVariant(PassingThrowValue[][] candidate, HashSet<string> seen)
@@ -1641,7 +1697,9 @@
             _allowedThrows.Select(t => t.Height).Order().ToArray(),
             _resultSetId,
             VariantIndex,
-            _randomGeneration
+            _randomGeneration,
+            SearchVariantLimit,
+            SearchTimeLimitSeconds
         );
         var json = JsonSerializer.Serialize(snapshot, LabJsonContext.Default.LabDeepLinkState);
         var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json))
@@ -1798,6 +1856,8 @@
             };
             _resultSetId = state.ResultSetId;
             _randomGeneration = state.RandomGeneration ?? true;
+            SearchVariantLimit = state.SearchVariantLimit ?? DefaultSearchVariantLimit;
+            SearchTimeLimitSeconds = state.SearchTimeLimitSeconds ?? DefaultSearchTimeLimitSeconds;
             _restoredVariantIndex = state.VariantIndex;
             _visitedCellsSteps.Clear();
             _visitedCellsSteps.Add(0);
@@ -1876,7 +1936,9 @@
         int[]? AllowedThrowHeights = null,
         string? ResultSetId = null,
         int VariantIndex = 0,
-        bool? RandomGeneration = null
+        bool? RandomGeneration = null,
+        int? SearchVariantLimit = null,
+        int? SearchTimeLimitSeconds = null
     );
 
     [JsonSerializable(typeof(LabDeepLinkState))]

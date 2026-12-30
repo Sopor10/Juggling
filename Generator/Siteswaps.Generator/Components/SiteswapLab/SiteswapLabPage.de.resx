@@ -145,4 +145,14 @@
   <data name="Load more ({0} of {1})" xml:space="preserve"><value>Mehr laden ({0} von {1})</value></data>
   <data name="Generate variants in the filters tab." xml:space="preserve"><value>Erzeuge Varianten im Filter-Tab.</value></data>
   <data name="Random generation" xml:space="preserve"><value>Zufällige Generierung</value></data>
+  <data name="Maximum variants" xml:space="preserve"><value>Maximale Varianten</value></data>
+  <data name="Time limit (seconds)" xml:space="preserve"><value>Zeitlimit (Sekunden)</value></data>
+  <data name="Stop criteria" xml:space="preserve"><value>Suchgrenzen</value></data>
+  <data name="Decrease maximum variants" xml:space="preserve"><value>Maximale Varianten verringern</value></data>
+  <data name="Increase maximum variants" xml:space="preserve"><value>Maximale Varianten erhöhen</value></data>
+  <data name="Decrease time limit" xml:space="preserve"><value>Zeitlimit verringern</value></data>
+  <data name="Increase time limit" xml:space="preserve"><value>Zeitlimit erhöhen</value></data>
+  <data name="Time limit reached. Found {0} variants." xml:space="preserve"><value>Zeitlimit erreicht. {0} Varianten gefunden.</value></data>
+  <data name="Variant limit reached. Found {0} variants." xml:space="preserve"><value>Variantengrenze erreicht. {0} Varianten gefunden.</value></data>
+  <data name="Search complete. Found {0} variants." xml:space="preserve"><value>Suche abgeschlossen. {0} Varianten gefunden.</value></data>
 </root>

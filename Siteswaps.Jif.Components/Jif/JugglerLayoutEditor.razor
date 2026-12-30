@@ -32,7 +32,7 @@
             <button type="button" class="juggler-layout-customize" @onclick="OpenEditor">@L["Customize positions"]</button>
         </div>
 
-        <dialog @ref="_dialog" class="juggler-layout-dialog" aria-labelledby="juggler-layout-dialog-title" @onclose="OnDialogClosed">
+        <dialog @ref="_dialog" class="juggler-layout-dialog" data-wizard-no-swipe aria-labelledby="juggler-layout-dialog-title" @onclose="OnDialogClosed">
             <div class="juggler-layout-dialog-header">
                 <h2 id="juggler-layout-dialog-title">@L["Customize positions"]</h2>
                 <button type="button" class="juggler-layout-dialog-close" aria-label="@L["Close"]" @onclick="CloseEditor">×</button>
