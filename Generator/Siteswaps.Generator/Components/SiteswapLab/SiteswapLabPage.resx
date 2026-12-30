@@ -140,5 +140,5 @@
   <data name="Time limit reached. Found {0} variants." xml:space="preserve"><value>Time limit reached. Found {0} variants.</value></data>
   <data name="Variant limit reached. Found {0} variants." xml:space="preserve"><value>Variant limit reached. Found {0} variants.</value></data>
   <data name="Search complete. Found {0} variants." xml:space="preserve"><value>Search complete. Found {0} variants.</value></data>
-  <data name="Rethrow: causal arrow points backward" xml:space="preserve"><value>Rethrow: causal arrow points backward</value></data>
+  <data name="Rethrow: lands during the start phase" xml:space="preserve"><value>Rethrow: lands during the start phase</value></data>
 </root>

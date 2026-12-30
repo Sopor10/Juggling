@@ -135,8 +135,12 @@ public record Siteswap
 
     private bool HasNoRethrow()
     {
-        return !Items.Enumerate(1).Any(x => x.position + x.value < NumberOfObjects());
+        return !Items.Enumerate(1).Any(x => IsRethrowAt(x.position, x.value, NumberOfObjects()));
     }
+
+    /// <summary>Whether this throw lands before the initial objects have all been thrown.</summary>
+    public static bool IsRethrowAt(long position, long height, decimal objectCount) =>
+        position + height < objectCount;
 
     public bool IsExcitedState()
     {

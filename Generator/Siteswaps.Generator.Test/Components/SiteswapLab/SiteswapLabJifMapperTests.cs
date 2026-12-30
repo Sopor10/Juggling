@@ -8,18 +8,6 @@ namespace Siteswaps.Generator.Test.Components.SiteswapLab;
 [TestFixture]
 public class SiteswapLabJifMapperTests
 {
-    [TestCase(0, 2, false)]
-    [TestCase(2, 2, true)]
-    [TestCase(3, 2, true)]
-    [TestCase(4, 2, false)]
-    [TestCase(2, 1, false)]
-    public void Rethrow_Matches_Backward_Causal_Step(int height, int stretch, bool expected)
-    {
-        Siteswaps.Generator.Components.SiteswapLab.SiteswapLabJifMapper
-            .IsRethrowHeight(height, stretch).Should().Be(expected);
-    }
-
-
     [Test]
     public void Linked_Three_Person_Self_Pattern_Maps_To_Passist()
     {
