@@ -10,7 +10,7 @@
         <span class="feeding-beat-throw" aria-hidden="true">@Chip.Display</span>
         @if (ShowDestination && Chip.Kind == PassOrSelf.Pass && Chip.Destination is not null)
         {
-            <sub class="feeding-beat-destination" aria-hidden="true">@Chip.Destination</sub>
+            @DestinationLabel
         }
     </button>
 }
@@ -20,12 +20,14 @@ else
         <span class="feeding-beat-throw">@Chip.Display</span>
         @if (ShowDestination && Chip.Kind == PassOrSelf.Pass && Chip.Destination is not null)
         {
-            <sub class="feeding-beat-destination">@Chip.Destination</sub>
+            @DestinationLabel
         }
     </div>
 }
 
 @code {
+    private RenderFragment DestinationLabel => @<sub class="feeding-beat-destination" aria-hidden="true"><span>@Chip.Destination</span>@if (Chip.HandRoute is not null) {<span class="feeding-beat-route @(Chip.HandRoute == "x" ? "crossing" : null)">@Chip.HandRoute</span>}</sub>;
+
     [Parameter, EditorRequired] public FeedingThrowDisplay.Chip Chip { get; set; }
     [Parameter] public string KindClass { get; set; } = "";
     [Parameter] public string KindTitle { get; set; } = "";

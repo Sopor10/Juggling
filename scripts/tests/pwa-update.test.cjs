@@ -200,10 +200,11 @@ test('installs verified HTML copies under their original URLs', async () => {
     let installation;
     handlers.install({ waitUntil(promise) { installation = promise; } });
     await installation;
-    assert.equal(requests[0].url, '_framework/runtime.js');
-    assert.equal(requests[1].url, 'index.html.dat');
-    assert.equal(requests[1].integrity, 'sha256-index');
-    assert.equal(requests[2].url, '_content/frame.html.dat');
+    assert.equal(requests[0].url, scope + 'index.html.dat?asset-version=v1');
+    assert.equal(requests[0].integrity, 'sha256-index');
+    assert.equal(requests[1].url, scope + '_content/frame.html.dat?asset-version=v1');
+    assert.equal(requests[2].url, scope + '_framework/runtime.js?asset-version=v1');
+    assert.ok(stored.has(scope + '_framework/runtime.js'));
     const index = stored.get(scope + 'index.html');
     assert.equal(index.headers.get('Content-Type'), 'text/html; charset=utf-8');
     assert.equal(await index.text(), 'original HTML');

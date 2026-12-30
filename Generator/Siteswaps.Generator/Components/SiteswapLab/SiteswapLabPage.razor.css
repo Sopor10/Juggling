@@ -926,3 +926,9 @@ button:disabled {
 .lab-variant-preview ::deep .feeding-beat {
     cursor: default;
 }
+
+::deep .lab-start-props-hand.is-rethrow {
+    outline: 2px solid #c62828;
+    outline-offset: 2px;
+    border-radius: 50%;
+}

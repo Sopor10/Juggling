@@ -12,7 +12,7 @@
                                     KindClass="@(chip.Kind == PassOrSelf.Pass ? "pass" : "self")"
                                     KindTitle="@kind"
                                     StateClass="@state"
-                                    AccessibleName="@(AccessibleName?.Invoke(chip) ?? $"{chip.Display} {kind}")"
+                                    AccessibleName="@GetAccessibleName(chip, kind)"
                                     IsSelected="selected"
                                     ShowDestination="ShowPassDestinations"
                                     KeyPressed="@(KeyPressed.HasDelegate ? EventCallback.Factory.Create<Microsoft.AspNetCore.Components.Web.KeyboardEventArgs>(this, e => KeyPressed.InvokeAsync((chip.LocalBeat, e))) : default)"
@@ -23,6 +23,8 @@
 
 @code {
     [Parameter] public IReadOnlyList<FeedingThrowDisplay.Chip>? Chips { get; set; }
+    [Parameter] public string CrossingLabel { get; set; } = "Crossing";
+    [Parameter] public string StraightLabel { get; set; } = "Straight";
     [Parameter] public string AriaLabel { get; set; } = "Throws";
     [Parameter] public int? SelectedLocalBeat { get; set; }
     [Parameter] public int? LandingLocalBeat { get; set; }
@@ -32,4 +34,14 @@
     [Parameter] public Func<PassOrSelf, string>? KindName { get; set; }
     [Parameter] public Func<FeedingThrowDisplay.Chip, string>? StateClass { get; set; }
     [Parameter] public bool ShowPassDestinations { get; set; }
+
+    private string GetAccessibleName(FeedingThrowDisplay.Chip chip, string kind)
+    {
+        var name = AccessibleName?.Invoke(chip) ?? $"{chip.Display} {kind}";
+        if (!ShowPassDestinations || chip.Kind != PassOrSelf.Pass || chip.Destination is null || chip.HandRoute is null)
+            return name;
+
+        var route = chip.HandRoute == "x" ? CrossingLabel : StraightLabel;
+        return $"{name} · {route}";
+    }
 }
