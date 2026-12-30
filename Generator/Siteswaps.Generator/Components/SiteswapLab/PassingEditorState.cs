@@ -399,8 +399,12 @@ public sealed class PassingEditorState
 
         var units = difference is { } requested
             ? requested / cycle
-            : Enumerable.Range(0, count).Sum(row =>
-                (maximumHeights[row, assignment[row]] - minimumHeights[row, assignment[row]]) / cycle);
+            : Enumerable
+                .Range(0, count)
+                .Sum(row =>
+                    (maximumHeights[row, assignment[row]] - minimumHeights[row, assignment[row]])
+                    / cycle
+                );
         var previous = Enumerable.Repeat(int.MaxValue, units + 1).ToArray();
         previous[0] = 0;
         var choices = new int[count, units + 1];
@@ -436,10 +440,15 @@ public sealed class PassingEditorState
         if (requiredHeight is null)
         {
             var originalTotal = fixedHeight + pending.Sum(landing => landing.Height);
-            units = Enumerable.Range(0, units + 1)
-                .Where(total => previous[total] != int.MaxValue
-                    && (fixedHeight + minimumTotal + total * cycle) % cycle == 0)
-                .OrderBy(total => Math.Abs(fixedHeight + minimumTotal + total * cycle - originalTotal))
+            units = Enumerable
+                .Range(0, units + 1)
+                .Where(total =>
+                    previous[total] != int.MaxValue
+                    && (fixedHeight + minimumTotal + total * cycle) % cycle == 0
+                )
+                .OrderBy(total =>
+                    Math.Abs(fixedHeight + minimumTotal + total * cycle - originalTotal)
+                )
                 .ThenBy(total => previous[total])
                 .DefaultIfEmpty(-1)
                 .First();

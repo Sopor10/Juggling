@@ -16,7 +16,11 @@ internal static class PassingSolverFilters
             scale,
             Feeding.FeedingThrowDisplay.Mode.Local
         );
-        var name = Feeding.FeedingThrowDisplay.Format(height, scale, Feeding.FeedingThrowDisplay.Mode.Name);
+        var name = Feeding.FeedingThrowDisplay.Format(
+            height,
+            scale,
+            Feeding.FeedingThrowDisplay.Mode.Name
+        );
         return new Throw(name, height, label);
     }
 
@@ -46,7 +50,8 @@ internal static class PassingSolverFilters
         {
             EasyNumberFilter.NumberFilter number => number with
             {
-                Throw = number.Throw.Height < 0 ? number.Throw : LocalThrow(number.Throw.Height, scale),
+                Throw =
+                    number.Throw.Height < 0 ? number.Throw : LocalThrow(number.Throw.Height, scale),
             },
             NewPatternFilterInformation pattern => pattern with
             {
@@ -100,7 +105,9 @@ internal static class PassingSolverFilters
     }
 
     private static bool NumberMatches(
-        EasyNumberFilter.NumberFilter filter, int source, PassingEditorCell cell
+        EasyNumberFilter.NumberFilter filter,
+        int source,
+        PassingEditorCell cell
     )
     {
         if (filter.Throw.Height != -2)

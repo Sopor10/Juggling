@@ -9,12 +9,16 @@ namespace Siteswaps.Generator.Components.SiteswapLab;
 internal static class PassingBacktrackingSolver
 {
     private readonly record struct Choice(int Height, int Target, PassingLandingSlot Landing);
+
     private sealed record Variable(PassingThrowSlot Slot, Choice[] Choices);
 
     // A null result lets the caller yield to the UI during a long search.
     public static IEnumerable<PassingThrowValue[][]?> Generate(
-        PassingEditorState state, IReadOnlySet<PassingThrowSlot> adjustable, FilterNode? filters,
-        bool fromScratch = false, IReadOnlySet<int>? allowedHeights = null
+        PassingEditorState state,
+        IReadOnlySet<PassingThrowSlot> adjustable,
+        FilterNode? filters,
+        bool fromScratch = false,
+        IReadOnlySet<int>? allowedHeights = null
     )
     {
         var original = state.CaptureThrows();
@@ -34,25 +38,40 @@ internal static class PassingBacktrackingSolver
                     where allowedHeights is null || allowedHeights.Contains(height)
                     from target in state.AvailableTargetsFor(person, beat, height)
                     where ChoiceAllowed(filters, person, target, height)
-                    orderby fromScratch ? 0 : (height == cell.Height && target == cell.TargetPerson ? 0 : 1),
-                        fromScratch ? 0 : (target == cell.TargetPerson ? 0 : 1),
-                        fromScratch ? height : Math.Abs(height - cell.Height), height, target
-                    select new Choice(height, target, new(target, state.LandingBeatForHeight(person, beat, height)))
+                    orderby fromScratch
+                        ? 0
+                        : (
+                            height == cell.Height && target == cell.TargetPerson ? 0 : 1
+                        ), fromScratch ? 0 : (target == cell.TargetPerson ? 0 : 1), fromScratch
+                        ? height
+                        : Math.Abs(height - cell.Height), height, target
+                    select new Choice(
+                        height,
+                        target,
+                        new(target, state.LandingBeatForHeight(person, beat, height))
+                    )
                 ).ToArray();
                 variables.Add(new(slot, choices));
                 continue;
             }
 
-            if (cell.TargetPerson is not { } fixedTarget
+            if (
+                cell.TargetPerson is not { } fixedTarget
                 || !state.AvailableTargetsFor(person, beat, cell.Height).Contains(fixedTarget)
-                || !occupied.Add(new(fixedTarget, state.LandingBeatForHeight(person, beat, cell.Height))))
+                || !occupied.Add(
+                    new(fixedTarget, state.LandingBeatForHeight(person, beat, cell.Height))
+                )
+            )
                 yield break;
             values[person][beat] = cell;
         }
 
         // Fill the most constrained slots first.
-        variables = variables.OrderBy(v => v.Choices.Length).ThenBy(v => v.Slot.Beat)
-            .ThenBy(v => v.Slot.Person).ToList();
+        variables = variables
+            .OrderBy(v => v.Choices.Length)
+            .ThenBy(v => v.Slot.Beat)
+            .ThenBy(v => v.Slot.Person)
+            .ToList();
         var cycle = state.Period * state.ActiveTimeZoneCount;
         var residues = ReachableResidues(variables, cycle);
         var fixedSum = values.SelectMany(row => row).Sum(v => v?.Height ?? 0);
@@ -66,12 +85,21 @@ internal static class PassingBacktrackingSolver
                 yield break;
             if (nodes % 1000 == 0)
                 yield return null;
-            if (!residues[depth, (cycle - sum % cycle) % cycle]
-                || !CanMatch(filters, values, state.Period))
+            if (
+                !residues[depth, (cycle - sum % cycle) % cycle]
+                || !CanMatch(filters, values, state.Period)
+            )
                 yield break;
             if (depth == variables.Count)
             {
-                var result = values.Select(row => row.Select(v => v ?? throw new InvalidOperationException("Incomplete assignment.")).ToArray()).ToArray();
+                var result = values
+                    .Select(row =>
+                        row.Select(v =>
+                                v ?? throw new InvalidOperationException("Incomplete assignment.")
+                            )
+                            .ToArray()
+                    )
+                    .ToArray();
                 state.RestoreThrows(result);
                 if (PassingSolverFilters.Matches(filters, state))
                     yield return result;
@@ -85,7 +113,10 @@ internal static class PassingBacktrackingSolver
                     yield break;
                 if (!occupied.Add(choice.Landing))
                     continue;
-                values[variable.Slot.Person][variable.Slot.Beat] = new(choice.Height, choice.Target);
+                values[variable.Slot.Person][variable.Slot.Beat] = new(
+                    choice.Height,
+                    choice.Target
+                );
                 foreach (var result in Search(depth + 1, sum + choice.Height))
                     yield return result;
                 values[variable.Slot.Person][variable.Slot.Beat] = null;
@@ -99,14 +130,20 @@ internal static class PassingBacktrackingSolver
         {
             AndNode and => and.Children.All(child => ChoiceAllowed(child, source, target, height)),
             OrNode or => or.Children.Any(child => ChoiceAllowed(child, source, target, height)),
-            FilterLeaf leaf when WizardFilterTree.Unwrap(leaf.Filter) is EasyNumberFilter.NumberFilter
-            {
-                Amount: 0,
-                Type: EasyNumberFilter.NumberFilterType.Exactly or EasyNumberFilter.NumberFilterType.Maximum
-            } number => (number.JugglerIndex is { } person && person != source)
-                || (number.Throw.Height == -2
-                    ? source == target || (number.PassTargetIndex is { } destination && destination != target)
-                    : number.Throw.Height != height),
+            FilterLeaf leaf
+                when WizardFilterTree.Unwrap(leaf.Filter)
+                    is EasyNumberFilter.NumberFilter
+                    {
+                        Amount: 0,
+                        Type: EasyNumberFilter.NumberFilterType.Exactly
+                            or EasyNumberFilter.NumberFilterType.Maximum
+                    } number => (number.JugglerIndex is { } person && person != source)
+                || (
+                    number.Throw.Height == -2
+                        ? source == target
+                            || (number.PassTargetIndex is { } destination && destination != target)
+                        : number.Throw.Height != height
+                ),
             _ => true,
         };
 
@@ -118,9 +155,9 @@ internal static class PassingBacktrackingSolver
         {
             var heights = variables[depth].Choices.Select(c => c.Height % cycle).Distinct();
             foreach (var height in heights)
-            for (var residue = 0; residue < cycle; residue++)
-                if (reachable[depth + 1, residue])
-                    reachable[depth, (height + residue) % cycle] = true;
+                for (var residue = 0; residue < cycle; residue++)
+                    if (reachable[depth + 1, residue])
+                        reachable[depth, (height + residue) % cycle] = true;
         }
         return reachable;
     }
@@ -140,7 +177,10 @@ internal static class PassingBacktrackingSolver
             _ => true,
         };
 
-    private static bool NumberCanMatch(EasyNumberFilter.NumberFilter filter, PassingThrowValue?[][] values)
+    private static bool NumberCanMatch(
+        EasyNumberFilter.NumberFilter filter,
+        PassingThrowValue?[][] values
+    )
     {
         if (filter.JugglerIndex is { } person && (person < 0 || person >= values.Length))
             return false;
@@ -152,29 +192,36 @@ internal static class PassingBacktrackingSolver
                 continue;
             foreach (var cell in values[personIndex])
             {
-                if (filter.Throw.Height == -2
-                    && (filter.PassTargetIndex == personIndex))
+                if (filter.Throw.Height == -2 && (filter.PassTargetIndex == personIndex))
                     continue;
                 if (cell is null)
                     unknown++;
-                else if (filter.Throw.Height == -2
-                    ? cell.Value.TargetPerson is { } target && target != personIndex
-                        && (filter.PassTargetIndex is null || target == filter.PassTargetIndex)
-                    : cell.Value.Height == filter.Throw.Height)
+                else if (
+                    filter.Throw.Height == -2
+                        ? cell.Value.TargetPerson is { } target
+                            && target != personIndex
+                            && (filter.PassTargetIndex is null || target == filter.PassTargetIndex)
+                        : cell.Value.Height == filter.Throw.Height
+                )
                     minimum++;
             }
         }
         var maximum = minimum + unknown;
         return filter.Type switch
         {
-            EasyNumberFilter.NumberFilterType.Exactly => minimum <= filter.Amount && maximum >= filter.Amount,
+            EasyNumberFilter.NumberFilterType.Exactly => minimum <= filter.Amount
+                && maximum >= filter.Amount,
             EasyNumberFilter.NumberFilterType.Maximum => minimum <= filter.Amount,
             EasyNumberFilter.NumberFilterType.AtLeast => maximum >= filter.Amount,
             _ => false,
         };
     }
 
-    private static bool PatternCanMatch(NewPatternFilterInformation filter, PassingThrowValue?[][] values, int period)
+    private static bool PatternCanMatch(
+        NewPatternFilterInformation filter,
+        PassingThrowValue?[][] values,
+        int period
+    )
     {
         var person = filter.PatternRotation.Value;
         // Older global patterns are checked on complete patterns.
