@@ -143,6 +143,10 @@
                     <div class="wizard-results-header">
                         <h2 class="wizard-results-title">@L["{0} results", Math.Max(0, _solverVariants.Count - 1)]</h2>
                     </div>
+                    @if (_solverVariants.Count <= 1)
+                    {
+                        <p role="status">@L["Generate variants in the filters tab."]</p>
+                    }
                     <ol class="wizard-results-grid lab-variant-list">
                         @for (var index = 1; index < _solverVariants.Count && index <= _visibleVariantCount; index++)
                         {
@@ -153,7 +157,7 @@
                                         @onclick="() => OpenGeneratedVariant(variant)">
                                     @L["Variant"] @variant
                                 </button>
-                                <div class="lab-passing-overview lab-variant-preview" data-wizard-no-swipe>
+                                <div class="lab-passing-overview lab-variant-preview">
                                     <PatternTable Rows="VariantRows(variant)" Class="lab-pattern-table" RowClass="lab-overview-row"
                                                   MetaClass="lab-overview-meta" StartClubsClass="lab-start-props"
                                                   StartClubsHandClass="lab-start-props-hand" ThrowsClass="lab-overview-throws">
@@ -380,6 +384,10 @@
                             disabled="@(!CanEnterThrows)"
                             @onclick="EnterThrowsStep">@L["Next"]</button>
                 }
+                @if (_cellsStep == 2)
+                {
+                    <button type="button" class="wizard-flex-1 wizard-btn-primary" @onclick="OpenVariantEditor">@L["Next"]</button>
+                }
             </div>
         </div>
     </div>
@@ -480,28 +488,27 @@
             return;
         if (next)
         {
-            await AdvanceOnSwipe();
+            AdvanceOnSwipe();
         }
         else if (_cellsStep > 0)
             ReturnToPeopleStep();
         await InvokeAsync(StateHasChanged);
     }
 
-    private async Task AdvanceOnSwipe()
+    private void AdvanceOnSwipe()
     {
         switch (_cellsStep)
         {
             case 0:
                 OpenFilterStep();
                 break;
-            case 1 when _solverVariants.Count > 1:
-                SelectCellsStep(2);
+            case 1:
+                _cellsStep = 2;
+                _visitedCellsSteps.Add(2);
+                SaveStateToUrl();
                 break;
-            case 1 when _allowedThrows.Count > 0:
-                await GenerateSolverVariants();
-                break;
-            case 2 when _solverVariants.Count > 1:
-                OpenGeneratedVariant(Math.Max(1, VariantIndex));
+            case 2:
+                OpenVariantEditor();
                 break;
         }
     }
@@ -707,6 +714,18 @@
         if (index <= 0 || index >= _solverVariants.Count)
             return;
         ShowSolverVariant(index);
+        _cellsStep = 3;
+        _visitedCellsSteps.Add(3);
+        SaveStateToUrl();
+    }
+
+    private void OpenVariantEditor()
+    {
+        if (_solverVariants.Count > 1)
+        {
+            OpenGeneratedVariant(Math.Max(1, VariantIndex));
+            return;
+        }
         _cellsStep = 3;
         _visitedCellsSteps.Add(3);
         SaveStateToUrl();
@@ -1144,8 +1163,6 @@
     private void ReturnToPeopleStep()
     {
         _cellsStep = Math.Max(0, _cellsStep - 1);
-        if (_cellsStep == 2 && _solverVariants.Count <= 1)
-            _cellsStep = 1;
         SaveStateToUrl();
     }
 
