@@ -230,6 +230,7 @@
                                                      LandingLocalBeat="@LandingBeatFor(personIndex)"
                                                      ShowPassDestinations="_showPassDestinations"
                                                      ChipClicked="beat => OnChipClicked(personIndex, beat)"
+                                                     KeyPressed="key => OnThrowKey(personIndex, key.Beat, key.Key)"
                                                      AccessibleName="chip => PassingChipAccessibleName(personIndex, chip)"
                                                      StateClass="chip => PassingChipStateClass(personIndex, chip.LocalBeat)"
                                                      KindName="PassingKindName" />
@@ -1263,6 +1264,7 @@
 
     private void OnChipClicked(int person, int beat)
     {
+        _numberEntryCell = null;
         if (
             _direct.HasSelection
             && _direct.SelectedPerson == person
@@ -1277,6 +1279,52 @@
 
         _direct.SelectCell(person, beat);
         InvalidateSelectionData();
+        SaveStateToUrl();
+    }
+
+    private (int Person, int Beat)? _numberEntryCell;
+    private DateTimeOffset _numberEntryTime;
+    private int _numberEntryValue;
+
+    private void OnThrowKey(int person, int beat, KeyboardEventArgs key)
+    {
+        if (key.CtrlKey || key.AltKey || key.MetaKey)
+            return;
+
+        int height;
+        var current = _direct.People[person].Cells[beat].Height;
+        if (key.Key is "+" or "Add")
+        {
+            _numberEntryCell = null;
+            height = current + 1;
+        }
+        else if (key.Key is "-" or "Subtract" or "−")
+        {
+            _numberEntryCell = null;
+            height = current - 1;
+        }
+        else if (key.Key.Length == 1 && key.Key[0] is >= '0' and <= '9')
+        {
+            var now = DateTimeOffset.UtcNow;
+            var digit = key.Key[0] - '0';
+            var append = _numberEntryCell == (person, beat)
+                && now - _numberEntryTime < TimeSpan.FromSeconds(1)
+                && _numberEntryValue <= _direct.MaxThrowHeight / 10;
+            height = append ? _numberEntryValue * 10 + digit : digit;
+            if (height > _direct.MaxThrowHeight)
+                height = digit;
+            _numberEntryCell = (person, beat);
+            _numberEntryValue = height;
+            _numberEntryTime = now;
+        }
+        else
+        {
+            _numberEntryCell = null;
+            return;
+        }
+
+        _direct.SetHeight(person, beat, height);
+        InvalidateEditedVariant();
         SaveStateToUrl();
     }
 
