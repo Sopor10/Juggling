@@ -171,11 +171,59 @@ public sealed class PassingEditorState
 
     public int MaxClubCount => _people.Count * MaxThrowHeight / ActiveTimeZoneCount;
 
-    /// <summary>Resolves collisions with the specified club count using only the allowed throws.</summary>
-    public bool TrySolveCollisions(IReadOnlySet<PassingThrowSlot> adjustable, int clubCount)
+    public bool CanAutoSolveThrow(int person, int beat) =>
+        _people[person].Cells[beat].Height == ToGlobalHeight(3);
+
+    internal PassingThrowValue[][] CaptureThrows() =>
+        _people
+            .Select(person =>
+                person
+                    .Cells.Select(cell => new PassingThrowValue(cell.Height, cell.TargetPerson))
+                    .ToArray()
+            )
+            .ToArray();
+
+    internal void RestoreThrows(PassingThrowValue[][] values)
+    {
+        for (var person = 0; person < _people.Count; person++)
+        for (var beat = 0; beat < Period; beat++)
+        {
+            var cell = _people[person].MutableCells[beat];
+            cell.Height = values[person][beat].Height;
+            cell.TargetPerson = values[person][beat].TargetPerson;
+        }
+        LastTargetAdjustment = null;
+        ThrowsInitialized = true;
+    }
+
+    internal PassingEditorState CopyForSolver()
+    {
+        var copy = new PassingEditorState(MaxThrowHeight);
+        copy._people.Clear();
+        foreach (var person in _people)
+            copy._people.Add(
+                new(
+                    person.Name,
+                    person.TimeZone,
+                    person
+                        .Cells.Select(cell => new PassingEditorCell(cell.Height, cell.TargetPerson))
+                        .ToList()
+                )
+            );
+        copy.ThrowsInitialized = ThrowsInitialized;
+        return copy;
+    }
+
+    /// <summary>Resolves collisions using only the allowed throws. The club count is optional.</summary>
+    public bool TrySolveCollisions(
+        IReadOnlySet<PassingThrowSlot> adjustable,
+        int? clubCount = null,
+        IReadOnlySet<int>? forbiddenHeights = null,
+        int variation = 0
+    )
     {
         ArgumentNullException.ThrowIfNull(adjustable);
-        if (clubCount < 0 || clubCount > MaxClubCount)
+        if (clubCount is < 0 || clubCount > MaxClubCount)
             return false;
         var landings = AllLandings();
         var occupied = new HashSet<PassingLandingSlot>();
@@ -183,14 +231,18 @@ public sealed class PassingEditorState
 
         foreach (var landing in landings)
         {
-            if (adjustable.Contains(new(landing.SourcePerson, landing.SourceBeat)))
+            if (
+                CanAutoSolveThrow(landing.SourcePerson, landing.SourceBeat)
+                && adjustable.Contains(new(landing.SourcePerson, landing.SourceBeat))
+            )
             {
                 pending.Add(landing);
                 continue;
             }
 
             if (
-                landing.TargetPerson is not { } target
+                forbiddenHeights?.Contains(landing.Height) == true
+                || landing.TargetPerson is not { } target
                 || !CanLandOnPerson(landing.SourcePerson, landing.Height, target)
                 || !occupied.Add(new(target, landing.TargetBeat))
             )
@@ -206,20 +258,21 @@ public sealed class PassingEditorState
             .ToArray();
         if (pending.Count != slots.Length)
             return false;
-        var requiredHeight = clubCount * Period * ActiveTimeZoneCount;
-        var fixedHeight = landings
-            .Where(landing => !adjustable.Contains(new(landing.SourcePerson, landing.SourceBeat)))
-            .Sum(landing => landing.Height);
+        int? requiredHeight = clubCount * Period * ActiveTimeZoneCount;
+        var fixedHeight =
+            landings.Sum(landing => landing.Height) - pending.Sum(landing => landing.Height);
         if (pending.Count == 0)
-            return fixedHeight == requiredHeight;
+            return requiredHeight is { } exact
+                ? fixedHeight == exact
+                : fixedHeight % (Period * ActiveTimeZoneCount) == 0;
 
         // Prefer keeping the partner, then the height, then smaller height changes.
         const long impossible = 1_000_000_000_000;
         var count = pending.Count;
+        var random = variation == 0 ? null : new Random(variation);
         var heightWeight = (long)count * MaxThrowHeight + 1;
         var targetWeight = (count + 1L) * heightWeight + (long)count * MaxThrowHeight + 1;
         var costs = new long[count, count];
-        var heights = new int[count, count];
         var minimumHeights = new int[count, count];
         var maximumHeights = new int[count, count];
         var slotIndices = slots
@@ -236,6 +289,8 @@ public sealed class PassingEditorState
             var landing = pending[row];
             for (var height = 0; height <= MaxThrowHeight; height++)
             {
+                if (forbiddenHeights?.Contains(height) == true)
+                    continue;
                 var beat = LandingBeatForHeight(landing.SourcePerson, landing.SourceBeat, height);
                 foreach (
                     var target in AvailableTargetsFor(
@@ -252,11 +307,11 @@ public sealed class PassingEditorState
                     var cost =
                         (target == landing.TargetPerson ? 0 : targetWeight)
                         + (height == landing.Height ? 0 : heightWeight)
-                        + Math.Abs(height - landing.Height);
+                        + Math.Abs(height - landing.Height)
+                        + (random?.Next((int)(heightWeight * 4 + 1)) ?? 0);
                     if (cost < costs[row, column])
                     {
                         costs[row, column] = cost;
-                        heights[row, column] = height;
                     }
                 }
             }
@@ -266,7 +321,17 @@ public sealed class PassingEditorState
         if (matching is null)
             return false;
 
-        var chosenHeights = AllocateHeights(matching);
+        var chosenHeights = AllocateHeights(
+            matching,
+            forbiddenHeights,
+            minimumHeights,
+            maximumHeights,
+            pending,
+            requiredHeight,
+            fixedHeight,
+            Period * ActiveTimeZoneCount,
+            variation
+        );
         if (chosenHeights is null)
         {
             // Try assignments with the lowest and highest possible total heights.
@@ -282,7 +347,17 @@ public sealed class PassingEditorState
                 var alternative = MinimumCostAssignment(alternativeCosts, impossible);
                 if (alternative is null)
                     continue;
-                chosenHeights = AllocateHeights(alternative);
+                chosenHeights = AllocateHeights(
+                    alternative,
+                    forbiddenHeights,
+                    minimumHeights,
+                    maximumHeights,
+                    pending,
+                    requiredHeight,
+                    fixedHeight,
+                    Period * ActiveTimeZoneCount,
+                    variation
+                );
                 if (chosenHeights is not null)
                     matching = alternative;
             }
@@ -298,47 +373,87 @@ public sealed class PassingEditorState
             cell.TargetPerson = slots[matching[row]].Person;
         }
 
-        int[]? AllocateHeights(int[] assignment)
-        {
-            var result = Enumerable
-                .Range(0, count)
-                .Select(row => heights[row, assignment[row]])
-                .ToArray();
-            var difference = requiredHeight - fixedHeight - result.Sum();
-            var cycle = Period * ActiveTimeZoneCount;
-            if (difference % cycle != 0)
-                return null;
-
-            while (difference != 0)
-            {
-                var step = difference > 0 ? cycle : -cycle;
-                var bestRow = -1;
-                var bestCost = int.MaxValue;
-                for (var row = 0; row < count; row++)
-                {
-                    var column = assignment[row];
-                    var next = result[row] + step;
-                    if (next < minimumHeights[row, column] || next > maximumHeights[row, column])
-                        continue;
-                    var cost =
-                        Math.Abs(next - pending[row].Height)
-                        - Math.Abs(result[row] - pending[row].Height);
-                    if (cost < bestCost)
-                    {
-                        bestRow = row;
-                        bestCost = cost;
-                    }
-                }
-                if (bestRow < 0)
-                    return null;
-                result[bestRow] += step;
-                difference -= step;
-            }
-            return result;
-        }
-
         LastTargetAdjustment = null;
         return true;
+    }
+
+    private static int[]? AllocateHeights(
+        int[] assignment,
+        IReadOnlySet<int>? forbiddenHeights,
+        int[,] minimumHeights,
+        int[,] maximumHeights,
+        List<PassingEditorLanding> pending,
+        int? requiredHeight,
+        int fixedHeight,
+        int cycle,
+        int variation
+    )
+    {
+        var count = assignment.Length;
+        var minimumTotal = Enumerable
+            .Range(0, count)
+            .Sum(row => minimumHeights[row, assignment[row]]);
+        var difference = requiredHeight - fixedHeight - minimumTotal;
+        if (difference is { } exact && (exact < 0 || exact % cycle != 0))
+            return null;
+
+        var units = difference is { } requested
+            ? requested / cycle
+            : Enumerable.Range(0, count).Sum(row =>
+                (maximumHeights[row, assignment[row]] - minimumHeights[row, assignment[row]]) / cycle);
+        var previous = Enumerable.Repeat(int.MaxValue, units + 1).ToArray();
+        previous[0] = 0;
+        var choices = new int[count, units + 1];
+        var random = variation == 0 ? null : new Random(variation);
+        var weight = count * 3 + 1;
+        for (var row = 0; row < count; row++)
+        {
+            var next = Enumerable.Repeat(int.MaxValue, units + 1).ToArray();
+            var minimum = minimumHeights[row, assignment[row]];
+            var maximum = maximumHeights[row, assignment[row]];
+            for (var height = minimum; height <= maximum; height += cycle)
+            {
+                if (forbiddenHeights?.Contains(height) == true)
+                    continue;
+                var increment = (height - minimum) / cycle;
+                var heightCost = random is null
+                    ? Math.Abs(height - pending[row].Height) * weight
+                    : Math.Abs(height - pending[row].Height) * 2 + random.Next(cycle * 4 + 10);
+                for (var total = increment; total <= units; total++)
+                {
+                    if (previous[total - increment] == int.MaxValue)
+                        continue;
+                    var cost = previous[total - increment] + heightCost;
+                    if (cost < next[total])
+                    {
+                        next[total] = cost;
+                        choices[row, total] = height + 1;
+                    }
+                }
+            }
+            previous = next;
+        }
+        if (requiredHeight is null)
+        {
+            var originalTotal = fixedHeight + pending.Sum(landing => landing.Height);
+            units = Enumerable.Range(0, units + 1)
+                .Where(total => previous[total] != int.MaxValue
+                    && (fixedHeight + minimumTotal + total * cycle) % cycle == 0)
+                .OrderBy(total => Math.Abs(fixedHeight + minimumTotal + total * cycle - originalTotal))
+                .ThenBy(total => previous[total])
+                .DefaultIfEmpty(-1)
+                .First();
+        }
+        if (units < 0 || previous[units] == int.MaxValue)
+            return null;
+
+        var result = new int[count];
+        for (var row = count - 1; row >= 0; row--)
+        {
+            result[row] = choices[row, units] - 1;
+            units -= (result[row] - minimumHeights[row, assignment[row]]) / cycle;
+        }
+        return result;
     }
 
     // Hungarian algorithm for a square matrix of source-to-landing costs.
@@ -923,6 +1038,8 @@ public sealed class PassingEditorCell(int height, int? targetPerson)
 public readonly record struct PassingLandingSlot(int Person, int Beat);
 
 public readonly record struct PassingThrowSlot(int Person, int Beat);
+
+internal readonly record struct PassingThrowValue(int Height, int? TargetPerson);
 
 public sealed record PassingTargetAdjustment(
     int SourcePerson,

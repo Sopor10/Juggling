@@ -90,7 +90,7 @@
   <data name="Move hand down" xml:space="preserve"><value>Move hand down</value></data>
   <data name="Resolve landing collisions" xml:space="preserve"><value>Resolve landing collisions</value></data>
   <data name="Auto solve help" xml:space="preserve"><value>Auto solve help</value></data>
-  <data name="Select the throws that may change. Auto solve adjusts their heights and landing targets as needed. Other throws stay fixed." xml:space="preserve"><value>Select the throws that may change. Auto solve adjusts their heights and landing targets as needed. Other throws stay fixed.</value></data>
+  <data name="Only local 3s may change. Filters use local throw heights." xml:space="preserve"><value>Only local 3s may change. Filters use local throw heights.</value></data>
   <data name="Throw filter" xml:space="preserve"><value>Throw filter</value></data>
   <data name="Throws with collisions" xml:space="preserve"><value>Throws with collisions</value></data>
   <data name="All throws" xml:space="preserve"><value>All throws</value></data>
@@ -101,4 +101,31 @@
   <data name="No solution for this club count and selection. Change the club count or select more throws." xml:space="preserve"><value>No solution for this club count and selection. Change the club count or select more throws.</value></data>
   <data name="Landing collisions resolved." xml:space="preserve"><value>Landing collisions resolved.</value></data>
   <data name="Number of clubs" xml:space="preserve"><value>Number of clubs</value></data>
+  <data name="Fixed" xml:space="preserve"><value>Fixed</value></data>
+  <data name="Generate variants" xml:space="preserve"><value>Generate variants</value></data>
+  <data name="Compare variants" xml:space="preserve"><value>Compare variants</value></data>
+  <data name="Previous variant" xml:space="preserve"><value>Previous variant</value></data>
+  <data name="Next variant" xml:space="preserve"><value>Next variant</value></data>
+  <data name="Variant" xml:space="preserve"><value>Variant</value></data>
+  <data name="Original" xml:space="preserve"><value>Original</value></data>
+  <data name="Keep variant" xml:space="preserve"><value>Keep variant</value></data>
+  <data name="Restore original" xml:space="preserve"><value>Restore original</value></data>
+  <data name="Generating variants…" xml:space="preserve"><value>Generating variants…</value></data>
+  <data name="Found {0} variants so far." xml:space="preserve"><value>Found {0} variants so far.</value></data>
+  <data name="Found {0} variants." xml:space="preserve"><value>Found {0} variants.</value></data>
+  <data name="No variant found. Change the filters or fixed throws." xml:space="preserve"><value>No variant found. Change the filters or fixed throws.</value></data>
+  <data name="Variant kept." xml:space="preserve"><value>Variant kept.</value></data>
+  <data name="Filters" xml:space="preserve"><value>Filters</value></data>
+  <data name="Generate a new pattern using these filters." xml:space="preserve"><value>Generate a new pattern using these filters.</value></data>
+  <data name="No variant found. Change the filters." xml:space="preserve"><value>No variant found. Change the filters.</value></data>
+  <data name="Variants and editing" xml:space="preserve"><value>Variants and editing</value></data>
+  <data name="Generate" xml:space="preserve"><value>Generate</value></data>
+  <data name="Variants" xml:space="preserve"><value>Variants</value></data>
+  <data name="Open variant {0}" xml:space="preserve"><value>Open variant {0}</value></data>
+  <data name="Variant {0}" xml:space="preserve"><value>Variant {0}</value></data>
+  <data name="Jugglers" xml:space="preserve"><value>Jugglers</value></data>
+  <data name="TimeZone help" xml:space="preserve"><value>TimeZone help</value></data>
+  <data name="Any filters?" xml:space="preserve"><value>Any filters?</value></data>
+  <data name="{0} results" xml:space="preserve"><value>{0} results</value></data>
+  <data name="Load more ({0} of {1})" xml:space="preserve"><value>Load more ({0} of {1})</value></data>
 </root>

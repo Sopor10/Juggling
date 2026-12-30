@@ -25,4 +25,8 @@
   <data name="Wrap" xml:space="preserve"><value>Einklammern</value></data>
   <data name="Wrap previous and this row" xml:space="preserve"><value>Vorherige und diese Zeile einklammern</value></data>
   <data name="{0} · juggler {1}" xml:space="preserve"><value>{0} · Jongleur {1}</value></data>
+  <data name="{0} {1} passes · {2} → {3}" xml:space="preserve"><value>{0} {1} Pässe · {2} → {3}</value></data>
+  <data name="{0} {1} passes to {2}" xml:space="preserve"><value>{0} {1} Pässe zu {2}</value></data>
+  <data name="{0} {1} passes · juggler {2}" xml:space="preserve"><value>{0} {1} Pässe · Jongleur {2}</value></data>
+  <data name="{0} {1} passes" xml:space="preserve"><value>{0} {1} Pässe</value></data>
 </root>

@@ -50,7 +50,8 @@ internal static partial class WizardUrlState
         int Amount = 0,
         int NumberType = 0,
         int? Juggler = null,
-        int[]? State = null
+        int[]? State = null,
+        int? PassTarget = null
     );
 
     [JsonSerializable(typeof(Snapshot))]
@@ -187,7 +188,7 @@ internal static partial class WizardUrlState
             state.MarkVisited(WizardState.ResultsStepIndex);
     }
 
-    private static NodeDto? ToDto(FilterNode? node) =>
+    internal static NodeDto? ToDto(FilterNode? node) =>
         node switch
         {
             null => null,
@@ -209,7 +210,7 @@ internal static partial class WizardUrlState
             NewPatternFilterInformation pattern => new FilterDto(
                 "pattern",
                 Heights: pattern.Pattern.Select(x => x.Height).ToArray(),
-                Rotation: pattern.Rotation.Value,
+                Rotation: pattern.PatternRotation.Value,
                 Include: pattern.IsIncludePattern,
                 LocallyValid: pattern.IsValidLocally
             ),
@@ -224,7 +225,8 @@ internal static partial class WizardUrlState
                 Heights: [number.Throw.Height],
                 Amount: number.Amount,
                 NumberType: (int)number.Type,
-                Juggler: number.JugglerIndex
+                Juggler: number.JugglerIndex,
+                PassTarget: number.PassTargetIndex
             ),
             StateFilter state => new FilterDto(
                 "state",
@@ -232,6 +234,12 @@ internal static partial class WizardUrlState
             ),
             _ => null,
         };
+
+    internal static FilterNode? FromDto(NodeDto? node)
+    {
+        var nextId = 1;
+        return FromDto(node, ref nextId);
+    }
 
     private static FilterNode? FromDto(NodeDto? node, ref int nextId)
     {
@@ -286,7 +294,8 @@ internal static partial class WizardUrlState
                 when ValidHeights(value.Heights)
                     && value.Amount is >= 0 and <= 1000
                     && Enum.IsDefined((EasyNumberFilter.NumberFilterType)value.NumberType)
-                    && value.Juggler is null or >= 0 and < WizardState.MaxJugglersExact =>
+                    && value.Juggler is null or >= 0 and < WizardState.MaxJugglersExact
+                    && value.PassTarget is null or >= 0 and < WizardState.MaxJugglersExact =>
                 new EasyNumberFilter.NumberFilter
                 {
                     Amount = value.Amount,
@@ -298,6 +307,7 @@ internal static partial class WizardUrlState
                             "The filter contains an invalid throw."
                         ),
                     JugglerIndex = value.Juggler,
+                    PassTargetIndex = value.PassTarget,
                 },
             "state"
                 when value.State is { Length: > 0 and <= 100 }

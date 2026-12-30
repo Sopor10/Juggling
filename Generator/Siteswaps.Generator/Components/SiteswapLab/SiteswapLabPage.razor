@@ -1,7 +1,15 @@
 @page "/siteswap-lab"
 @using Microsoft.AspNetCore.Components.Sections
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JsRuntime
 @using Microsoft.AspNetCore.Components.Web
 @using Siteswaps.Generator.Components.Feeding
+@using Siteswaps.Generator.Components.State
+@using Siteswaps.Generator.Components.State.FilterTrees
+@using Siteswaps.Generator.Components.Internal.EasyFilter
+@using Siteswaps.Generator.Components.WizardPage
+@using Siteswaps.Generator.Components.WizardPage.Filters
 @using Siteswaps.Generator.Components.WizardPage.Controls
 @using Siteswaps.Generator.Core.Generator
 @using Siteswaps.Components.Details.Diagrams
@@ -18,7 +26,7 @@
 <PageTitle>@L["Siteswap lab"]</PageTitle>
 
 <SectionContent SectionName="@WizardShellSections.Header">
-    <ProgressDots Total="2"
+    <ProgressDots Total="4"
                   Current="_cellsStep"
                   Visited="_visitedCellsSteps"
                   StepSelected="SelectCellsStep" />
@@ -26,39 +34,30 @@
 </SectionContent>
 
 <SectionContent SectionName="@WizardShellSections.Body">
-    <div class="wizard-steps">
+    <div class="wizard-steps" @ref="_swipeHost">
         <div class="wizard-sr-only" aria-live="polite">@StepAnnouncement</div>
 
         <WizardStepPanel StepIndex="0" IsActive="@IsStepActive(0)">
             <div class="wizard-measure">
-                <div class="lab-config" aria-label="@L["Passing configuration"]">
-                        <div class="lab-config-field">
-                            <span>@L["People"]</span>
-                            <PeriodStepper Value="_direct.People.Count"
-                                           ValueChanged="SetPersonCount"
-                                           Min="PassingEditorState.MinPeople"
-                                           Max="PassingEditorState.MaxPeople"
-                                           DecreaseLabel="@L["Remove person, People"]"
-                                           IncreaseLabel="@L["Add person, People"]"
-                                           ValueLabel="@L["People"]" />
-                        </div>
-                        <div class="lab-config-field">
-                            <span>@L["Period"]</span>
-                            <PeriodStepper Value="_direct.Period"
-                                           ValueChanged="SetPeriod"
-                                           Min="1"
-                                           Max="Siteswap.MaxPeriodLength"
-                                           DecreaseLabel="@L["Remove last beat, Period"]"
-                                           IncreaseLabel="@L["Append beat, Period"]"
-                                           ValueLabel="@L["Period"]" />
-                        </div>
+                <div class="wizard-field">
+                    <h2 class="wizard-section-label">@L["Jugglers"]</h2>
+                    <JugglerPicker Value="_direct.People.Count" ValueChanged="SetPersonCount"
+                                   Min="PassingEditorState.MinPeople" Max="PassingEditorState.MaxPeople" />
+                </div>
+                <div class="wizard-field">
+                    <h2 class="wizard-section-label">@L["Period"]</h2>
+                    <PeriodStepper Value="_direct.Period" ValueChanged="SetPeriod"
+                                   Min="1" Max="Siteswap.MaxPeriodLength" />
+                </div>
+                <div class="wizard-field">
+                    <div class="lab-timezone-heading">
+                        <h2 class="wizard-section-label">@L["People and TimeZones"]</h2>
+                        <button type="button" class="lab-legend-toggle" aria-label="@L["TimeZone help"]"
+                                aria-expanded="@(_showTimeZoneHelp ? "true" : "false")"
+                                aria-controls="lab-timezone-help" @onclick="() => _showTimeZoneHelp = !_showTimeZoneHelp">ⓘ</button>
                     </div>
-
-                    <div class="lab-timezones"
-                         style="@($"--lab-phase-count:{_direct.PhaseCount}")">
-                        <h3>@L["People and TimeZones"]</h3>
-                        <p class="lab-timezone-hint">@L["People in the same timezone throw synchronously"]</p>
-                        <div class="lab-timezone-table-wrap">
+                    <p id="lab-timezone-help" class="lab-timezone-hint" hidden="@(!_showTimeZoneHelp)">@L["People in the same timezone throw synchronously"]</p>
+                    <div class="lab-timezone-table-wrap">
                         <table class="lab-timezone-table">
                             <thead>
                                 <tr>
@@ -78,16 +77,7 @@
                                 {
                                     var personIndex = person;
                                     var personTimeZone = _direct.People[person].TimeZone;
-                                    <tr class="lab-timezone-row"
-                                        role="button"
-                                        tabindex="0"
-                                        aria-label="@L[
-                                            "{0}, TimeZone {1}. Tap for next phase.",
-                                            _direct.People[person].Name,
-                                            personTimeZone
-                                        ]"
-                                        @onclick="() => CycleTimeZone(personIndex)"
-                                        @onkeydown="e => OnTimeZoneRowKeyDown(e, personIndex)">
+                                    <tr class="lab-timezone-row">
                                         <th scope="row" class="lab-timezone-row-label">
                                             @_direct.People[person].Name
                                         </th>
@@ -97,9 +87,10 @@
                                             {
                                                 <td class="lab-timezone-cell lab-timezone-cell-active"
                                                     data-timezone="@phase"
-                                                    style="@($"--lab-phase:{phase};--lab-phase-count:{_direct.PhaseCount}")"
-                                                    aria-hidden="true">
-                                                    <span class="lab-timezone-marker">@phase</span>
+                                                    style="@($"--lab-phase:{phase};--lab-phase-count:{_direct.PhaseCount}")">
+                                                    <button type="button" class="lab-timezone-marker"
+                                                            aria-label="@L["{0}, TimeZone {1}. Tap for next phase.", _direct.People[personIndex].Name, personTimeZone]"
+                                                            @onclick="() => CycleTimeZone(personIndex)">@phase</button>
                                                 </td>
                                             }
                                             else
@@ -119,8 +110,106 @@
         <WizardStepPanel StepIndex="1" IsActive="@IsStepActive(1)">
             @if (_cellsStep == 1)
             {
+                <div class="wizard-measure">
+                    <div class="wizard-field">
+                    <ThrowsChipGrid Selected="_allowedThrows" Options="SolverThrows" Label="SolverThrowLabel"
+                                    SelectionChanged="SolverThrowsChanged" />
+                    </div>
+                        <section class="wizard-field lab-solver" aria-labelledby="lab-solver-title">
+                            <div class="lab-solver-heading">
+                                <h2 class="wizard-section-label" id="lab-solver-title">@L["Any filters?"]</h2>
+                                <button type="button" class="lab-legend-toggle" aria-label="@L["Auto solve help"]"
+                                        aria-expanded="@(_showSolverHelp ? "true" : "false")"
+                                        aria-controls="lab-solver-help" @onclick="() => _showSolverHelp = !_showSolverHelp">
+                                    <span aria-hidden="true">ⓘ</span>
+                                </button>
+                            </div>
+                            <p id="lab-solver-help" hidden="@(!_showSolverHelp)">@L["Generate a new pattern using these filters."]</p>
+                            <FilterList Tree="_solverFilters" ShowHints="false" Edit="EditSolverFilter"
+                                        RemoveRequested="RemoveSolverFilter" AddInGroup="AddSolverFilterInGroup"
+                                        TreeChanged="ChangeSolverFilters" />
+                            <button type="button" class="wizard-add-filter-btn" @onclick="AddSolverFilter">@L["+ Add filter"]</button>
+
+                        </section>
+                    <p role="status">@_solverMessage</p>
+                </div>
+            }
+        </WizardStepPanel>
+
+        <WizardStepPanel StepIndex="2" IsActive="@IsStepActive(2)">
+            @if (_cellsStep == 2)
+            {
+                <div class="wizard-measure">
+                    <div class="wizard-results-header">
+                        <h2 class="wizard-results-title">@L["{0} results", Math.Max(0, _solverVariants.Count - 1)]</h2>
+                    </div>
+                    <ol class="wizard-results-grid lab-variant-list">
+                        @for (var index = 1; index < _solverVariants.Count && index <= _visibleVariantCount; index++)
+                        {
+                            var variant = index;
+                            <li class="pz-siteswap-card lab-variant-card">
+                                <button type="button" class="pz-siteswap-card-title lab-variant-list-item"
+                                        aria-label="@L["Open variant {0}", variant]"
+                                        @onclick="() => OpenGeneratedVariant(variant)">
+                                    @L["Variant"] @variant
+                                </button>
+                                <div class="lab-passing-overview lab-variant-preview" data-wizard-no-swipe>
+                                    <PatternTable Rows="VariantRows(variant)" Class="lab-pattern-table" RowClass="lab-overview-row"
+                                                  MetaClass="lab-overview-meta" StartClubsClass="lab-start-props"
+                                                  StartClubsHandClass="lab-start-props-hand" ThrowsClass="lab-overview-throws">
+                                        <LabelTemplate Context="row">
+                                            <div class="lab-overview-person"><strong>@row.Label</strong></div>
+                                        </LabelTemplate>
+                                        <RowTemplate Context="row">
+                                            @{ var person = PersonIndex(row.Label); }
+                                            <FeedingThrowChipRow Chips="VariantChips(_solverVariants[variant], person)"
+                                                                 AriaLabel="@L["Throws {0}", row.Label]"
+                                                                 ShowPassDestinations="true"
+                                                                 KindName="PassingKindName" />
+                                        </RowTemplate>
+                                    </PatternTable>
+                                </div>
+                            </li>
+                        }
+                    </ol>
+                    @if (_visibleVariantCount < _solverVariants.Count - 1)
+                    {
+                        <button type="button" class="wizard-btn-ghost wizard-load-more" @onclick="LoadMoreVariants">
+                            @L["Load more ({0} of {1})", _visibleVariantCount, _solverVariants.Count - 1]
+                        </button>
+                    }
+                </div>
+            }
+        </WizardStepPanel>
+
+        <WizardStepPanel StepIndex="3" IsActive="@IsStepActive(3)">
+            @if (_cellsStep == 3)
+            {
             <div class="wizard-measure">
                     <div class="lab-passing-overview" style="@($"--lab-period:{_direct.Period}")">
+                        <div class="lab-variant-toolbar">
+                            @if (_solverVariants.Count > 1)
+                            {
+                                <div class="lab-variant-controls" role="group" aria-label="@L["Compare variants"]">
+                                    <button type="button" class="wizard-btn-ghost" disabled="@(_variantIndex == 0)"
+                                            aria-label="@L["Previous variant"]" @onclick="() => ShowSolverVariant(_variantIndex - 1)">◄</button>
+                                    <label>@L["Variant"]
+                                        <select @bind="VariantIndex" @bind:after="ShowSelectedVariant">
+                                            <option value="0">@L["Original"]</option>
+                                            @for (var index = 1; index < _solverVariants.Count; index++)
+                                            {
+                                                <option value="@index">@index / @(_solverVariants.Count - 1)</option>
+                                            }
+                                        </select>
+                                    </label>
+                                    <button type="button" class="wizard-btn-ghost" disabled="@(_variantIndex >= _solverVariants.Count - 1)"
+                                            aria-label="@L["Next variant"]" @onclick="() => ShowSolverVariant(_variantIndex + 1)">►</button>
+                                    <button type="button" class="wizard-btn-ghost" disabled="@(_variantIndex == 0)"
+                                            @onclick="KeepSolverVariant">@L["Keep variant"]</button>
+                                    <button type="button" class="wizard-btn-ghost" @onclick="CancelSolverVariants">@L["Restore original"]</button>
+                                </div>
+                            }
+                        </div>
                         <PatternTable Rows="LabTableRows" Class="lab-pattern-table" RowClass="lab-overview-row"
                                       MetaClass="lab-overview-meta"
                                       StartClubsClass="lab-start-props" StartClubsHandClass="lab-start-props-hand" ThrowsClass="lab-overview-throws">
@@ -169,60 +258,7 @@
                                 }
                             </RowsEditor>
                             <Legend>
-                        <section class="lab-solver" aria-labelledby="lab-solver-title">
-                            <div class="lab-solver-heading">
-                                <h3 id="lab-solver-title">@L["Resolve landing collisions"]</h3>
-                                <button type="button" class="lab-legend-toggle" aria-label="@L["Auto solve help"]"
-                                        aria-expanded="@(_showSolverHelp ? "true" : "false")"
-                                        aria-controls="lab-solver-help" @onclick="() => _showSolverHelp = !_showSolverHelp">
-                                    <span aria-hidden="true">ⓘ</span>
-                                </button>
-                            </div>
-                            <p id="lab-solver-help" hidden="@(!_showSolverHelp)">@L["Select the throws that may change. Auto solve adjusts their heights and landing targets as needed. Other throws stay fixed."]</p>
-                            <div class="lab-solver-filters">
-                                <label>@L["Number of clubs"]
-                                    <input type="number" min="0" max="@_direct.MaxClubCount" step="1"
-                                           @bind="SolverClubs" @bind:after="SaveSolverSettings" />
-                                </label>
-                                <label>@L["Throw filter"]
-                                    <select @bind="_solverFilter">
-                                        <option value="collisions">@L["Throws with collisions"]</option>
-                                        <option value="all">@L["All throws"]</option>
-                                    </select>
-                                </label>
-                                <label>@L["People"]
-                                    <select @bind="_solverPerson">
-                                        <option value="-1">@L["Everyone"]</option>
-                                        @for (var index = 0; index < _direct.People.Count; index++)
-                                        {
-                                            <option value="@index">@_direct.People[index].Name</option>
-                                        }
-                                    </select>
-                                </label>
-                                <label>@L["Height"]
-                                    <select @bind="_solverHeight">
-                                        <option value="-1">@L["Any height"]</option>
-                                        @foreach (var height in _direct.People.SelectMany(person => person.Cells).Select(cell => cell.Height).Distinct().Order())
-                                        {
-                                            <option value="@height">@PassingEditorState.HeightLabel(height)</option>
-                                        }
-                                    </select>
-                                </label>
-                            </div>
-                            <div class="lab-solver-throws">
-                                @foreach (var slot in FilteredSolverThrows())
-                                {
-                                    <label @key="slot" class="lab-solver-throw">
-                                        <input type="checkbox" checked="@(!_solverExcluded.Contains(slot))"
-                                               @onchange="() => ToggleSolverThrow(slot)" />
-                                        <span>@_direct.People[slot.Person].Name · @(slot.Beat + 1) · @PassingEditorState.HeightLabel(_direct.People[slot.Person].Cells[slot.Beat].Height)</span>
-                                    </label>
-                                }
-                            </div>
-                            <button type="button" class="wizard-btn-ghost" disabled="@(SolverClubs < 0 || SolverClubs > _direct.MaxClubCount || !FilteredSolverThrows().Any(slot => !_solverExcluded.Contains(slot)))"
-                                    @onclick="SolveCollisions">@L["Auto solve"]</button>
-                            <p role="status">@_solverMessage</p>
-                        </section>
+
                                 <div class="lab-pattern-footer">
                                     <button type="button" class="lab-legend-toggle" aria-label="@L["Throw state legend"]" aria-expanded="@(_showThrowLegend ? "true" : "false")" aria-controls="lab-throw-legend" @onclick="() => _showThrowLegend = !_showThrowLegend">
                                         <span aria-hidden="true">ⓘ</span>
@@ -312,6 +348,11 @@
             }
         </WizardStepPanel>
     </div>
+    <FilterBottomSheet @ref="_solverSheet" AllowedThrows="_allowedThrows"
+                                               Period="@_direct.Period"
+                                               NumberOfJugglers="@_direct.People.Count" ShowThrowNames="false" LocalJugglerPatternsOnly="true" ShowNamedThrows="true"
+                                               FilterAdded="SolverFilterAdded" FilterEdited="SolverFilterEdited"
+                                               FilterDeleted="RemoveSolverFilter" />
 </SectionContent>
 
 <SectionContent SectionName="@WizardShellSections.Footer">
@@ -326,6 +367,12 @@
                         class="wizard-btn-ghost wizard-back-btn @(_cellsStep == 0 ? "wizard-invisible" : "")"
                         disabled="@(_cellsStep == 0)"
                         @onclick="ReturnToPeopleStep">@L["Back"]</button>
+                @if (_cellsStep == 1)
+                {
+                    <button type="button" class="wizard-flex-1 wizard-btn-primary"
+                            disabled="@(_generatingVariants || _allowedThrows.Count == 0)"
+                            @onclick="GenerateSolverVariants">@L["Generate"]</button>
+                }
                 @if (_cellsStep == 0)
                 {
                     <button type="button"
@@ -340,65 +387,350 @@
 
 @code {
     private bool _showSolverHelp;
-    private string _solverFilter = "all";
-    private int? _solverClubs;
-    private int SolverClubs
+    private bool _showTimeZoneHelp;
+    private FilterTree _solverFilters = new(null);
+    private readonly Dictionary<(int Source, int Target), int> _automaticPassFilters = [];
+
+    private readonly Dictionary<int, int> _automaticOutgoingPassFilters = [];
+
+    private void UpdateRequiredPasses(int previousCount)
     {
-        get => _solverClubs ?? _direct.SuggestedClubCount;
-        set => _solverClubs = value;
+        foreach (var source in _automaticOutgoingPassFilters.Keys
+            .Where(source => source >= _direct.People.Count).ToArray())
+        {
+            _solverFilters = WizardFilterTree.RemoveLeaf(_solverFilters, _automaticOutgoingPassFilters[source]);
+            _automaticOutgoingPassFilters.Remove(source);
+        }
+        // B and C each have one outgoing pass per local period.
+        foreach (var source in Enumerable.Range(Math.Max(1, previousCount),
+            Math.Max(0, Math.Min(3, _direct.People.Count) - Math.Max(1, previousCount))))
+        {
+            var id = _nextSolverFilterId++;
+            var filter = new EasyNumberFilter.NumberFilter
+            {
+                Amount = 1,
+                Type = EasyNumberFilter.NumberFilterType.Exactly,
+                Throw = Throw.AnyPass,
+                JugglerIndex = source,
+            };
+            _solverFilters = WizardFilterTree.AddLeaf(_solverFilters, null,
+                new FilterLeaf(new WizardIdentifiedFilter(id, filter)));
+            _automaticOutgoingPassFilters[source] = id;
+        }
     }
 
-    private void SaveSolverSettings() => SaveStateToUrl();
-    private int _solverPerson = -1;
-    private int _solverHeight = -1;
-    private readonly HashSet<PassingThrowSlot> _solverExcluded = [];
+    private HashSet<(int Source, int Target)> SynchronousPairs() =>
+        (from source in Enumerable.Range(0, _direct.People.Count)
+         from target in Enumerable.Range(0, _direct.People.Count)
+         where source != target && _direct.People[source].TimeZone == _direct.People[target].TimeZone
+         select (source, target)).ToHashSet();
+
+    private void UpdateSynchronousPassFilters(HashSet<(int Source, int Target)> previous)
+    {
+        var current = SynchronousPairs();
+        foreach (var pair in _automaticPassFilters.Keys.Where(pair => !current.Contains(pair)).ToArray())
+        {
+            _solverFilters = WizardFilterTree.RemoveLeaf(_solverFilters, _automaticPassFilters[pair]);
+            _automaticPassFilters.Remove(pair);
+        }
+        foreach (var pair in current.Except(previous))
+        {
+            var id = _nextSolverFilterId++;
+            var filter = new EasyNumberFilter.NumberFilter
+            {
+                Amount = 0,
+                Type = EasyNumberFilter.NumberFilterType.Exactly,
+                Throw = Throw.AnyPass,
+                JugglerIndex = pair.Source,
+                PassTargetIndex = pair.Target,
+            };
+            _solverFilters = WizardFilterTree.AddLeaf(_solverFilters, null,
+                new FilterLeaf(new WizardIdentifiedFilter(id, filter)));
+            _automaticPassFilters[pair] = id;
+        }
+    }
+
+    private void ForgetAutomaticFilter(int id)
+    {
+        foreach (var source in _automaticOutgoingPassFilters.Where(item => item.Value == id)
+            .Select(item => item.Key).ToArray())
+            _automaticOutgoingPassFilters.Remove(source);
+        foreach (var pair in _automaticPassFilters.Where(item => item.Value == id).Select(item => item.Key).ToArray())
+            _automaticPassFilters.Remove(pair);
+    }
+
+    private FilterBottomSheet? _solverSheet;
+    private FilterNode? _solverInsertParent;
+    private int _nextSolverFilterId = 1;
     private string? _solverMessage;
 
-    private IEnumerable<PassingThrowSlot> FilteredSolverThrows()
+    private readonly List<Throw> _allowedThrows = [];
+    private ElementReference _swipeHost;
+    private IJSObjectReference? _swipeModule;
+    private DotNetObjectReference<SiteswapLabPage>? _swipeReference;
+
+    private static string SolverThrowLabel(Throw value) => value.Name;
+
+    private void SolverThrowsChanged() => SolverFiltersChanged();
+
+    [JSInvokable]
+    public async Task OnTouchSwipe(bool next)
     {
-        var collisions = _direct.CollisionTargets;
-        for (var person = 0; person < _direct.People.Count; person++)
+        if (_generatingVariants || _solverSheet?.IsOpen == true)
+            return;
+        if (next)
         {
-            if (_solverPerson >= 0 && _solverPerson != person)
-                continue;
-            for (var beat = 0; beat < _direct.Period; beat++)
+            if (_cellsStep == 0)
+                OpenFilterStep();
+            else if (_cellsStep == 1)
             {
-                var cell = _direct.People[person].Cells[beat];
-                if (_solverHeight >= 0 && cell.Height != _solverHeight)
-                    continue;
-                var landing = _direct.LandingFor(person, beat);
-                if (_solverFilter == "collisions" &&
-                    (landing.TargetPerson is not { } target ||
-                     !collisions.Contains(new PassingLandingSlot(target, landing.TargetBeat))))
-                    continue;
-                yield return new PassingThrowSlot(person, beat);
+                if (_solverVariants.Count > 1)
+                    SelectCellsStep(2);
+                else if (_allowedThrows.Count > 0)
+                    await GenerateSolverVariants();
+            }
+            else if (_cellsStep == 2 && _solverVariants.Count > 1)
+                OpenGeneratedVariant(_variantIndex > 0 ? _variantIndex : 1);
+        }
+        else if (_cellsStep > 0)
+            ReturnToPeopleStep();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        _swipeModule = await JsRuntime.InvokeAsync<IJSObjectReference>("import",
+            "./_content/Siteswaps.Generator/Components/WizardPage/WizardPage.razor.js");
+        _swipeReference = DotNetObjectReference.Create(this);
+        await _swipeModule.InvokeVoidAsync("initTouchSwipe", _swipeHost, _swipeReference);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_swipeModule is not null)
+            {
+                await _swipeModule.InvokeVoidAsync("disposeTouchSwipe", _swipeHost);
+                await _swipeModule.DisposeAsync();
             }
         }
+        catch (JSDisconnectedException) { }
+        _swipeReference?.Dispose();
     }
 
-    private void ToggleSolverThrow(PassingThrowSlot slot)
+    private IReadOnlyList<Throw> SolverThrows => Enumerable.Range(0, _direct.MaxThrowHeight + 1)
+        .Select(height => PassingSolverFilters.LocalThrow(height, _direct.ActiveTimeZoneCount))
+        .ToArray();
+
+    private void RelabelSolverFilters()
     {
-        if (!_solverExcluded.Remove(slot))
-            _solverExcluded.Add(slot);
+        _solverFilters = new FilterTree(PassingSolverFilters.Relabel(_solverFilters.Root, _direct.ActiveTimeZoneCount));
+        var heights = _allowedThrows.Select(t => t.Height).ToHashSet();
+        _allowedThrows.Clear();
+        _allowedThrows.AddRange(SolverThrows.Where(t => heights.Contains(t.Height)));
+    }
+
+
+    private void AddSolverFilter()
+    {
+        _solverInsertParent = null;
+        _solverSheet?.OpenForNew();
+    }
+
+    private void AddSolverFilterInGroup(FilterNode? parent)
+    {
+        _solverInsertParent = parent;
+        _solverSheet?.OpenForNew();
+    }
+
+    private void EditSolverFilter(WizardFilterEntry entry) => _solverSheet?.OpenForEdit(entry);
+
+    private void ChangeSolverFilters(FilterTree tree)
+    {
+        _solverFilters = tree;
+        SolverFiltersChanged();
+    }
+
+    private void SolverFilterAdded(IFilterInformation filter)
+    {
+        var leaf = new FilterLeaf(new WizardIdentifiedFilter(_nextSolverFilterId++, filter));
+        _solverFilters = WizardFilterTree.AddLeaf(_solverFilters, _solverInsertParent, leaf);
+        _solverInsertParent = null;
+        SolverFiltersChanged();
+    }
+
+    private void SolverFilterEdited((int Id, IFilterInformation Filter) edit)
+    {
+        ForgetAutomaticFilter(edit.Id);
+        _solverFilters = WizardFilterTree.ReplaceLeaf(_solverFilters, edit.Id, edit.Filter);
+        SolverFiltersChanged();
+    }
+
+    private void RemoveSolverFilter(int id)
+    {
+        ForgetAutomaticFilter(id);
+        _solverFilters = WizardFilterTree.RemoveLeaf(_solverFilters, id);
+        SolverFiltersChanged();
+    }
+
+    private void SolverFiltersChanged()
+    {
+        _visitedCellsSteps.Remove(2);
+        _visitedCellsSteps.Remove(3);
+        _generationVersion++;
+        _generatingVariants = false;
+        _solverVariants.Clear();
+        _variantIndex = 0;
         _solverMessage = null;
-    }
-
-    private void SolveCollisions()
-    {
-        var adjustable = FilteredSolverThrows().Where(slot => !_solverExcluded.Contains(slot)).ToHashSet();
-        var clubCount = SolverClubs;
-        if (!_direct.TrySolveCollisions(adjustable, clubCount))
-        {
-            _solverMessage = L["No solution for this club count and selection. Change the club count or select more throws."].Value;
-            return;
-        }
-        _solverClubs = clubCount;
-        _solverMessage = L["Landing collisions resolved."].Value;
-        InvalidatePatternData();
         SaveStateToUrl();
     }
 
-    private const int CellsStepCount = 2;
+    private readonly List<PassingThrowValue[][]> _solverVariants = [];
+    private const int VariantBatchSize = 40;
+    private int _visibleVariantCount = VariantBatchSize;
+    private void LoadMoreVariants() =>
+        _visibleVariantCount = Math.Min(_visibleVariantCount + VariantBatchSize, _solverVariants.Count - 1);
+    private int _variantIndex;
+    private int _generationVersion;
+    private bool _generatingVariants;
+
+    private int VariantIndex
+    {
+        get => _variantIndex;
+        set => _variantIndex = value;
+    }
+
+    private static string SolverVariantKey(PassingThrowValue[][] values) =>
+        string.Join("|", values.SelectMany(row => row).Select(cell => $"{cell.Height}:{cell.TargetPerson}"));
+
+    private async Task GenerateSolverVariants()
+    {
+        var version = ++_generationVersion;
+        _generatingVariants = true;
+        _solverMessage = L["Generating variants…"].Value;
+        var original = _direct.CaptureThrows();
+        var copy = _direct.CopyForSolver();
+        var adjustable = Enumerable.Range(0, _direct.People.Count)
+            .SelectMany(person => Enumerable.Range(0, _direct.Period)
+                .Select(beat => new PassingThrowSlot(person, beat)))
+            .ToHashSet();
+        var filters = _solverFilters.Root;
+        var variants = new List<PassingThrowValue[][]> { original };
+        var seen = new HashSet<string>();
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            await Task.Yield();
+            foreach (var candidate in PassingBacktrackingSolver.Generate(copy, adjustable, filters, fromScratch: true,
+                allowedHeights: _allowedThrows.Select(t => t.Height).ToHashSet()))
+            {
+                if (version != _generationVersion || elapsed.Elapsed > TimeSpan.FromSeconds(15))
+                    break;
+                if (candidate is null)
+                {
+                    _solverMessage = L["Found {0} variants so far.", variants.Count - 1].Value;
+                    StateHasChanged();
+                    await Task.Yield();
+                    continue;
+                }
+                if (seen.Add(SolverVariantKey(candidate)))
+                    variants.Add(candidate);
+                if (variants.Count > 500)
+                    break;
+            }
+
+            if (version != _generationVersion)
+                return;
+            _solverVariants.Clear();
+            _visibleVariantCount = VariantBatchSize;
+            _variantRows.Clear();
+            _solverVariants.AddRange(variants);
+            if (variants.Count > 1)
+            {
+                _variantIndex = 0;
+                _visitedCellsSteps.Remove(3);
+                _visitedCellsSteps.Add(2);
+                _cellsStep = 2;
+                SaveStateToUrl();
+                _solverMessage = L["Found {0} variants.", variants.Count - 1].Value;
+            }
+            else
+                _solverMessage = L["No variant found. Change the filters."].Value;
+        }
+        finally
+        {
+            if (version == _generationVersion)
+                _generatingVariants = false;
+        }
+    }
+
+    private readonly Dictionary<int, IReadOnlyList<PatternTable.PatternRow>> _variantRows = [];
+
+    private IReadOnlyList<PatternTable.PatternRow> VariantRows(int index)
+    {
+        if (_variantRows.TryGetValue(index, out var rows))
+            return rows;
+
+        var values = _solverVariants[index];
+        IReadOnlyList<IReadOnlyList<int>> heights = values
+            .Select(row => (IReadOnlyList<int>)row.Select(cell => cell.Height).ToArray()).ToArray();
+        IReadOnlyList<IReadOnlyList<int>> targets = values
+            .Select((row, person) => (IReadOnlyList<int>)row.Select(cell => cell.TargetPerson ?? person).ToArray()).ToArray();
+        rows = CreatePatternRows(heights, targets);
+        _variantRows[index] = rows;
+        return rows;
+    }
+
+    private IReadOnlyList<FeedingThrowDisplay.Chip> VariantChips(PassingThrowValue[][] values, int person) =>
+        values[person].Select((cell, beat) => new FeedingThrowDisplay.Chip(
+            FeedingThrowDisplay.Format(cell.Height, _direct.ActiveTimeZoneCount, _throwDisplayMode),
+            cell.TargetPerson == person ? PassOrSelf.Self : PassOrSelf.Pass,
+            cell.Height, beat,
+            cell.TargetPerson is { } target ? _direct.People[target].Name : null
+        )).ToArray();
+
+    private void OpenGeneratedVariant(int index)
+    {
+        if (index <= 0 || index >= _solverVariants.Count)
+            return;
+        ShowSolverVariant(index);
+        _cellsStep = 3;
+        _visitedCellsSteps.Add(3);
+        SaveStateToUrl();
+    }
+
+    private void ShowSelectedVariant() => ShowSolverVariant(_variantIndex);
+
+    private void ShowSolverVariant(int index)
+    {
+        if (index < 0 || index >= _solverVariants.Count)
+            return;
+        _variantIndex = index;
+        _direct.RestoreThrows(_solverVariants[index]);
+        InvalidatePatternData(keepSolverVariants: true);
+        SaveStateToUrl();
+    }
+
+    private void KeepSolverVariant()
+    {
+        _solverVariants.Clear();
+        _variantIndex = 0;
+        _solverMessage = L["Variant kept."].Value;
+        SaveStateToUrl();
+    }
+
+    private void CancelSolverVariants()
+    {
+        ShowSolverVariant(0);
+        _solverVariants.Clear();
+        _variantIndex = 0;
+        _solverMessage = null;
+    }
+
+    private const int CellsStepCount = 4;
     private PassingEditorState _direct = new();
     private JugglerLayoutPose[] _layoutPoses = [];
     private string _layoutPreset = "w-v";
@@ -493,7 +825,6 @@
         }
 
         var people = _direct.People;
-        var timeZones = people.Select(person => person.TimeZone).ToArray();
         IReadOnlyList<IReadOnlyList<int>> heights = people
             .Select(person => (IReadOnlyList<int>)person.Cells.Select(cell => cell.Height).ToArray())
             .ToArray();
@@ -503,6 +834,23 @@
             )
             .ToArray();
 
+        _cachedLabTableRows = CreatePatternRows(heights, targets);
+        _cachedCollisionTargets = _direct.CollisionTargets;
+        _cachedEmptyTargets = _direct.EmptyTargets;
+        _cachedIncomingSources = _direct.HasSelection
+            ? _direct.SourcesLandingAt(_direct.SelectedPerson, _direct.SelectedBeat)
+                .Select(landing => (landing.SourcePerson, landing.SourceBeat))
+                .ToHashSet()
+            : [];
+        _patternDataIsCurrent = true;
+    }
+
+    private IReadOnlyList<PatternTable.PatternRow> CreatePatternRows(
+        IReadOnlyList<IReadOnlyList<int>> heights, IReadOnlyList<IReadOnlyList<int>> targets
+    )
+    {
+        var people = _direct.People;
+        var timeZones = people.Select(person => person.TimeZone).ToArray();
         var causalStarts = SiteswapLabJifMapper.CalculateCausalStartProps(
             timeZones,
             heights,
@@ -510,7 +858,7 @@
             _handOrder,
             _disabledHands
         );
-        _cachedLabTableRows = people.Select((person, index) =>
+        return people.Select((person, index) =>
         {
             causalStarts.TryGetValue(person.Name, out var clubs);
             return new PatternTable.PatternRow(
@@ -525,14 +873,6 @@
                     : L["Start clubs {0}: left {1}, right {2}", person.Name, clubs.Left, clubs.Right].Value
             );
         }).ToList();
-        _cachedCollisionTargets = _direct.CollisionTargets;
-        _cachedEmptyTargets = _direct.EmptyTargets;
-        _cachedIncomingSources = _direct.HasSelection
-            ? _direct.SourcesLandingAt(_direct.SelectedPerson, _direct.SelectedBeat)
-                .Select(landing => (landing.SourcePerson, landing.SourceBeat))
-                .ToHashSet()
-            : [];
-        _patternDataIsCurrent = true;
     }
 
     private void EnsurePassingDiagram()
@@ -620,11 +960,30 @@
         _passingJifIsCurrent = true;
     }
 
-    private void InvalidatePatternData()
+    private void InvalidatePatternData(bool keepSolverVariants = false)
     {
+        if (!keepSolverVariants)
+        {
+            _generationVersion++;
+            _generatingVariants = false;
+            _solverVariants.Clear();
+            _variantIndex = 0;
+        }
         _patternDataIsCurrent = false;
         _passingDiagramIsCurrent = false;
         _passingJifIsCurrent = false;
+    }
+
+    private void InvalidateEditedVariant()
+    {
+        if (_variantIndex >= 0 && _variantIndex < _solverVariants.Count)
+        {
+            _solverVariants[_variantIndex] = _direct.CaptureThrows();
+            _variantRows.Remove(_variantIndex);
+            InvalidatePatternData(keepSolverVariants: true);
+        }
+        else
+            InvalidatePatternData();
     }
 
     private void InvalidateSelectionData() => _patternDataIsCurrent = false;
@@ -649,6 +1008,8 @@
     {
         var settings = await LocalStorage.GetItemAsync("settings", GeneratorStorageJsonContext.Default.SettingsDto);
         _direct = new PassingEditorState(maxThrowHeight: settings?.MaxHeight);
+        var defaultHeights = WizardState.DefaultThrows().Select(t => t.Height).ToHashSet();
+        _allowedThrows.AddRange(SolverThrows.Where(t => defaultHeights.Contains(t.Height)));
         EnsureHandOrder();
         _throwDisplayMode = FeedingThrowDisplay.ParseMode(settings?.ThrowDisplayMode);
         _showPassDestinations = settings?.ShowPassDestinations ?? false;
@@ -657,6 +1018,8 @@
         _lastAppliedState = StateQuery;
         if (!restored)
         {
+            UpdateSynchronousPassFilters([]);
+            UpdateRequiredPasses(1);
             ApplyLayoutPreset("w-v", save: false);
             SaveStateToUrl(replace: true);
         }
@@ -680,7 +1043,14 @@
     }
     private void SetPersonCount(int count)
     {
+        _visitedCellsSteps.Remove(2);
+        _visitedCellsSteps.Remove(3);
+        var previousPairs = SynchronousPairs();
+        var previousCount = _direct.People.Count;
         _direct.SetPersonCount(count);
+        UpdateSynchronousPassFilters(previousPairs);
+        UpdateRequiredPasses(previousCount);
+        RelabelSolverFilters();
         EnsureHandOrder();
         RebuildLayoutForCurrentPreset();
         InvalidatePatternData();
@@ -689,7 +1059,12 @@
 
     private void CycleTimeZone(int person)
     {
+        _visitedCellsSteps.Remove(2);
+        _visitedCellsSteps.Remove(3);
+        var previousPairs = SynchronousPairs();
         _direct.CycleTimeZone(person);
+        UpdateSynchronousPassFilters(previousPairs);
+        RelabelSolverFilters();
         RebuildLayoutForCurrentPreset();
         InvalidatePatternData();
         SaveStateToUrl();
@@ -698,7 +1073,7 @@
     private void Rotate(int steps)
     {
         _direct.Rotate(steps);
-        InvalidatePatternData();
+        InvalidateEditedVariant();
         SaveStateToUrl();
     }
 
@@ -710,6 +1085,8 @@
 
     private void SetPeriod(int period)
     {
+        _visitedCellsSteps.Remove(2);
+        _visitedCellsSteps.Remove(3);
         while (_direct.Period < period)
         {
             _direct.AddBeat();
@@ -730,7 +1107,9 @@
         step switch
         {
             0 => L["People + TimeZones"],
-            1 => L["Throws"],
+            1 => L["Filters"],
+            2 => L["Variants"],
+            3 => L["Variants and editing"],
             _ => string.Empty,
         };
 
@@ -742,39 +1121,29 @@
     private string? NextPreviewText =>
         _cellsStep == 0 ? L["Next: {0}", StepTitle(1)].Value : null;
 
-    private void EnterThrowsStep()
-    {
-        if (!CanEnterThrows)
-        {
-            return;
-        }
+    private void EnterThrowsStep() => OpenFilterStep();
 
-        _direct.InitializeThrowsForFirstEntry();
-        _direct.SelectCell(0, 0);
-        InvalidatePatternData();
-        _visitedCellsSteps.Add(1);
+    private void OpenFilterStep()
+    {
         _cellsStep = 1;
+        _visitedCellsSteps.Add(1);
         SaveStateToUrl();
     }
 
     private void ReturnToPeopleStep()
     {
-        _cellsStep = 0;
+        _cellsStep = Math.Max(0, _cellsStep - 1);
+        if (_cellsStep == 2 && _solverVariants.Count <= 1)
+            _cellsStep = 1;
         SaveStateToUrl();
     }
 
     private void SelectCellsStep(int step)
     {
-        if (step == 1)
-        {
-            EnterThrowsStep();
+        if (step < 0 || step >= CellsStepCount || !_visitedCellsSteps.Contains(step))
             return;
-        }
-
-        if (step == 0)
-        {
-            ReturnToPeopleStep();
-        }
+        _cellsStep = step;
+        SaveStateToUrl();
     }
 
     private void OnChipClicked(int person, int beat)
@@ -811,7 +1180,7 @@
     private void OnSelectedTargetPersonChanged(int target)
     {
         _direct.SetTarget(_direct.SelectedPerson, _direct.SelectedBeat, target);
-        InvalidatePatternData();
+        InvalidateEditedVariant();
         SaveStateToUrl();
     }
 
@@ -855,7 +1224,7 @@
             _direct.SelectedBeat,
             SelectedPassingCell.Height + delta
         );
-        InvalidatePatternData();
+        InvalidateEditedVariant();
         SaveStateToUrl();
     }
 
@@ -1010,10 +1379,7 @@
     {
         if (e.Key is "Enter" or " ")
         {
-            _direct.CycleTimeZone(personIndex);
-            RebuildLayoutForCurrentPreset();
-            InvalidatePatternData();
-            SaveStateToUrl();
+            CycleTimeZone(personIndex);
         }
     }
 
@@ -1105,7 +1471,11 @@
             _layoutPoses,
             _handOrder.ToArray(),
             _disabledHands.Order().ToArray(),
-            _solverClubs
+            null,
+            null,
+            WizardUrlState.ToDto(_solverFilters.Root),
+            3,
+            _allowedThrows.Select(t => t.Height).Order().ToArray()
         );
         var json = JsonSerializer.Serialize(snapshot, LabJsonContext.Default.LabDeepLinkState);
         var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json))
@@ -1193,18 +1563,75 @@
                 }
             }
 
-            _solverClubs = state.SolverClubs is { } clubs && clubs >= 0 && clubs <= _direct.MaxClubCount ? clubs : null;
-            _cellsStep = Math.Clamp(state.CellsStep, 0, CellsStepCount - 1);
-            _visitedCellsSteps.Clear();
-            _visitedCellsSteps.Add(0);
-            if (state.VisitedSteps is not null)
+            var allowedHeights = state.AllowedThrowHeights?.ToHashSet();
+            _allowedThrows.Clear();
+            allowedHeights ??= WizardState.DefaultThrows().Select(t => t.Height).ToHashSet();
+            _allowedThrows.AddRange(SolverThrows.Where(t => allowedHeights.Contains(t.Height)));
+            _solverFilters = new FilterTree(PassingSolverFilters.Relabel(
+                WizardUrlState.FromDto(state.SolverFilters), _direct.ActiveTimeZoneCount));
+            _nextSolverFilterId = WizardFilterTree.Leaves(_solverFilters)
+                .Select(leaf => (leaf.Filter as WizardIdentifiedFilter)?.Id ?? 0)
+                .DefaultIfEmpty(0).Max() + 1;
+            _automaticPassFilters.Clear();
+            _automaticOutgoingPassFilters.Clear();
+            var synchronousPairs = SynchronousPairs();
+            foreach (var leaf in WizardFilterTree.Leaves(_solverFilters))
             {
-                foreach (var step in state.VisitedSteps.Where(step => step is >= 0 and < CellsStepCount))
+                if (leaf.Filter is WizardIdentifiedFilter outgoing
+                    && outgoing.Inner is EasyNumberFilter.NumberFilter
+                    {
+                        Type: EasyNumberFilter.NumberFilterType.Exactly,
+                        Amount: 1,
+                        Throw.Height: -2,
+                        JugglerIndex: { } outgoingSource,
+                        PassTargetIndex: null,
+                    }
+                    && outgoingSource is 1 or 2)
+                    _automaticOutgoingPassFilters.TryAdd(outgoingSource, outgoing.Id);
+                if (leaf.Filter is WizardIdentifiedFilter identified
+                    && identified.Inner is EasyNumberFilter.NumberFilter
+                    {
+                        Type: EasyNumberFilter.NumberFilterType.Exactly,
+                        Amount: 0,
+                        Throw.Height: -2,
+                        JugglerIndex: { } source,
+                        PassTargetIndex: { } target,
+                    }
+                    && synchronousPairs.Contains((source, target)))
+                    _automaticPassFilters.TryAdd((source, target), identified.Id);
+            }
+            if (_solverFilters.Root is null && state.SolverForbiddenHeights is { } savedForbidden)
+            {
+                foreach (var pair in savedForbidden)
                 {
-                    _visitedCellsSteps.Add(step);
+                    if (pair is not { Length: 2 } || pair[1] < 1 || pair[0] * _direct.ActiveTimeZoneCount % pair[1] != 0)
+                        continue;
+                    var height = pair[0] * _direct.ActiveTimeZoneCount / pair[1];
+                    if (height < 0 || height > _direct.MaxThrowHeight)
+                        continue;
+                    var filter = new EasyNumberFilter.NumberFilter
+                    {
+                        Amount = 0,
+                        Type = EasyNumberFilter.NumberFilterType.Maximum,
+                        Throw = SolverThrows[height]
+                    };
+                    _solverFilters = WizardFilterTree.AddLeaf(_solverFilters, null,
+                        new FilterLeaf(new WizardIdentifiedFilter(_nextSolverFilterId++, filter)));
                 }
             }
-            if (_cellsStep == 1) _visitedCellsSteps.Add(1);
+            _cellsStep = state.StepsVersion switch
+            {
+                < 2 when state.CellsStep == 1 => 3,
+                2 when state.CellsStep == 2 => 3,
+                _ => Math.Clamp(state.CellsStep, 0, CellsStepCount - 1),
+            };
+            // Generated lists live in the current session. Return to filters when opening a list link.
+            if (_cellsStep == 2)
+                _cellsStep = 1;
+            _visitedCellsSteps.Clear();
+            _visitedCellsSteps.Add(0);
+            if (_cellsStep >= 1) _visitedCellsSteps.Add(1);
+            if (_cellsStep == 3) _visitedCellsSteps.Add(3);
             if (state.HasSelection && state.SelectedPerson >= 0 && state.SelectedPerson < peopleCount && state.SelectedBeat >= 0 && state.SelectedBeat < period)
             {
                 _direct.SelectCell(state.SelectedPerson, state.SelectedBeat);
@@ -1264,7 +1691,11 @@
         JugglerLayoutPose[]? LayoutPoses = null,
         int[]? HandOrder = null,
         int[]? DisabledHands = null,
-        int? SolverClubs = null
+        int? SolverClubs = null,
+        int[][]? SolverForbiddenHeights = null,
+        WizardUrlState.NodeDto? SolverFilters = null,
+        int StepsVersion = 0,
+        int[]? AllowedThrowHeights = null
     );
 
     [JsonSerializable(typeof(LabDeepLinkState))]

@@ -1,0 +1,245 @@
+using System.Collections.Immutable;
+using Siteswaps.Generator.Components.Internal.EasyFilter;
+using Siteswaps.Generator.Components.State;
+using Siteswaps.Generator.Components.State.FilterTrees;
+using Siteswaps.Generator.Components.WizardPage;
+using Siteswaps.Generator.Core.Generator.Filter;
+
+namespace Siteswaps.Generator.Components.SiteswapLab;
+
+internal static class PassingSolverFilters
+{
+    public static Throw LocalThrow(int height, int scale)
+    {
+        var label = Feeding.FeedingThrowDisplay.Format(
+            height,
+            scale,
+            Feeding.FeedingThrowDisplay.Mode.Local
+        );
+        var name = Feeding.FeedingThrowDisplay.Format(height, scale, Feeding.FeedingThrowDisplay.Mode.Name);
+        return new Throw(name, height, label);
+    }
+
+    public static FilterNode? Relabel(FilterNode? node, int scale) =>
+        node is null ? null : RelabelNode(node, scale);
+
+    private static FilterNode RelabelNode(FilterNode node, int scale) =>
+        node switch
+        {
+            AndNode andNode => new AndNode(
+                andNode.Children.Select(child => RelabelNode(child, scale)).ToImmutableList()
+            ),
+            OrNode orNode => new OrNode(
+                orNode.Children.Select(child => RelabelNode(child, scale)).ToImmutableList()
+            ),
+            FilterLeaf leaf when leaf.Filter is WizardIdentifiedFilter identified => new FilterLeaf(
+                identified with
+                {
+                    Inner = RelabelFilter(identified.Inner, scale),
+                }
+            ),
+            _ => node,
+        };
+
+    private static IFilterInformation RelabelFilter(IFilterInformation filter, int scale) =>
+        filter switch
+        {
+            EasyNumberFilter.NumberFilter number => number with
+            {
+                Throw = number.Throw.Height < 0 ? number.Throw : LocalThrow(number.Throw.Height, scale),
+            },
+            NewPatternFilterInformation pattern => pattern with
+            {
+                Pattern = pattern
+                    .Pattern.Select(value =>
+                        value.Height < 0 ? value : LocalThrow(value.Height, scale)
+                    )
+                    .ToList(),
+            },
+            _ => filter,
+        };
+
+    public static bool Matches(FilterNode? node, PassingEditorState state) =>
+        node switch
+        {
+            null => true,
+            AndNode andNode => andNode.Children.All(child => Matches(child, state)),
+            OrNode orNode => orNode.Children.Any(child => Matches(child, state)),
+            FilterLeaf leaf => MatchesLeaf(WizardFilterTree.Unwrap(leaf.Filter), state),
+            _ => false,
+        };
+
+    private static bool MatchesLeaf(IFilterInformation filter, PassingEditorState state) =>
+        filter switch
+        {
+            EasyNumberFilter.NumberFilter number => MatchesNumber(number, state),
+            NewPatternFilterInformation pattern => MatchesPattern(pattern, state),
+            EasyStateFilter.StateFilter occupancy => MatchesState(occupancy, state),
+            _ => false,
+        };
+
+    private static bool MatchesNumber(
+        EasyNumberFilter.NumberFilter filter,
+        PassingEditorState state
+    )
+    {
+        if (filter.JugglerIndex is { } person && (person < 0 || person >= state.People.Count))
+            return false;
+        var count = state
+            .People.Select((person, index) => (person, index))
+            .Where(item => filter.JugglerIndex is null || item.index == filter.JugglerIndex)
+            .SelectMany(item => item.person.Cells.Select(cell => (item.index, cell)))
+            .Count(item => NumberMatches(filter, item.index, item.cell));
+        return filter.Type switch
+        {
+            EasyNumberFilter.NumberFilterType.Exactly => count == filter.Amount,
+            EasyNumberFilter.NumberFilterType.AtLeast => count >= filter.Amount,
+            EasyNumberFilter.NumberFilterType.Maximum => count <= filter.Amount,
+            _ => false,
+        };
+    }
+
+    private static bool NumberMatches(
+        EasyNumberFilter.NumberFilter filter, int source, PassingEditorCell cell
+    )
+    {
+        if (filter.Throw.Height != -2)
+            return cell.Height == filter.Throw.Height;
+        return cell.TargetPerson is { } target
+            && (filter.PassTargetIndex is null || target == filter.PassTargetIndex)
+            && target != source;
+    }
+
+    private static bool MatchesPattern(NewPatternFilterInformation filter, PassingEditorState state)
+    {
+        var people = state.People.Count;
+        var rotation = filter.PatternRotation.Value;
+        var all = Enumerable
+            .Range(0, state.Period)
+            .SelectMany(beat =>
+                Enumerable
+                    .Range(0, people)
+                    .OrderBy(person => state.People[person].TimeZone)
+                    .ThenBy(person => person)
+                    .Select(person => (person, beat))
+            )
+            .ToArray();
+        var pattern = filter.Pattern;
+        var matches = false;
+        if (rotation is -3 or -2)
+        {
+            var rotations = rotation == -3 ? 1 : all.Length;
+            matches =
+                pattern.Count <= all.Length
+                && Enumerable
+                    .Range(0, rotations)
+                    .Any(offset =>
+                        pattern
+                            .Select(
+                                (value, index) =>
+                                    MatchesThrow(value, all[(index + offset) % all.Length], state)
+                            )
+                            .All(match => match)
+                    );
+        }
+        else
+        {
+            var candidates = rotation == -1 ? Enumerable.Range(0, people) : new[] { rotation };
+            matches = candidates
+                .Where(person => person >= 0 && person < people)
+                .Any(person =>
+                    pattern.Count <= state.Period
+                    && Enumerable
+                        .Range(0, state.Period)
+                        .Any(offset =>
+                            pattern
+                                .Select(
+                                    (value, beat) =>
+                                        MatchesThrow(
+                                            value,
+                                            (person, (beat + offset) % state.Period),
+                                            state
+                                        )
+                                )
+                                .All(match => match)
+                        )
+                );
+        }
+        return filter.IsIncludePattern ? matches : !matches;
+    }
+
+    private static bool MatchesThrow(
+        Throw value,
+        (int Person, int Beat) source,
+        PassingEditorState state
+    )
+    {
+        var cell = state.People[source.Person].Cells[source.Beat];
+        return value.Height switch
+        {
+            -1 => true,
+            -2 => cell.TargetPerson is { } target && target != source.Person,
+            -3 => cell.TargetPerson == source.Person,
+            _ => cell.Height == value.Height,
+        };
+    }
+
+    private static bool MatchesState(EasyStateFilter.StateFilter filter, PassingEditorState state)
+    {
+        var cycle = state.Period * state.ActiveTimeZoneCount;
+        return Enumerable
+            .Range(0, cycle)
+            .Any(start =>
+            {
+                var occupied = new bool[filter.Items.Length];
+                foreach (var person in state.People)
+                    for (var beat = 0; beat < state.Period; beat++)
+                    {
+                        var height = person.Cells[beat].Height;
+                        var source = beat * state.ActiveTimeZoneCount + person.TimeZone;
+                        for (
+                            var previous = source - cycle;
+                            previous + height >= start;
+                            previous -= cycle
+                        )
+                        {
+                            if (previous >= start)
+                                continue;
+                            var landing = previous + height - start;
+                            if (landing >= 0 && landing < occupied.Length)
+                                occupied[landing] = true;
+                        }
+                    }
+                return filter
+                    .Items.Select(
+                        (value, index) =>
+                            value switch
+                            {
+                                StateValue.Occupied => occupied[index],
+                                StateValue.Free => !occupied[index],
+                                _ => true,
+                            }
+                    )
+                    .All(match => match);
+            });
+    }
+
+    public static HashSet<int> ForbiddenHeights(FilterNode? node) =>
+        node switch
+        {
+            AndNode andNode => andNode.Children.SelectMany(ForbiddenHeights).ToHashSet(),
+            OrNode orNode when orNode.Children.Count > 0 => orNode
+                .Children.Select(ForbiddenHeights)
+                .Aggregate((left, right) => left.Intersect(right).ToHashSet()),
+            FilterLeaf leaf
+                when WizardFilterTree.Unwrap(leaf.Filter)
+                    is EasyNumberFilter.NumberFilter
+                    {
+                        JugglerIndex: null,
+                        Amount: 0,
+                        Type: EasyNumberFilter.NumberFilterType.Exactly
+                            or EasyNumberFilter.NumberFilterType.Maximum
+                    } number => [number.Throw.Height],
+            _ => [],
+        };
+}

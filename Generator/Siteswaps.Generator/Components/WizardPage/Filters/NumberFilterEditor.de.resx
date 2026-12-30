@@ -15,4 +15,6 @@
   <data name="Juggler {0}" xml:space="preserve"><value>Jongleur {0}</value></data>
   <data name="Scope" xml:space="preserve"><value>Bezug</value></data>
   <data name="Throw" xml:space="preserve"><value>Wurf</value></data>
+  <data name="Any pass" xml:space="preserve"><value>Beliebiger Pass</value></data>
+  <data name="Pass to {0}" xml:space="preserve"><value>Pass zu {0}</value></data>
 </root>
