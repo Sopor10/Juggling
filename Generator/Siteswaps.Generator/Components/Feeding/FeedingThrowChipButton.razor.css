@@ -1,0 +1,13 @@
+.feeding-beat-destination {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 2px;
+    font-style: normal;
+    line-height: 1;
+}
+
+.feeding-beat-route.crossing {
+    /* Match the visible height of the lowercase x to the destination. */
+    font-size: 1.25em;
+    line-height: 1;
+}
