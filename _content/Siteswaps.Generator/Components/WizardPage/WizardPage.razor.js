@@ -16,11 +16,22 @@ const SWIPE_THRESHOLD = 50;
 const SWIPE_DIRECTION_FACTOR = 1.2;
 const SWIPE_ANGLE_FACTOR = 1.5;
 
-function isSwipeBlockedTarget(target) {
-  return (
-    target instanceof Element &&
-    !!target.closest('[data-wizard-no-swipe], input[type="range"]')
-  );
+// Custom drag surfaces must carry data-wizard-no-swipe. Native controls,
+// touch-action:none surfaces and horizontal scrollers are protected here too.
+function isSwipeBlockedTarget(target, host) {
+  if (!(target instanceof Element)) return true;
+  for (let element = target; element; element = element.parentElement) {
+    if (element.matches(
+      '[data-wizard-no-swipe], input, textarea, select, [contenteditable]:not([contenteditable="false"]), [draggable="true"], [role="slider"], [role="scrollbar"]'
+    )) return true;
+    const style = getComputedStyle(element);
+    if (style.touchAction.split(/\s+/).includes('none') ||
+        (/(auto|scroll)/.test(style.overflowX) && element.scrollWidth > element.clientWidth)) {
+      return true;
+    }
+    if (element === host) break;
+  }
+  return false;
 }
 
 export function initTouchSwipe(element, dotnetHelper) {
@@ -51,7 +62,7 @@ export function initTouchSwipe(element, dotnetHelper) {
   };
 
   const onTouchStart = (event) => {
-    if (event.touches.length !== 1 || isSwipeBlockedTarget(event.target)) {
+    if (event.touches.length !== 1 || isSwipeBlockedTarget(event.target, element)) {
       reset();
       return;
     }
@@ -63,7 +74,11 @@ export function initTouchSwipe(element, dotnetHelper) {
   };
 
   const onTouchMove = (event) => {
-    if (!tracking || event.touches.length !== 1) {
+    if (event.touches.length !== 1) {
+      reset();
+      return;
+    }
+    if (!tracking) {
       return;
     }
 
