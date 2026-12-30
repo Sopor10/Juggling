@@ -15,7 +15,7 @@ public sealed class FeedingTableLayoutTests : E2ETestBase
         var page = session.Page;
         var baseUri = E2EBaseUrl.FromFixture(Host.Fixture);
         await page.GotoAsync(new Uri(baseUri, "siteswap-lab").AbsoluteUri);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Weiter", Exact = true }).ClickAsync();
+        await FeedingLabNavigation.OpenEditorAsync(page);
         await page.Locator(".lab-passing-overview button.feeding-beat").Nth(1).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Wurf erhöhen" }).ClickAsync();
 
@@ -37,7 +37,7 @@ public sealed class FeedingTableLayoutTests : E2ETestBase
         await page.SetViewportSizeAsync(width, 800);
         var baseUri = E2EBaseUrl.FromFixture(Host.Fixture);
         await page.GotoAsync(new Uri(baseUri, "siteswap-lab").AbsoluteUri);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Weiter", Exact = true }).ClickAsync();
+        await FeedingLabNavigation.OpenEditorAsync(page);
 
         var rows = page.Locator(".lab-passing-overview .pattern-table-rows");
         var editor = page.Locator(".lab-throw-editor");

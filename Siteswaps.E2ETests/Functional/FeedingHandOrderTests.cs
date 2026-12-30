@@ -17,7 +17,7 @@ public sealed class FeedingHandOrderTests : E2ETestBase
         await page.GotoAsync(
             new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "siteswap-lab").AbsoluteUri
         );
-        var steppers = page.Locator(".lab-config-field .wizard-stepper-btn");
+        var steppers = page.Locator(".wizard-field .wizard-stepper-btn");
         await steppers.Nth(1).ClickAsync();
         await steppers.Nth(1).ClickAsync();
         var rows = page.Locator(".lab-timezone-table tbody tr");
@@ -29,10 +29,10 @@ public sealed class FeedingHandOrderTests : E2ETestBase
                 var active = rows.Nth(index).Locator("[data-timezone]");
                 if (await active.GetAttributeAsync("data-timezone") == "0")
                     break;
-                await rows.Nth(index).Locator("th").ClickAsync();
+                await rows.Nth(index).Locator(".lab-timezone-marker").ClickAsync();
             }
         }
-        await page.GetByRole(AriaRole.Button, new() { Name = "Weiter", Exact = true }).ClickAsync();
+        await FeedingLabNavigation.OpenEditorAsync(page);
         await page.Locator(".lab-passing-overview button.feeding-beat").Nth(1).ClickAsync();
         var targets = page.Locator(".lab-throw-target");
         await Assertions.Expect(targets).ToHaveCountAsync(5);
@@ -65,7 +65,7 @@ public sealed class FeedingHandOrderTests : E2ETestBase
         await page.GotoAsync(
             new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "siteswap-lab").AbsoluteUri
         );
-        await page.GetByRole(AriaRole.Button, new() { Name = "Weiter", Exact = true }).ClickAsync();
+        await FeedingLabNavigation.OpenEditorAsync(page);
         var editor = page.Locator(".hand-order-editor");
         await Assertions.Expect(editor).ToHaveAttributeAsync("data-drag-ready", "true");
         await editor.Locator("summary").TapAsync();
