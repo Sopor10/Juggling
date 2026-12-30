@@ -106,7 +106,7 @@ public class WizardGenerationTests : E2ETestBase
             new Uri(baseUri, "siteswap-lab").AbsoluteUri,
             new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded }
         );
-        await Assertions.Expect(page.Locator(".lab-config")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".lab-timezone-table")).ToBeVisibleAsync();
         await page.WaitForTimeoutAsync(250);
 
         Assert.That(rendererErrors, Is.Empty);

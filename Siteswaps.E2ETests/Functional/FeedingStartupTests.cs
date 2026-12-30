@@ -29,7 +29,7 @@ public sealed class FeedingStartupTests : E2ETestBase
         await Assertions.Expect(page.Locator(".lab-timezone-table tbody tr")).ToHaveCountAsync(3);
         await Assertions.Expect(page.Locator("#blazor-error-ui")).ToBeHiddenAsync();
 
-        var steppers = page.Locator(".lab-config .wizard-stepper-btn");
+        var steppers = page.Locator(".wizard-field .wizard-stepper-btn");
         await Assertions.Expect(steppers).ToHaveCountAsync(4);
         for (var index = 0; index < 4; index++)
         {
@@ -39,7 +39,7 @@ public sealed class FeedingStartupTests : E2ETestBase
             Assert.That(box.Height, Is.GreaterThanOrEqualTo(40));
         }
 
-        var fields = page.Locator(".lab-config-field");
+        var fields = page.Locator(".wizard-field");
         var people = await fields.Nth(0).BoundingBoxAsync();
         var period = await fields.Nth(1).BoundingBoxAsync();
         Assert.That(people, Is.Not.Null);
@@ -49,7 +49,7 @@ public sealed class FeedingStartupTests : E2ETestBase
         await steppers.Nth(1).ClickAsync();
         await Assertions.Expect(page.Locator(".lab-timezone-table tbody tr")).ToHaveCountAsync(4);
         await steppers.Nth(3).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Weiter", Exact = true }).ClickAsync();
+        await FeedingLabNavigation.OpenEditorAsync(page);
         await Assertions.Expect(page.Locator(".lab-overview-row")).ToHaveCountAsync(4);
         await Assertions.Expect(page.Locator("#blazor-error-ui")).ToBeHiddenAsync();
         Assert.That(rendererErrors, Is.Empty);
