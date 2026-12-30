@@ -247,24 +247,41 @@ internal static class PassingSolverFilters
     {
         var start = beat * scale + state.People[juggler].TimeZone;
         var occupied = new bool[filter.Items.Length];
-        for (var person = 0; person < state.People.Count; person++)
+        foreach (var person in state.People)
         {
             for (var sourceBeat = 0; sourceBeat < state.Period; sourceBeat++)
             {
-                var cell = state.People[person].Cells[sourceBeat];
-                if (cell.TargetPerson != juggler)
-                    continue;
-                var source = sourceBeat * scale + state.People[person].TimeZone;
-                var previous = source < start ? source : source - cycle;
-                for (; previous + cell.Height >= start; previous -= cycle)
-                {
-                    var offset = previous + cell.Height - start;
-                    if (offset >= 0 && offset % scale == 0 && offset / scale < occupied.Length)
-                        occupied[offset / scale] = true;
-                }
+                var cell = person.Cells[sourceBeat];
+                if (cell.TargetPerson == juggler)
+                    MarkLocalLandings(
+                        occupied,
+                        sourceBeat * scale + person.TimeZone,
+                        cell.Height,
+                        start,
+                        cycle,
+                        scale
+                    );
             }
         }
         return StateMatches(filter, occupied);
+    }
+
+    private static void MarkLocalLandings(
+        bool[] occupied,
+        int source,
+        int height,
+        int start,
+        int cycle,
+        int scale
+    )
+    {
+        var previous = source < start ? source : source - cycle;
+        for (; previous + height >= start; previous -= cycle)
+        {
+            var offset = previous + height - start;
+            if (offset >= 0 && offset % scale == 0 && offset / scale < occupied.Length)
+                occupied[offset / scale] = true;
+        }
     }
 
     private static bool StateMatches(EasyStateFilter.StateFilter filter, bool[] occupied) =>

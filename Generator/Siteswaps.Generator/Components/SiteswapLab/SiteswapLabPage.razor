@@ -710,41 +710,13 @@
         ClearResults();
         _visibleVariantCount = VariantBatchSize;
         _solverVariants.Add(original);
-        var seen = new HashSet<string>();
-        var elapsed = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             await Task.Yield();
-            foreach (var candidate in PassingBacktrackingSolver.Generate(copy, adjustable, filters,
-                fromScratch: true, allowedHeights: heights, randomize: _randomGeneration))
-            {
-                if (version != _generationVersion || elapsed.Elapsed > TimeSpan.FromSeconds(15))
-                    break;
-                if (candidate is null)
-                {
-                    _solverMessage = L["Found {0} variants so far.", _solverVariants.Count - 1].Value;
-                    StateHasChanged();
-                    await Task.Yield();
-                    continue;
-                }
-                if (!seen.Add(SolverVariantKey(candidate)))
-                    continue;
-                _solverVariants.Add(candidate);
-                if (!_hasGeneratedResults)
-                {
-                    PublishResults();
-                    _visitedCellsSteps.Remove(3);
-                }
-                _solverMessage = L["Found {0} variants so far.", _solverVariants.Count - 1].Value;
-                if (seen.Count == 1 || seen.Count % 16 == 0)
-                {
-                    StateHasChanged();
-                    await Task.Yield();
-                }
-                if (seen.Count == 500)
-                    break;
-            }
-
+            await StreamVariants(
+                PassingBacktrackingSolver.Generate(copy, adjustable, filters,
+                    fromScratch: true, allowedHeights: heights, randomize: _randomGeneration),
+                version);
             if (version != _generationVersion)
                 return;
             if (!_hasGeneratedResults)
@@ -760,6 +732,47 @@
             if (version == _generationVersion)
                 _generatingVariants = false;
         }
+    }
+
+    private async Task StreamVariants(IEnumerable<PassingThrowValue[][]?> candidates, int version)
+    {
+        var seen = new HashSet<string>();
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
+        foreach (var candidate in candidates)
+        {
+            if (version != _generationVersion || elapsed.Elapsed > TimeSpan.FromSeconds(15))
+                break;
+            if (candidate is null)
+            {
+                _solverMessage = L["Found {0} variants so far.", _solverVariants.Count - 1].Value;
+                StateHasChanged();
+                await Task.Yield();
+                continue;
+            }
+            if (!AddGeneratedVariant(candidate, seen))
+                continue;
+            if (seen.Count == 1 || seen.Count % 16 == 0)
+            {
+                StateHasChanged();
+                await Task.Yield();
+            }
+            if (seen.Count == 500)
+                break;
+        }
+    }
+
+    private bool AddGeneratedVariant(PassingThrowValue[][] candidate, HashSet<string> seen)
+    {
+        if (!seen.Add(SolverVariantKey(candidate)))
+            return false;
+        _solverVariants.Add(candidate);
+        if (!_hasGeneratedResults)
+        {
+            PublishResults();
+            _visitedCellsSteps.Remove(3);
+        }
+        _solverMessage = L["Found {0} variants so far.", _solverVariants.Count - 1].Value;
+        return true;
     }
 
     private void PublishResults()
