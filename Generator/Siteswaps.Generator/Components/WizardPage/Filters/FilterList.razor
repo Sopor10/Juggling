@@ -175,5 +175,7 @@ else
     }
 
     private string DescribeState(EasyStateFilter.StateFilter filter) =>
-        L["State · {0}", filter.Notation()];
+        filter.JugglerIndex is { } juggler
+            ? L["State · {0} · juggler {1}", filter.Notation(), (char)('A' + juggler)]
+            : L["State · {0}", filter.Notation()];
 }

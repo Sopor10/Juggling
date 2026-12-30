@@ -61,11 +61,13 @@ public static class EasyStateFilter
         var items = Enumerable.Repeat(StateValue.DontCare, length).ToArray();
         var copyLength = Math.Min(filter.Items.Length, length);
         filter.Items.AsSpan(0, copyLength).CopyTo(items);
-        return new StateFilter([.. items]);
+        return filter with { Items = [.. items] };
     }
 
     public sealed record StateFilter(ImmutableArray<StateValue> Items) : IFilterInformation
     {
+        public int? JugglerIndex { get; init; }
+
         public StateFilter(params bool[] items)
             : this([.. items.Select(item => item ? StateValue.Occupied : StateValue.Free)]) { }
 

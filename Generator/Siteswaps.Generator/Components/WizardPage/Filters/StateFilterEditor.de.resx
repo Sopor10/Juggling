@@ -10,4 +10,6 @@
   <data name="free" xml:space="preserve"><value>frei</value></data>
   <data name="don't care" xml:space="preserve"><value>egal</value></data>
   <data name="Tap repeatedly to cycle: don't care, occupied, free." xml:space="preserve"><value>Mehrfach tippen wechselt zwischen: egal, belegt, frei.</value></data>
+  <data name="Juggler" xml:space="preserve"><value>Jongleur</value></data>
+  <data name="Juggler {0}" xml:space="preserve"><value>Jongleur {0}</value></data>
 </root>

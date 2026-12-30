@@ -3,6 +3,11 @@
 @inject IStringLocalizer<StateFilterEditor> L
 
 <p class="wizard-hint">@L["Which future throws are occupied?"]</p>
+@if (LocalJugglerOnly)
+{
+    <WizardSelect AriaLabel="@L["Juggler"]" Value="@((Value.JugglerIndex ?? 0).ToString())"
+                  ValueChanged="SetJuggler" Options="JugglerOptions" />
+}
 <p class="wizard-state-notation" aria-live="polite" aria-atomic="true">@StateNotation</p>
 <div class="wizard-chip-grid wizard-state-grid" role="group" aria-label="@L["Which future throws are occupied?"]">
     @for (var i = 0; i < Value.Items.Length; i++)
@@ -28,13 +33,30 @@
     [Parameter]
     public EventCallback<EasyStateFilter.StateFilter> ValueChanged { get; set; }
 
+    [Parameter]
+    public bool LocalJugglerOnly { get; set; }
+
+    [Parameter]
+    public int NumberOfJugglers { get; set; } = 1;
+
+    private IReadOnlyList<WizardSelect.Option> JugglerOptions => Enumerable
+        .Range(0, Math.Max(1, NumberOfJugglers))
+        .Select(index => new WizardSelect.Option(index.ToString(), L["Juggler {0}", (char)('A' + index)].Value))
+        .ToArray();
+
+    private async Task SetJuggler(string index)
+    {
+        Value = Value with { JugglerIndex = int.Parse(index) };
+        await ValueChanged.InvokeAsync(Value);
+    }
+
     private string StateNotation => Value.Notation();
 
     private async Task Cycle(int index)
     {
         var items = Value.Items.ToArray();
         items[index] = EasyStateFilter.Cycle(items[index]);
-        var value = new EasyStateFilter.StateFilter([.. items]);
+        var value = Value with { Items = [.. items] };
         Value = value;
         await ValueChanged.InvokeAsync(value);
     }

@@ -125,10 +125,11 @@
                                 </button>
                             </div>
                             <p id="lab-solver-help" hidden="@(!_showSolverHelp)">@L["Generate a new pattern using these filters."]</p>
-                            <label class="lab-random-mode">
-                                <input type="checkbox" checked="@_randomGeneration" @onchange="OnRandomGenerationChanged" />
+                            <button type="button" class="wizard-chip @(_randomGeneration ? "active" : null)"
+                                    role="switch" aria-checked="@(_randomGeneration ? "true" : "false")"
+                                    @onclick="ToggleRandomGeneration">
                                 @L["Random generation"]
-                            </label>
+                            </button>
                             <FilterList Tree="_solverFilters" ShowHints="false" Edit="EditSolverFilter"
                                         RemoveRequested="RemoveSolverFilter" AddInGroup="AddSolverFilterInGroup"
                                         TreeChanged="ChangeSolverFilters" />
@@ -144,6 +145,10 @@
             @if (_cellsStep == 2)
             {
                 <div class="wizard-measure">
+                    @if (_generatingVariants)
+                    {
+                        <p role="status">@_solverMessage</p>
+                    }
                     <div class="wizard-results-header">
                         <h2 class="wizard-results-title">@L["{0} results", Math.Max(0, _solverVariants.Count - 1)]</h2>
                     </div>
@@ -466,16 +471,16 @@
 
     private bool _randomGeneration = true;
 
-    private void OnRandomGenerationChanged(ChangeEventArgs args)
+    private void ToggleRandomGeneration()
     {
-        _randomGeneration = args.Value is true;
+        _randomGeneration = !_randomGeneration;
         SolverFiltersChanged();
     }
 
     [JSInvokable]
     public async Task OnTouchSwipe(bool next)
     {
-        if (_generatingVariants || _solverSheet is { IsOpen: true })
+        if (_solverSheet is { IsOpen: true })
             return;
         if (next)
         {
@@ -689,6 +694,8 @@
 
     private async Task GenerateSolverVariants()
     {
+        if (_generatingVariants)
+            return;
         var version = ++_generationVersion;
         _generatingVariants = true;
         _solverMessage = L["Generating variants…"].Value;
@@ -699,54 +706,71 @@
                 .Select(beat => new PassingThrowSlot(person, beat)))
             .ToHashSet();
         var filters = _solverFilters.Root;
-        var variants = new List<PassingThrowValue[][]> { original };
+        var heights = _allowedThrows.Select(t => t.Height).ToHashSet();
+        ClearResults();
+        _visibleVariantCount = VariantBatchSize;
+        _solverVariants.Add(original);
         var seen = new HashSet<string>();
         var elapsed = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             await Task.Yield();
-            foreach (var candidate in PassingBacktrackingSolver.Generate(copy, adjustable, filters, fromScratch: true,
-                allowedHeights: _allowedThrows.Select(t => t.Height).ToHashSet(), randomize: _randomGeneration))
+            foreach (var candidate in PassingBacktrackingSolver.Generate(copy, adjustable, filters,
+                fromScratch: true, allowedHeights: heights, randomize: _randomGeneration))
             {
                 if (version != _generationVersion || elapsed.Elapsed > TimeSpan.FromSeconds(15))
                     break;
                 if (candidate is null)
                 {
-                    _solverMessage = L["Found {0} variants so far.", variants.Count - 1].Value;
+                    _solverMessage = L["Found {0} variants so far.", _solverVariants.Count - 1].Value;
                     StateHasChanged();
                     await Task.Yield();
                     continue;
                 }
-                if (seen.Add(SolverVariantKey(candidate)))
-                    variants.Add(candidate);
+                if (!seen.Add(SolverVariantKey(candidate)))
+                    continue;
+                _solverVariants.Add(candidate);
+                if (!_hasGeneratedResults)
+                {
+                    PublishResults();
+                    _visitedCellsSteps.Remove(3);
+                }
+                _solverMessage = L["Found {0} variants so far.", _solverVariants.Count - 1].Value;
+                if (seen.Count == 1 || seen.Count % 16 == 0)
+                {
+                    StateHasChanged();
+                    await Task.Yield();
+                }
                 if (seen.Count == 500)
                     break;
             }
 
             if (version != _generationVersion)
                 return;
-            _solverVariants.Clear();
-            _visibleVariantCount = VariantBatchSize;
-            _variantRows.Clear();
-            _solverVariants.AddRange(variants);
-            _resultSetId = Guid.NewGuid().ToString("N");
-            _hasGeneratedResults = true;
+            if (!_hasGeneratedResults)
+                PublishResults();
             _resultsDirty = true;
-            VariantIndex = 0;
-            OpenResultsStep();
-            if (variants.Count > 1)
-            {
-                _visitedCellsSteps.Remove(3);
-                _solverMessage = L["Found {0} variants.", variants.Count - 1].Value;
-            }
-            else
-                _solverMessage = L["No variant found. Change the filters."].Value;
+            _solverMessage = _solverVariants.Count > 1
+                ? L["Found {0} variants.", _solverVariants.Count - 1].Value
+                : L["No variant found. Change the filters."].Value;
+            SaveStateToUrl();
         }
         finally
         {
             if (version == _generationVersion)
                 _generatingVariants = false;
         }
+    }
+
+    private void PublishResults()
+    {
+        _resultSetId = Guid.NewGuid().ToString("N");
+        _hasGeneratedResults = true;
+        _resultsDirty = true;
+        if (_cellsStep == 1)
+            OpenResultsStep();
+        else
+            SaveStateToUrl();
     }
 
     private readonly Dictionary<int, IReadOnlyList<PatternTable.PatternRow>> _variantRows = [];

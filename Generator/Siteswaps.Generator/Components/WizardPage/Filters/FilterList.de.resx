@@ -29,4 +29,5 @@
   <data name="{0} {1} passes to {2}" xml:space="preserve"><value>{0} {1} Pässe zu {2}</value></data>
   <data name="{0} {1} passes · juggler {2}" xml:space="preserve"><value>{0} {1} Pässe · Jongleur {2}</value></data>
   <data name="{0} {1} passes" xml:space="preserve"><value>{0} {1} Pässe</value></data>
+  <data name="State · {0} · juggler {1}" xml:space="preserve"><value>Zustand · {0} · Jongleur {1}</value></data>
 </root>

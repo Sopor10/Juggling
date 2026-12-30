@@ -5,6 +5,7 @@ using Siteswaps.Generator.Components.SiteswapLab;
 using Siteswaps.Generator.Components.State;
 using Siteswaps.Generator.Components.State.FilterTrees;
 using Siteswaps.Generator.Components.WizardPage;
+using Siteswaps.Generator.Core.Generator.Filter;
 
 namespace Siteswaps.Generator.Test.Components.SiteswapLab;
 
@@ -86,6 +87,30 @@ public class PassingSolverFiltersTests
         var free = new EasyStateFilter.StateFilter(false, false);
 
         PassingSolverFilters.Matches(new FilterLeaf(free), state).Should().BeTrue();
+    }
+
+    [Test]
+    public void Local_State_Filter_Counts_Incoming_Passes_For_The_Recipient()
+    {
+        var state = new PassingEditorState();
+        var throws = state
+            .People.Select(
+                (_, person) =>
+                    Enumerable.Repeat(new PassingThrowValue(0, person), state.Period).ToArray()
+            )
+            .ToArray();
+        throws[0][0] = new PassingThrowValue(1, 1);
+        state.RestoreThrows(throws);
+        var occupied = new EasyStateFilter.StateFilter([StateValue.Occupied]);
+
+        PassingSolverFilters
+            .Matches(new FilterLeaf(occupied with { JugglerIndex = 1 }), state)
+            .Should()
+            .BeTrue();
+        PassingSolverFilters
+            .Matches(new FilterLeaf(occupied with { JugglerIndex = 2 }), state)
+            .Should()
+            .BeFalse();
     }
 
     private static FilterLeaf Number(int height, int amount, int? person) =>

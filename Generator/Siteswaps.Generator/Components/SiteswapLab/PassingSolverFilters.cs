@@ -215,9 +215,70 @@ internal static class PassingSolverFilters
 
     private static bool MatchesState(EasyStateFilter.StateFilter filter, PassingEditorState state)
     {
+        if (filter.JugglerIndex is { } juggler)
+            return MatchesLocalState(filter, state, juggler);
         var cycle = state.Period * state.ActiveTimeZoneCount;
         return Enumerable.Range(0, cycle).Any(start => MatchesStateAt(filter, state, start, cycle));
     }
+
+    private static bool MatchesLocalState(
+        EasyStateFilter.StateFilter filter,
+        PassingEditorState state,
+        int juggler
+    )
+    {
+        if (juggler < 0 || juggler >= state.People.Count)
+            return false;
+        var scale = state.ActiveTimeZoneCount;
+        var cycle = state.Period * scale;
+        return Enumerable
+            .Range(0, state.Period)
+            .Any(beat => MatchesLocalStateAt(filter, state, juggler, beat, scale, cycle));
+    }
+
+    private static bool MatchesLocalStateAt(
+        EasyStateFilter.StateFilter filter,
+        PassingEditorState state,
+        int juggler,
+        int beat,
+        int scale,
+        int cycle
+    )
+    {
+        var start = beat * scale + state.People[juggler].TimeZone;
+        var occupied = new bool[filter.Items.Length];
+        for (var person = 0; person < state.People.Count; person++)
+        {
+            for (var sourceBeat = 0; sourceBeat < state.Period; sourceBeat++)
+            {
+                var cell = state.People[person].Cells[sourceBeat];
+                if (cell.TargetPerson != juggler)
+                    continue;
+                var source = sourceBeat * scale + state.People[person].TimeZone;
+                var previous = source < start ? source : source - cycle;
+                for (; previous + cell.Height >= start; previous -= cycle)
+                {
+                    var offset = previous + cell.Height - start;
+                    if (offset >= 0 && offset % scale == 0 && offset / scale < occupied.Length)
+                        occupied[offset / scale] = true;
+                }
+            }
+        }
+        return StateMatches(filter, occupied);
+    }
+
+    private static bool StateMatches(EasyStateFilter.StateFilter filter, bool[] occupied) =>
+        filter
+            .Items.Select(
+                (value, index) =>
+                    value switch
+                    {
+                        StateValue.Occupied => occupied[index],
+                        StateValue.Free => !occupied[index],
+                        _ => true,
+                    }
+            )
+            .All(match => match);
 
     private static bool MatchesStateAt(
         EasyStateFilter.StateFilter filter,

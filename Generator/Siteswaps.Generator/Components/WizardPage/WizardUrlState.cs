@@ -230,7 +230,8 @@ internal static partial class WizardUrlState
             ),
             StateFilter state => new FilterDto(
                 "state",
-                State: state.Items.Select(x => (int)x).ToArray()
+                State: state.Items.Select(x => (int)x).ToArray(),
+                Juggler: state.JugglerIndex
             ),
             _ => null,
         };
@@ -311,9 +312,13 @@ internal static partial class WizardUrlState
                 },
             "state"
                 when value.State is { Length: > 0 and <= 100 }
+                    && value.Juggler is null or >= 0 and < WizardState.MaxJugglersExact
                     && value.State.All(x => Enum.IsDefined((StateValue)x)) => new StateFilter([
                 .. value.State.Select(x => (StateValue)x),
-            ]),
+            ])
+            {
+                JugglerIndex = value.Juggler,
+            },
             _ => null,
         };
 

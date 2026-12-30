@@ -46,7 +46,8 @@
                                   LocalJugglerPatternsOnly="LocalJugglerPatternsOnly" ShowNamedThrows="ShowNamedThrows" />
         </div>
         <div id="wizard-filter-panel-state" class="wizard-sheet-panel @(_activeTab == FilterTabKind.State ? "active" : null)" role="tabpanel" aria-labelledby="wizard-filter-tab-state" aria-hidden="@(_activeTab == FilterTabKind.State ? "false" : "true")">
-            <StateFilterEditor @key="_sessionId" Value="_stateDraft" ValueChanged="v => _stateDraft = v" />
+            <StateFilterEditor @key="_sessionId" Value="_stateDraft" ValueChanged="v => _stateDraft = v"
+                               LocalJugglerOnly="LocalJugglerPatternsOnly" NumberOfJugglers="NumberOfJugglers" />
         </div>
     </div>
 
@@ -134,6 +135,8 @@
         if (LocalJugglerPatternsOnly)
             _patternDraft = _patternDraft with { PatternRotation = new PatternRotation(0) };
         _stateDraft = EasyStateFilter.NewDraft(StateDraftLength);
+        if (LocalJugglerPatternsOnly)
+            _stateDraft = _stateDraft with { JugglerIndex = 0 };
         _activeTab = FilterTabKind.Number;
         _isOpen = true;
         _validationMessage = null;
@@ -170,6 +173,8 @@
                 break;
             case EasyStateFilter.StateFilter stateFilter:
                 _stateDraft = EasyStateFilter.FitToLength(stateFilter, StateDraftLength);
+                if (LocalJugglerPatternsOnly && _stateDraft.JugglerIndex is null)
+                    _stateDraft = _stateDraft with { JugglerIndex = 0 };
                 _activeTab = FilterTabKind.State;
                 break;
         }
