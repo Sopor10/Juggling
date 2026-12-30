@@ -15,6 +15,7 @@
                                     AccessibleName="@(AccessibleName?.Invoke(chip) ?? $"{chip.Display} {kind}")"
                                     IsSelected="selected"
                                     ShowDestination="ShowPassDestinations"
+                                    KeyPressed="@(KeyPressed.HasDelegate ? EventCallback.Factory.Create<Microsoft.AspNetCore.Components.Web.KeyboardEventArgs>(this, e => KeyPressed.InvokeAsync((chip.LocalBeat, e))) : default)"
                                     ChipClicked="@(ChipClicked.HasDelegate ? EventCallback.Factory.Create(this, () => ChipClicked.InvokeAsync(chip.LocalBeat)) : default)" />
         }
     </div>
@@ -26,6 +27,7 @@
     [Parameter] public int? SelectedLocalBeat { get; set; }
     [Parameter] public int? LandingLocalBeat { get; set; }
     [Parameter] public EventCallback<int> ChipClicked { get; set; }
+    [Parameter] public EventCallback<(int Beat, Microsoft.AspNetCore.Components.Web.KeyboardEventArgs Key)> KeyPressed { get; set; }
     [Parameter] public Func<FeedingThrowDisplay.Chip, string>? AccessibleName { get; set; }
     [Parameter] public Func<PassOrSelf, string>? KindName { get; set; }
     [Parameter] public Func<FeedingThrowDisplay.Chip, string>? StateClass { get; set; }
