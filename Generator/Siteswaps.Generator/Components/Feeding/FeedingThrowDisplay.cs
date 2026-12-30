@@ -22,7 +22,8 @@ public static class FeedingThrowDisplay
         PassOrSelf Kind,
         int Height,
         int LocalBeat,
-        string? Destination = null
+        string? Destination = null,
+        bool IsRethrow = false
     );
 
     private sealed record NamedThrow(string Display, int BaseHeight);

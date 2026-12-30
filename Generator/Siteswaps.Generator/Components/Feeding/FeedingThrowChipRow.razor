@@ -10,9 +10,10 @@
             var state = $"{(selected ? "is-selected" : null)} {(LandingLocalBeat == chip.LocalBeat ? "is-landing" : null)} {StateClass?.Invoke(chip)}";
             <FeedingThrowChipButton Chip="chip"
                                     KindClass="@(chip.Kind == PassOrSelf.Pass ? "pass" : "self")"
-                                    KindTitle="@kind"
+                                    KindTitle="@(chip.IsRethrow ? $"{kind} · {RethrowLabel}" : kind)"
+                                    RethrowLabel="@RethrowLabel"
                                     StateClass="@state"
-                                    AccessibleName="@(AccessibleName?.Invoke(chip) ?? $"{chip.Display} {kind}")"
+                                    AccessibleName="@((AccessibleName?.Invoke(chip) ?? $"{chip.Display} {kind}") + (chip.IsRethrow ? $" · {RethrowLabel}" : ""))"
                                     IsSelected="selected"
                                     ShowDestination="ShowPassDestinations"
                                     KeyPressed="@(KeyPressed.HasDelegate ? EventCallback.Factory.Create<Microsoft.AspNetCore.Components.Web.KeyboardEventArgs>(this, e => KeyPressed.InvokeAsync((chip.LocalBeat, e))) : default)"
@@ -23,6 +24,7 @@
 
 @code {
     [Parameter] public IReadOnlyList<FeedingThrowDisplay.Chip>? Chips { get; set; }
+    [Parameter] public string RethrowLabel { get; set; } = "Rethrow";
     [Parameter] public string AriaLabel { get; set; } = "Throws";
     [Parameter] public int? SelectedLocalBeat { get; set; }
     [Parameter] public int? LandingLocalBeat { get; set; }

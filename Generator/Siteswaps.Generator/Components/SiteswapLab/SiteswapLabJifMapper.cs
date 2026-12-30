@@ -8,6 +8,10 @@ namespace Siteswaps.Generator.Components.SiteswapLab;
 
 public static class SiteswapLabJifMapper
 {
+    /// <summary>A positive throw shorter than the two-hand dwell has a backward causal arrow.</summary>
+    public static bool IsRethrowHeight(int height, int timeStretch) =>
+        height > 0 && height < 2 * timeStretch;
+
     public static ImmutableDictionary<
         string,
         JifDetails::Siteswap.Details.CausalDiagram.StartProps

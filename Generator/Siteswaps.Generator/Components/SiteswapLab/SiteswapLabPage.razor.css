@@ -926,3 +926,10 @@ button:disabled {
 .lab-variant-preview ::deep .feeding-beat {
     cursor: default;
 }
+
+::deep .feeding-rethrow {
+    margin-inline-start: .2em;
+    font-size: .8em;
+    font-weight: 900;
+    text-decoration: underline;
+}

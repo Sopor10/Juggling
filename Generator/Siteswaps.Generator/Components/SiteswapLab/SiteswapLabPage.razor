@@ -197,6 +197,7 @@
                                         <RowTemplate Context="row">
                                             @{ var person = PersonIndex(row.Label); }
                                             <FeedingThrowChipRow Chips="VariantChips(_solverVariants[variant], person)"
+                                                                 RethrowLabel="@L["Rethrow: causal arrow points backward"]"
                                                                  AriaLabel="@L["Throws {0}", row.Label]"
                                                                  ShowPassDestinations="true"
                                                                  KindName="PassingKindName" />
@@ -244,6 +245,7 @@
                             <RowTemplate Context="tableRow">
                                 @{ var personIndex = PersonIndex(tableRow.Label); }
                                 <FeedingThrowChipRow Chips="PassingChipsFor(personIndex)"
+                                                     RethrowLabel="@L["Rethrow: causal arrow points backward"]"
                                                      AriaLabel="@L["Throws {0}", tableRow.Label]"
                                                      SelectedLocalBeat="@SelectedBeatFor(personIndex)"
                                                      LandingLocalBeat="@LandingBeatFor(personIndex)"
@@ -287,6 +289,7 @@
                                         <li><span class="feeding-beat self is-selected" aria-hidden="true">·</span><span>@L["Selected throw"]</span></li>
                                         <li><span class="feeding-beat self is-landing" aria-hidden="true">·</span><span>@L["Landing target"]</span></li>
                                         <li><span class="feeding-beat self is-incoming" aria-hidden="true">·</span><span>@L["Incoming throw"]</span></li>
+                                        <li><span class="feeding-beat self" aria-hidden="true">↻</span><span>@L["Rethrow: causal arrow points backward"]</span></li>
                                     </ul>
                                 }
                             </Legend>
@@ -865,7 +868,8 @@
             FeedingThrowDisplay.Format(cell.Height, _direct.ActiveTimeZoneCount, _throwDisplayMode),
             cell.TargetPerson == person ? PassOrSelf.Self : PassOrSelf.Pass,
             cell.Height, beat,
-            cell.TargetPerson is { } target ? _direct.People[target].Name : null
+            cell.TargetPerson is { } target ? _direct.People[target].Name : null,
+            SiteswapLabJifMapper.IsRethrowHeight(cell.Height, _direct.ActiveTimeZoneCount)
         )).ToArray();
 
     private void OpenGeneratedVariant(int index)
@@ -1460,7 +1464,8 @@
                         cell.TargetPerson == person ? PassOrSelf.Self : PassOrSelf.Pass,
                         cell.Height,
                         beat,
-                        cell.TargetPerson is int targetPerson ? _direct.People[targetPerson].Name : null
+                        cell.TargetPerson is int targetPerson ? _direct.People[targetPerson].Name : null,
+                        SiteswapLabJifMapper.IsRethrowHeight(cell.Height, _direct.ActiveTimeZoneCount)
                     )
             )
             .ToArray();
