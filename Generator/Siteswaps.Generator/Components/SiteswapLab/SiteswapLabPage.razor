@@ -198,29 +198,6 @@
             {
             <div class="wizard-measure">
                     <div class="lab-passing-overview" style="@($"--lab-period:{_direct.Period}")">
-                        <div class="lab-variant-toolbar">
-                            @if (_solverVariants.Count > 1)
-                            {
-                                <div class="lab-variant-controls" role="group" aria-label="@L["Compare variants"]">
-                                    <button type="button" class="wizard-btn-ghost" disabled="@(VariantIndex == 0)"
-                                            aria-label="@L["Previous variant"]" @onclick="() => ShowSolverVariant(VariantIndex - 1)">◄</button>
-                                    <label>@L["Variant"]
-                                        <select @bind="VariantIndex" @bind:after="ShowSelectedVariant">
-                                            <option value="0">@L["Original"]</option>
-                                            @for (var index = 1; index < _solverVariants.Count; index++)
-                                            {
-                                                <option value="@index">@index / @(_solverVariants.Count - 1)</option>
-                                            }
-                                        </select>
-                                    </label>
-                                    <button type="button" class="wizard-btn-ghost" disabled="@(VariantIndex >= _solverVariants.Count - 1)"
-                                            aria-label="@L["Next variant"]" @onclick="() => ShowSolverVariant(VariantIndex + 1)">►</button>
-                                    <button type="button" class="wizard-btn-ghost" disabled="@(VariantIndex == 0)"
-                                            @onclick="KeepSolverVariant">@L["Keep variant"]</button>
-                                    <button type="button" class="wizard-btn-ghost" @onclick="CancelSolverVariants">@L["Restore original"]</button>
-                                </div>
-                            }
-                        </div>
                         <PatternTable Rows="LabTableRows" Class="lab-pattern-table" RowClass="lab-overview-row"
                                       MetaClass="lab-overview-meta"
                                       StartClubsClass="lab-start-props" StartClubsHandClass="lab-start-props-hand" ThrowsClass="lab-overview-throws">
@@ -820,8 +797,6 @@
         SaveStateToUrl();
     }
 
-    private void ShowSelectedVariant() => ShowSolverVariant(VariantIndex);
-
     private void ShowSolverVariant(int index)
     {
         if (index < 0 || index >= _solverVariants.Count)
@@ -830,18 +805,6 @@
         _direct.RestoreThrows(_solverVariants[index]);
         InvalidatePatternData(keepSolverVariants: true);
         SaveStateToUrl();
-    }
-
-    private void KeepSolverVariant()
-    {
-        _solverMessage = L["Variant kept."].Value;
-        SaveStateToUrl();
-    }
-
-    private void CancelSolverVariants()
-    {
-        ShowSolverVariant(0);
-        _solverMessage = null;
     }
 
     private const int CellsStepCount = 4;
