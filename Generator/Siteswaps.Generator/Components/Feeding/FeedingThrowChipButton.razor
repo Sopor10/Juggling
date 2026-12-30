@@ -8,7 +8,7 @@
             @onclick="() => ChipClicked.InvokeAsync()"
             @onkeydown="e => KeyPressed.InvokeAsync(e)">
         <span class="feeding-beat-throw" aria-hidden="true">@Chip.Display</span>
-        @if (Chip.IsRethrow) { <span aria-hidden="true" class="feeding-rethrow" title="@RethrowLabel">↻</span> }
+        @if (Chip.HandRoute is not null) { <sub class="feeding-hand-route" aria-hidden="true">@Chip.HandRoute</sub> }
         @if (ShowDestination && Chip.Kind == PassOrSelf.Pass && Chip.Destination is not null)
         {
             <sub class="feeding-beat-destination" aria-hidden="true">@Chip.Destination</sub>
@@ -19,7 +19,7 @@ else
 {
     <div class="feeding-beat @KindClass" title="@KindTitle" aria-label="@AccessibleName">
         <span class="feeding-beat-throw">@Chip.Display</span>
-        @if (Chip.IsRethrow) { <span aria-hidden="true" class="feeding-rethrow" title="@RethrowLabel">↻</span> }
+        @if (Chip.HandRoute is not null) { <sub class="feeding-hand-route" aria-hidden="true">@Chip.HandRoute</sub> }
         @if (ShowDestination && Chip.Kind == PassOrSelf.Pass && Chip.Destination is not null)
         {
             <sub class="feeding-beat-destination">@Chip.Destination</sub>
@@ -29,7 +29,6 @@ else
 
 @code {
     [Parameter, EditorRequired] public FeedingThrowDisplay.Chip Chip { get; set; }
-    [Parameter] public string RethrowLabel { get; set; } = "Rethrow";
     [Parameter] public string KindClass { get; set; } = "";
     [Parameter] public string KindTitle { get; set; } = "";
     [Parameter] public string StateClass { get; set; } = "";

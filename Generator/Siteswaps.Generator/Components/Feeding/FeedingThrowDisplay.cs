@@ -23,7 +23,7 @@ public static class FeedingThrowDisplay
         int Height,
         int LocalBeat,
         string? Destination = null,
-        bool IsRethrow = false
+        string? HandRoute = null
     );
 
     private sealed record NamedThrow(string Display, int BaseHeight);

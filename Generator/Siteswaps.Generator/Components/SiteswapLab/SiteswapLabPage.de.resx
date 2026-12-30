@@ -155,5 +155,9 @@
   <data name="Time limit reached. Found {0} variants." xml:space="preserve"><value>Zeitlimit erreicht. {0} Varianten gefunden.</value></data>
   <data name="Variant limit reached. Found {0} variants." xml:space="preserve"><value>Variantengrenze erreicht. {0} Varianten gefunden.</value></data>
   <data name="Search complete. Found {0} variants." xml:space="preserve"><value>Suche abgeschlossen. {0} Varianten gefunden.</value></data>
-  <data name="Rethrow: lands during the start phase" xml:space="preserve"><value>Rethrow: Landung während der Startphase</value></data>
+  <data name="Crossing" xml:space="preserve"><value>Kreuzend</value></data>
+  <data name="Straight" xml:space="preserve"><value>Gerade</value></data>
+  <data name="Start hand with rethrow" xml:space="preserve"><value>Starthand mit Rethrow</value></data>
+  <data name="Rethrow in left hand" xml:space="preserve"><value>Rethrow in der linken Hand</value></data>
+  <data name="Rethrow in right hand" xml:space="preserve"><value>Rethrow in der rechten Hand</value></data>
 </root>

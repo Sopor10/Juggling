@@ -30,8 +30,8 @@
                         @if (row.LeftClubs is not null || row.RightClubs is not null)
                         {
                             <div class="pattern-table-start-clubs @StartClubsClass" aria-label="@row.StartClubsAriaLabel">
-                                <span class="@StartClubsHandClass">@(row.LeftClubs?.ToString() ?? "")</span>
-                                <span class="@StartClubsHandClass">@(row.RightClubs?.ToString() ?? "")</span>
+                                <span class="@(row.LeftRethrow ? $"{StartClubsHandClass} is-rethrow" : StartClubsHandClass)">@(row.LeftClubs?.ToString() ?? "")</span>
+                                <span class="@(row.RightRethrow ? $"{StartClubsHandClass} is-rethrow" : StartClubsHandClass)">@(row.RightClubs?.ToString() ?? "")</span>
                             </div>
                         }
                     </div>
@@ -71,7 +71,9 @@
         int? LeftClubs = null,
         int? RightClubs = null,
         int TimeZone = 0,
-        string? StartClubsAriaLabel = null
+        string? StartClubsAriaLabel = null,
+        bool LeftRethrow = false,
+        bool RightRethrow = false
     );
 
     [Parameter, EditorRequired] public IReadOnlyList<PatternRow> Rows { get; set; } = [];

@@ -197,7 +197,7 @@
                                         <RowTemplate Context="row">
                                             @{ var person = PersonIndex(row.Label); }
                                             <FeedingThrowChipRow Chips="VariantChips(_solverVariants[variant], person)"
-                                                                 RethrowLabel="@L["Rethrow: lands during the start phase"]"
+                                                                 CrossingLabel="@L["Crossing"]" StraightLabel="@L["Straight"]"
                                                                  AriaLabel="@L["Throws {0}", row.Label]"
                                                                  ShowPassDestinations="true"
                                                                  KindName="PassingKindName" />
@@ -245,7 +245,7 @@
                             <RowTemplate Context="tableRow">
                                 @{ var personIndex = PersonIndex(tableRow.Label); }
                                 <FeedingThrowChipRow Chips="PassingChipsFor(personIndex)"
-                                                     RethrowLabel="@L["Rethrow: lands during the start phase"]"
+                                                     CrossingLabel="@L["Crossing"]" StraightLabel="@L["Straight"]"
                                                      AriaLabel="@L["Throws {0}", tableRow.Label]"
                                                      SelectedLocalBeat="@SelectedBeatFor(personIndex)"
                                                      LandingLocalBeat="@LandingBeatFor(personIndex)"
@@ -289,7 +289,8 @@
                                         <li><span class="feeding-beat self is-selected" aria-hidden="true">·</span><span>@L["Selected throw"]</span></li>
                                         <li><span class="feeding-beat self is-landing" aria-hidden="true">·</span><span>@L["Landing target"]</span></li>
                                         <li><span class="feeding-beat self is-incoming" aria-hidden="true">·</span><span>@L["Incoming throw"]</span></li>
-                                        <li><span class="feeding-beat self" aria-hidden="true">↻</span><span>@L["Rethrow: lands during the start phase"]</span></li>
+                                        <li><span class="lab-start-props-hand is-rethrow" aria-hidden="true">2</span><span>@L["Start hand with rethrow"]</span></li>
+                                        <li><span aria-hidden="true">x / ||</span><span>@L["Crossing"] / @L["Straight"]</span></li>
                                     </ul>
                                 }
                             </Legend>
@@ -863,22 +864,14 @@
         return rows;
     }
 
-    private IReadOnlySet<(int Person, int Beat)> RethrowSlots(PassingThrowValue[][] values) =>
-        PassingStartPositions.Rethrows(
-            _direct.People.Select(person => person.TimeZone).ToArray(),
-            values.Select(row => (IReadOnlyList<int>)row.Select(cell => cell.Height).ToArray()).ToArray(),
-            values.Select(row => (IReadOnlyList<int?>)row.Select(cell => cell.TargetPerson).ToArray()).ToArray()
-        );
-
     private IReadOnlyList<FeedingThrowDisplay.Chip> VariantChips(PassingThrowValue[][] values, int person)
     {
-        var rethrows = RethrowSlots(values);
         return values[person].Select((cell, beat) => new FeedingThrowDisplay.Chip(
             FeedingThrowDisplay.Format(cell.Height, _direct.ActiveTimeZoneCount, _throwDisplayMode),
             cell.TargetPerson == person ? PassOrSelf.Self : PassOrSelf.Pass,
             cell.Height, beat,
             cell.TargetPerson is { } target ? _direct.People[target].Name : null,
-            cell.Height > 0 && rethrows.Contains((person, beat))
+            PassingHandRoutes.Route(_direct.People.Select(p => p.TimeZone).ToArray(), _handOrder, _disabledHands, person, beat, cell.Height, cell.TargetPerson)
         )).ToArray();
     }
 
@@ -1073,6 +1066,12 @@
             _handOrder,
             _disabledHands
         );
+        var rethrows = PassingStartPositions.Rethrows(
+            timeZones, heights, targets.Select(row => (IReadOnlyList<int?>)row.Select(t => (int?)t).ToArray()).ToArray());
+        var rethrowHands = rethrows
+            .Where(slot => heights[slot.Person][slot.Beat] > 0)
+            .Select(slot => PassingHandRoutes.HandAt(slot.Person, slot.Beat, _handOrder, _disabledHands))
+            .Where(hand => hand.HasValue).Select(hand => hand!.Value).ToHashSet();
         return people.Select((person, index) =>
         {
             causalStarts.TryGetValue(person.Name, out var clubs);
@@ -1086,6 +1085,10 @@
                 StartClubsAriaLabel: clubs is null
                     ? null
                     : L["Start clubs {0}: left {1}, right {2}", person.Name, clubs.Left, clubs.Right].Value
+                        + (rethrowHands.Contains(index * 2 + 1) ? $" · {L["Rethrow in left hand"]}" : "")
+                        + (rethrowHands.Contains(index * 2) ? $" · {L["Rethrow in right hand"]}" : ""),
+                LeftRethrow: rethrowHands.Contains(index * 2 + 1),
+                RightRethrow: rethrowHands.Contains(index * 2)
             );
         }).ToList();
     }
@@ -1496,13 +1499,12 @@
 
     private IReadOnlyList<FeedingThrowDisplay.Chip> PassingChipsFor(int person)
     {
-        var rethrows = RethrowSlots(_direct.CaptureThrows());
         return _direct.People[person].Cells.Select((cell, beat) => new FeedingThrowDisplay.Chip(
             FeedingThrowDisplay.Format(cell.Height, _direct.ActiveTimeZoneCount, _throwDisplayMode),
             cell.TargetPerson == person ? PassOrSelf.Self : PassOrSelf.Pass,
             cell.Height, beat,
             cell.TargetPerson is int target ? _direct.People[target].Name : null,
-            cell.Height > 0 && rethrows.Contains((person, beat))
+            PassingHandRoutes.Route(_direct.People.Select(p => p.TimeZone).ToArray(), _handOrder, _disabledHands, person, beat, cell.Height, cell.TargetPerson)
         )).ToArray();
     }
 

@@ -11,13 +11,15 @@ public static class PassingStartPositions
     public static int BestRotation(
         IReadOnlyList<int> timeZones,
         IReadOnlyList<IReadOnlyList<int>> heights,
-        IReadOnlyList<IReadOnlyList<int?>> targets)
+        IReadOnlyList<IReadOnlyList<int?>> targets
+    )
     {
         var scores = RethrowsByRotation(timeZones, heights, targets);
         if (scores.Length == 0)
             return 0;
 
-        return Enumerable.Range(0, scores.Length)
+        return Enumerable
+            .Range(0, scores.Length)
             .OrderBy(i => scores[i].Count)
             .ThenByDescending(i => StartsWithPass(timeZones, heights, targets, i))
             .ThenBy(i => i)
@@ -29,7 +31,8 @@ public static class PassingStartPositions
         IReadOnlyList<int> timeZones,
         IReadOnlyList<IReadOnlyList<int>> heights,
         IReadOnlyList<IReadOnlyList<int?>> targets,
-        int rotation)
+        int rotation
+    )
     {
         var period = heights[0].Count;
         var zones = timeZones.Distinct().Order().ToArray();
@@ -60,30 +63,47 @@ public static class PassingStartPositions
     public static IReadOnlySet<(int Person, int Beat)> Rethrows(
         IReadOnlyList<int> timeZones,
         IReadOnlyList<IReadOnlyList<int>> heights,
-        IReadOnlyList<IReadOnlyList<int?>> targets) =>
+        IReadOnlyList<IReadOnlyList<int?>> targets
+    ) =>
         RethrowsByRotation(timeZones, heights, targets, allRotations: false).FirstOrDefault() ?? [];
 
     private static HashSet<(int Person, int Beat)>[] RethrowsByRotation(
         IReadOnlyList<int> timeZones,
         IReadOnlyList<IReadOnlyList<int>> heights,
         IReadOnlyList<IReadOnlyList<int?>> targets,
-        bool allRotations = true)
+        bool allRotations = true
+    )
     {
-        if (timeZones.Count == 0 || heights.Count != timeZones.Count || targets.Count != timeZones.Count)
+        if (
+            timeZones.Count == 0
+            || heights.Count != timeZones.Count
+            || targets.Count != timeZones.Count
+        )
             return [];
         var period = heights[0].Count;
-        if (period == 0 || heights.Any(row => row.Count != period)
-            || targets.Any(row => row.Count != period) || heights.SelectMany(row => row).Any(h => h < 0))
+        if (
+            period == 0
+            || heights.Any(row => row.Count != period)
+            || targets.Any(row => row.Count != period)
+            || heights.SelectMany(row => row).Any(h => h < 0)
+        )
             return [];
 
         var zones = timeZones.Distinct().Order().ToArray();
         var stretch = zones.Length;
         var phases = timeZones.Select(zone => Array.IndexOf(zones, zone)).ToArray();
-        var slots = Enumerable.Range(0, timeZones.Count)
-            .SelectMany(person => Enumerable.Range(0, period)
-                .Select(beat => new Slot(person, beat, beat * stretch + phases[person])))
-            .OrderBy(slot => slot.Time).ThenBy(slot => slot.Person).ToArray();
-        var indices = slots.Select((slot, index) => (slot, index))
+        var slots = Enumerable
+            .Range(0, timeZones.Count)
+            .SelectMany(person =>
+                Enumerable
+                    .Range(0, period)
+                    .Select(beat => new Slot(person, beat, beat * stretch + phases[person]))
+            )
+            .OrderBy(slot => slot.Time)
+            .ThenBy(slot => slot.Person)
+            .ToArray();
+        var indices = slots
+            .Select((slot, index) => (slot, index))
             .ToDictionary(item => (item.slot.Person, item.slot.Beat), item => item.index);
         var total = heights.SelectMany(row => row).Sum(h => (long)h);
         var duration = period * stretch;
@@ -105,7 +125,11 @@ public static class PassingStartPositions
                     landingIndex = index;
                 else
                 {
-                    if (targets[slot.Person][beat] is not int target || target < 0 || target >= timeZones.Count)
+                    if (
+                        targets[slot.Person][beat] is not int target
+                        || target < 0
+                        || target >= timeZones.Count
+                    )
                         return [];
                     var landingTime = (long)slot.Time + height;
                     if (landingTime % stretch != phases[target])
@@ -114,7 +138,13 @@ public static class PassingStartPositions
                     var landingBeat = (int)(landingTime % duration) / stretch;
                     landingIndex = cycle * slots.Length + indices[(target, landingBeat)];
                 }
-                if (JifDetails::Siteswap.Details.Siteswap.IsRethrowAt(index, landingIndex - index, objects))
+                if (
+                    JifDetails::Siteswap.Details.Siteswap.IsRethrowAt(
+                        index,
+                        landingIndex - index,
+                        objects
+                    )
+                )
                     rethrows.Add((slot.Person, slot.Beat));
             }
             scores[rotation] = rethrows;

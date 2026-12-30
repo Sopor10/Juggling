@@ -927,9 +927,14 @@ button:disabled {
     cursor: default;
 }
 
-::deep .feeding-rethrow {
-    margin-inline-start: .2em;
-    font-size: .8em;
-    font-weight: 900;
-    text-decoration: underline;
+::deep .lab-start-props-hand.is-rethrow {
+    outline: 2px solid #c62828;
+    outline-offset: 2px;
+    border-radius: 50%;
+}
+::deep .feeding-hand-route {
+    align-self: flex-end;
+    font-size: .65em;
+    line-height: 1;
+    margin-inline-start: .15em;
 }

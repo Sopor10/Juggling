@@ -343,9 +343,7 @@ public class SiteswapLabPageTests
         page.Should().Contain("aria-pressed=\"@(_showPassDestinations ? \"true\" : \"false\")\"");
         page.Should().Contain("ShowPassDestinations=\"_showPassDestinations\"");
         page.Should()
-            .Contain(
-                "cell.TargetPerson is int target ? _direct.People[target].Name : null"
-            );
+            .Contain("cell.TargetPerson is int target ? _direct.People[target].Name : null");
         page.Should().Contain("settings.ShowPassDestinations = _showPassDestinations");
         chipRow.Should().Contain("ShowPassDestinations");
         chipButton.Should().Contain("ShowDestination && Chip.Kind == PassOrSelf.Pass");
