@@ -401,7 +401,7 @@
             _solverFilters = WizardFilterTree.RemoveLeaf(_solverFilters, _automaticOutgoingPassFilters[source]);
             _automaticOutgoingPassFilters.Remove(source);
         }
-        // B and C each have one outgoing pass per local period.
+        // B and C each have at least one outgoing pass per local period.
         foreach (var source in Enumerable.Range(Math.Max(1, previousCount),
             Math.Max(0, Math.Min(3, _direct.People.Count) - Math.Max(1, previousCount))))
         {
@@ -409,7 +409,7 @@
             var filter = new EasyNumberFilter.NumberFilter
             {
                 Amount = 1,
-                Type = EasyNumberFilter.NumberFilterType.Exactly,
+                Type = EasyNumberFilter.NumberFilterType.AtLeast,
                 Throw = Throw.AnyPass,
                 JugglerIndex = source,
             };
@@ -1485,7 +1485,7 @@
             null,
             null,
             WizardUrlState.ToDto(_solverFilters.Root),
-            3,
+            4,
             _allowedThrows.Select(t => t.Height).Order().ToArray()
         );
         var json = JsonSerializer.Serialize(snapshot, LabJsonContext.Default.LabDeepLinkState);
@@ -1592,14 +1592,18 @@
                 if (filter is WizardIdentifiedFilter outgoing
                     && outgoing.Inner is EasyNumberFilter.NumberFilter
                     {
-                        Type: EasyNumberFilter.NumberFilterType.Exactly,
+                        Type: EasyNumberFilter.NumberFilterType.Exactly or EasyNumberFilter.NumberFilterType.AtLeast,
                         Amount: 1,
                         Throw.Height: -2,
                         JugglerIndex: { } outgoingSource,
                         PassTargetIndex: null,
                     }
                     && outgoingSource is 1 or 2)
+                {
+                    if (state.StepsVersion < 4)
+                        UpgradeRequiredPassFilter(outgoing);
                     _automaticOutgoingPassFilters.TryAdd(outgoingSource, outgoing.Id);
+                }
                 if (filter is WizardIdentifiedFilter identified
                     && identified.Inner is EasyNumberFilter.NumberFilter
                     {
@@ -1683,6 +1687,13 @@
         {
             return false;
         }
+    }
+
+    private void UpgradeRequiredPassFilter(WizardIdentifiedFilter filter)
+    {
+        if (filter.Inner is EasyNumberFilter.NumberFilter { Type: EasyNumberFilter.NumberFilterType.Exactly } legacy)
+            _solverFilters = WizardFilterTree.ReplaceLeaf(_solverFilters, filter.Id,
+                legacy with { Type = EasyNumberFilter.NumberFilterType.AtLeast });
     }
 
     private sealed record LabDeepLinkState(
