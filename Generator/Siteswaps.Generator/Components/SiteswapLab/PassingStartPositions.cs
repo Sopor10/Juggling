@@ -7,6 +7,18 @@ public static class PassingStartPositions
 {
     private sealed record Slot(int Person, int Beat, int Time);
 
+    private sealed class ScoringContext
+    {
+        public required Slot[] Slots { get; init; }
+        public required Dictionary<(int Person, int Beat), int> Indices { get; init; }
+        public required int[] Phases { get; init; }
+        public required IReadOnlyList<IReadOnlyList<int>> Heights { get; init; }
+        public required IReadOnlyList<IReadOnlyList<int?>> Targets { get; init; }
+        public required int Stretch { get; init; }
+        public required int Duration { get; init; }
+        public required long Objects { get; init; }
+    }
+
     /// <summary>Returns the first best rotation, or zero when the pattern cannot be scored.</summary>
     public static int BestRotation(
         IReadOnlyList<int> timeZones,
@@ -111,20 +123,21 @@ public static class PassingStartPositions
             return [];
         var objects = total / duration;
 
+        var context = new ScoringContext
+        {
+            Slots = slots,
+            Indices = indices,
+            Phases = phases,
+            Heights = heights,
+            Targets = targets,
+            Stretch = stretch,
+            Duration = duration,
+            Objects = objects,
+        };
         var scores = new HashSet<(int Person, int Beat)>[allRotations ? period : 1];
         for (var rotation = 0; rotation < scores.Length; rotation++)
         {
-            var score = ScoreRotation(
-                slots,
-                indices,
-                phases,
-                heights,
-                targets,
-                rotation,
-                stretch,
-                duration,
-                objects
-            );
+            var score = ScoreRotation(context, rotation);
             if (score is null)
                 return [];
             scores[rotation] = score;
@@ -133,45 +146,24 @@ public static class PassingStartPositions
     }
 
     private static HashSet<(int Person, int Beat)>? ScoreRotation(
-        Slot[] slots,
-        Dictionary<(int Person, int Beat), int> indices,
-        int[] phases,
-        IReadOnlyList<IReadOnlyList<int>> heights,
-        IReadOnlyList<IReadOnlyList<int?>> targets,
-        int rotation,
-        int stretch,
-        int duration,
-        long objects
+        ScoringContext context,
+        int rotation
     )
     {
         var rethrows = new HashSet<(int Person, int Beat)>();
-        foreach (var slot in slots)
+        foreach (var slot in context.Slots)
         {
-            var beat = (slot.Beat + rotation) % heights[0].Count;
-            var height = heights[slot.Person][beat];
-            var index = indices[(slot.Person, slot.Beat)];
-            if (
-                !TryLandingIndex(
-                    slot,
-                    beat,
-                    height,
-                    index,
-                    slots.Length,
-                    indices,
-                    phases,
-                    targets,
-                    stretch,
-                    duration,
-                    out var landingIndex
-                )
-            )
+            var beat = (slot.Beat + rotation) % context.Heights[0].Count;
+            var height = context.Heights[slot.Person][beat];
+            var index = context.Indices[(slot.Person, slot.Beat)];
+            if (!TryLandingIndex(context, slot, beat, height, index, out var landingIndex))
                 return null;
 
             if (
                 JifDetails::Siteswap.Details.Siteswap.IsRethrowAt(
                     index,
                     landingIndex - index,
-                    objects
+                    context.Objects
                 )
             )
                 rethrows.Add((slot.Person, slot.Beat));
@@ -180,16 +172,11 @@ public static class PassingStartPositions
     }
 
     private static bool TryLandingIndex(
+        ScoringContext context,
         Slot slot,
         int beat,
         int height,
         int index,
-        int slotCount,
-        Dictionary<(int Person, int Beat), int> indices,
-        int[] phases,
-        IReadOnlyList<IReadOnlyList<int?>> targets,
-        int stretch,
-        int duration,
         out long landingIndex
     )
     {
@@ -197,16 +184,20 @@ public static class PassingStartPositions
         if (height == 0)
             return true;
 
-        if (targets[slot.Person][beat] is not int target || target < 0 || target >= phases.Length)
+        if (
+            context.Targets[slot.Person][beat] is not int target
+            || target < 0
+            || target >= context.Phases.Length
+        )
             return false;
 
         var landingTime = (long)slot.Time + height;
-        if (landingTime % stretch != phases[target])
+        if (landingTime % context.Stretch != context.Phases[target])
             return false;
 
-        var cycle = landingTime / duration;
-        var landingBeat = (int)(landingTime % duration) / stretch;
-        landingIndex = cycle * slotCount + indices[(target, landingBeat)];
+        var cycle = landingTime / context.Duration;
+        var landingBeat = (int)(landingTime % context.Duration) / context.Stretch;
+        landingIndex = cycle * context.Slots.Length + context.Indices[(target, landingBeat)];
         return true;
     }
 }
