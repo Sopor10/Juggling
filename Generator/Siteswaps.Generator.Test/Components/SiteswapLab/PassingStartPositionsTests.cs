@@ -83,6 +83,63 @@ public class PassingStartPositionsTests
     }
 
     [Test]
+    public void Another_Jugglers_Clubs_Do_Not_Change_Local_Rethrows()
+    {
+        PassingStartPositions
+            .Rethrows(
+                [0, 0],
+                [
+                    [1, 5, 3],
+                    [9, 9, 9],
+                ],
+                [
+                    [0, 0, 0],
+                    [1, 1, 1],
+                ]
+            )
+            .Should()
+            .BeEquivalentTo(new[] { (Person: 0, Beat: 0) });
+    }
+
+    [Test]
+    public void Reported_Two_Person_Pattern_Marks_Only_Bs_Left_Throw()
+    {
+        PassingStartPositions
+            .Rethrows(
+                [0, 1],
+                [
+                    [5, 7, 3, 5, 2],
+                    [5, 1, 3, 6, 13],
+                ],
+                [
+                    [1, 1, 1, 1, 0],
+                    [0, 0, 0, 1, 0],
+                ]
+            )
+            .Should()
+            .BeEquivalentTo(new[] { (Person: 1, Beat: 1) });
+    }
+
+    [Test]
+    public void Incoming_Passes_Affect_The_Recipients_Exact_Starting_Inventory()
+    {
+        PassingStartPositions
+            .Rethrows(
+                [0, 1],
+                [
+                    [5, 6],
+                    [9, 4],
+                ],
+                [
+                    [1, 0],
+                    [0, 1],
+                ]
+            )
+            .Should()
+            .BeEmpty();
+    }
+
+    [Test]
     public void A_Short_Throw_In_A_Ground_State_Is_Not_A_Rethrow()
     {
         PassingStartPositions

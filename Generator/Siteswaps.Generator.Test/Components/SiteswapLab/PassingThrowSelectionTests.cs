@@ -10,6 +10,25 @@ namespace Siteswaps.Generator.Test.Components.SiteswapLab;
 public class PassingThrowSelectionTests
 {
     [Test]
+    public void Named_And_Unnamed_Throws_Toggle_As_Groups()
+    {
+        var options = PassingThrowSelection.Options(8, 3, true).ToArray();
+        var tak = options
+            .Where(option => PassingThrowSelection.GroupName(option, 3) == "Tak")
+            .ToArray();
+        var unnamed = options
+            .Where(option => PassingThrowSelection.GroupName(option, 3) == "0.x")
+            .ToArray();
+        tak.Should().HaveCount(2);
+        unnamed.Should().HaveCount(2);
+        var selected = new HashSet<PassingThrowOption>();
+        PassingThrowSelection.ToggleGroup(selected, tak);
+        selected.Should().BeEquivalentTo(tak);
+        PassingThrowSelection.ToggleGroup(selected, tak);
+        selected.Should().BeEmpty();
+    }
+
+    [Test]
     public void Defaults_Enable_Sync_Passes_Only_For_One_Zone()
     {
         var single = PassingThrowSelection.Defaults(12, 1);

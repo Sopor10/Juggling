@@ -20,15 +20,16 @@
                 </button>
             }
             <div class="wizard-chip-grid" role="group" aria-label="@label">
-                @foreach (var option in PassingThrowSelection.Options(MaxHeight, TimeZones, isPass))
+                @foreach (var group in PassingThrowSelection.Options(MaxHeight, TimeZones, isPass)
+                    .Where(option => !isPass || ShowPass(option))
+                    .GroupBy(OptionName))
                 {
-                    if (isPass && !ShowPass(option))
-                        continue;
-                    var active = Selected.Contains(option);
+                    var options = group.ToArray();
+                    var active = options.All(Selected.Contains);
                     <button type="button" class="wizard-chip @(active ? "active" : "")"
                             aria-pressed="@(active ? "true" : "false")"
-                            title="@TimingLabel(option)" @onpointerdown:stopPropagation="true" @onclick="() => Toggle(option)">
-                        @Label(option)
+                            title="@string.Join(", ", options.Select(TimingLabel))" @onpointerdown:stopPropagation="true" @onclick="() => Toggle(options)">
+                        @Label(group.Key)
                     </button>
                 }
             </div>
@@ -45,11 +46,10 @@
     [Parameter, EditorRequired] public HashSet<PassingThrowOption> Selected { get; set; } = [];
     [Parameter] public EventCallback SelectionChanged { get; set; }
 
-    private string Label(PassingThrowOption option)
-    {
-        var name = PassingThrowSelection.Name(option.Height, TimeZones, option.IsPass);
-        return name is null ? TimingLabel(option) : L[name].Value;
-    }
+    private string OptionName(PassingThrowOption option) =>
+        PassingThrowSelection.GroupName(option, TimeZones);
+
+    private string Label(string name) => L[name].Value;
 
     private string TimingLabel(PassingThrowOption option) =>
         (option.Height / (double)Math.Max(1, TimeZones)).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
@@ -62,10 +62,9 @@
 
     private Task ToggleFeedeePasses() => AllowFeedeePassesChanged.InvokeAsync(!AllowFeedeePasses);
 
-    private async Task Toggle(PassingThrowOption option)
+    private async Task Toggle(PassingThrowOption[] options)
     {
-        if (!Selected.Remove(option))
-            Selected.Add(option);
+        PassingThrowSelection.ToggleGroup(Selected, options);
         await SelectionChanged.InvokeAsync();
     }
 }
