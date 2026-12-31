@@ -205,28 +205,28 @@
       "url": "_framework\/Microsoft.JSInterop.WebAssembly.svhgp7nalm.wasm"
     },
     {
-      "hash": "sha256-a5wg6pqMBxgCAon8k3uByIZIkaNfzu0YSN9pf7mOCZE=",
-      "url": "_framework\/Siteswap.Details.vbgrx0l46d.wasm"
+      "hash": "sha256-Z7Sr84TYdZtCM8qWG5pfeEkR0GIpv4jPwudLP5rmYkQ=",
+      "url": "_framework\/Siteswap.Details.3tlwm6568m.wasm"
     },
     {
-      "hash": "sha256-vOugXYvFo5vUo1wNflSYhz8PuGsZX9k+YXBHam8\/RnY=",
-      "url": "_framework\/Siteswaps.Components.su7a6a2ump.wasm"
+      "hash": "sha256-1wzExtOJRC+5vXnZy5BUJSKZVODfpkMK5moeBzniezY=",
+      "url": "_framework\/Siteswaps.Components.p0h8f7oa73.wasm"
     },
     {
-      "hash": "sha256-bw3ovsIhUTqlgJvM9egYmbMfp5T59jg51aRR2TWiyVU=",
-      "url": "_framework\/Siteswaps.Design.Fixtures.dhi0h1k8a4.wasm"
+      "hash": "sha256-yQ1OfBIR7lrkTFh8uv\/J\/leZodcMoKosozBpdYvphkc=",
+      "url": "_framework\/Siteswaps.Design.Fixtures.nwymsfi5at.wasm"
     },
     {
-      "hash": "sha256-ykxsRELJhDjpjfcBQGP+3FQBQWgWm44+L9KayG6Q5Y0=",
-      "url": "_framework\/Siteswaps.Generator.Core.qfggccs072.wasm"
+      "hash": "sha256-k3ZZLR6350WdKahTApkVZ2gOE3zMZOYQ0+zLk4ye7Nc=",
+      "url": "_framework\/Siteswaps.Generator.Core.9ho6s3wxku.wasm"
     },
     {
-      "hash": "sha256-6JM6jMkgu33IXLcIezj2w+Vfc2CujA4LPdRKJw7PP9Y=",
-      "url": "_framework\/Siteswaps.Generator.kxu669cdhu.wasm"
+      "hash": "sha256-AXAp8ila5ma4nAAPAtyPmU8ZQOv1rNHPKf9PAH9bYN8=",
+      "url": "_framework\/Siteswaps.Generator.bp356qgqt1.wasm"
     },
     {
-      "hash": "sha256-4oimRG+MEVr64r+xvk1egydqx0YIFcUPIMfLB0l7VvU=",
-      "url": "_framework\/Siteswaps.Jif.Components.u8izoanlt7.wasm"
+      "hash": "sha256-UOSCZW4YFTX2PqrqH9Q9XDHDD7No327uJpKb6HUzcf4=",
+      "url": "_framework\/Siteswaps.Jif.Components.gguytcydwp.wasm"
     },
     {
       "hash": "sha256-SS7EIXeyy4NLxjCcQO0YGxHzj9q9m2sVAY7ImgBjbvA=",
@@ -357,8 +357,8 @@
       "url": "_framework\/VisNetwork.Blazor.z0lngv85t8.wasm"
     },
     {
-      "hash": "sha256-p5luU9OodVItq7LThQ\/1WqMv081W\/bG7HB4iyr+1FTY=",
-      "url": "_framework\/Webassembly.bjz7y2051p.wasm"
+      "hash": "sha256-8BtAAQhzPaT1TmItyTKlO+8e+mmp2x5qmU4b9jUel+o=",
+      "url": "_framework\/Webassembly.cldtqwigpc.wasm"
     },
     {
       "hash": "sha256-8m04B5bRZyZ\/uufVgrxlxCtMir2neTrXaQv\/2H5QXrY=",
@@ -369,32 +369,32 @@
       "url": "_framework\/blazor.webassembly.js.map"
     },
     {
-      "hash": "sha256-4rNRrtGrRyyDgYg\/oBq3WoOHZSJVNb9MmAoDPGhy9jY=",
-      "url": "_framework\/de\/Siteswaps.Components.resources.qtvoti56l0.wasm"
+      "hash": "sha256-SjEJ0hM\/5KHemwfFc3axa7ybpbuoh9hE0W7NtZPnexc=",
+      "url": "_framework\/de\/Siteswaps.Components.resources.yhnbvh2wll.wasm"
     },
     {
-      "hash": "sha256-B5AGRC7EWULYF3OEU82jeduerR\/MizFlW4JAkW8jCw0=",
-      "url": "_framework\/de\/Siteswaps.Generator.resources.9gjitcdytw.wasm"
+      "hash": "sha256-n0WqGlx1MZW+i9Tk7YzXFaxnx90iG4GkG94sNzvtwv8=",
+      "url": "_framework\/de\/Siteswaps.Generator.resources.lzuuqmtq4c.wasm"
     },
     {
-      "hash": "sha256-GeQaa0t7ZpHmIbW4hetqHZPgPmG7RlPY8udoC33lwXQ=",
-      "url": "_framework\/de\/Siteswaps.Jif.Components.resources.bjjcmidc2i.wasm"
+      "hash": "sha256-RGDtFSCiDlRiaRdQ5aLznat2pQkAw0nGVXsXbVdqR4U=",
+      "url": "_framework\/de\/Siteswaps.Jif.Components.resources.k46lmuov0u.wasm"
     },
     {
-      "hash": "sha256-rA6dS\/dtItXzaYagruH+yaj8r1DDufgCJMqHDUP77mg=",
-      "url": "_framework\/de\/Webassembly.resources.c2g0g0dfrh.wasm"
+      "hash": "sha256-7foiWQ\/yeBah0fQTCY6UJxwhW7ihdWi0Yk8UdPBwCZY=",
+      "url": "_framework\/de\/Webassembly.resources.jcd29nf8c4.wasm"
     },
     {
-      "hash": "sha256-I3b\/Pq9gxx6cE+v7crtJHF\/MWc0SYVsUVmLR6chSvnE=",
+      "hash": "sha256-zaHYAYyG0OGs898XSZVIvw+0SeDQ\/5cIvEA7veAg24c=",
       "url": "_framework\/dotnet.js"
-    },
-    {
-      "hash": "sha256-0mUbwrriJ19Ow4ecUkhl7v0XJ5y5ZCJ6ZM8LR9Qgr20=",
-      "url": "_framework\/dotnet.native.mzlmxvzy0s.wasm"
     },
     {
       "hash": "sha256-qEuBOt\/rmf97uCfY3rSCR0qpmZV1N5xuqouwookcXFM=",
       "url": "_framework\/dotnet.native.o8b7fqwsmg.js"
+    },
+    {
+      "hash": "sha256-BVwKfqniv5r4ve+Rnh2hEbDvbWzJHlkFtifhsyJFk60=",
+      "url": "_framework\/dotnet.native.vzj3wbv078.wasm"
     },
     {
       "hash": "sha256-FsddKLA9kAdfVKI0lZFago0rrc\/gNe0yrVtP7+D\/qN0=",
@@ -517,5 +517,5 @@
       "url": "sw-registrator.js"
     }
   ],
-  "version": "S5lTY4Dl"
+  "version": "gRYzQ\/6y"
 };
