@@ -142,8 +142,8 @@ public static class PassingStartPositions
     {
         var rethrows = new HashSet<(int Person, int Beat)>();
         var period = context.Heights[0].Count;
-        var localObjects = context.Heights
-            .Select(row => row.Sum(height => (long)height) / (decimal)context.Duration)
+        var localObjects = context
+            .Heights.Select(row => row.Sum(height => (long)height) / (decimal)context.Duration)
             .ToArray();
 
         foreach (var slot in context.Slots)
@@ -153,8 +153,11 @@ public static class PassingStartPositions
             if (height == 0)
                 continue;
 
-            if (context.Targets[slot.Person][beat] is not int target
-                || target < 0 || target >= context.Phases.Length)
+            if (
+                context.Targets[slot.Person][beat] is not int target
+                || target < 0
+                || target >= context.Phases.Length
+            )
                 return null;
 
             var landingTime = (long)slot.Time + height;

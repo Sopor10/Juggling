@@ -13,8 +13,12 @@ public class PassingThrowSelectionTests
     public void Named_And_Unnamed_Throws_Toggle_As_Groups()
     {
         var options = PassingThrowSelection.Options(8, 3, true).ToArray();
-        var tak = options.Where(option => PassingThrowSelection.GroupName(option, 3) == "Tak").ToArray();
-        var unnamed = options.Where(option => PassingThrowSelection.GroupName(option, 3) == "0.x").ToArray();
+        var tak = options
+            .Where(option => PassingThrowSelection.GroupName(option, 3) == "Tak")
+            .ToArray();
+        var unnamed = options
+            .Where(option => PassingThrowSelection.GroupName(option, 3) == "0.x")
+            .ToArray();
         tak.Should().HaveCount(2);
         unnamed.Should().HaveCount(2);
         var selected = new HashSet<PassingThrowOption>();

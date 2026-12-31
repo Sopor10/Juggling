@@ -75,13 +75,20 @@ internal static class PassingThrowSelection
     {
         var zones = Math.Max(1, timeZones);
         return Name(option.Height, zones, option.IsPass)
-            ?? (option.Height > 0 && option.Height < zones
-                ? "0.x"
-                : (option.Height / (double)zones).ToString(
-                    "0.##", System.Globalization.CultureInfo.InvariantCulture));
+            ?? (
+                option.Height > 0 && option.Height < zones
+                    ? "0.x"
+                    : (option.Height / (double)zones).ToString(
+                        "0.##",
+                        System.Globalization.CultureInfo.InvariantCulture
+                    )
+            );
     }
 
-    public static void ToggleGroup(HashSet<PassingThrowOption> selected, IReadOnlyList<PassingThrowOption> options)
+    public static void ToggleGroup(
+        HashSet<PassingThrowOption> selected,
+        IReadOnlyList<PassingThrowOption> options
+    )
     {
         if (options.All(selected.Contains))
             selected.ExceptWith(options);
