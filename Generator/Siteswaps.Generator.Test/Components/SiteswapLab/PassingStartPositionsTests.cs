@@ -79,7 +79,7 @@ public class PassingStartPositionsTests
                 ]
             )
             .Should()
-            .BeEquivalentTo(new[] { (Person: 1, Beat: 1), (Person: 2, Beat: 2) });
+            .BeEquivalentTo(new[] { (Person: 1, Beat: 1) });
     }
 
     [Test]
@@ -99,6 +99,25 @@ public class PassingStartPositionsTests
             )
             .Should()
             .BeEquivalentTo(new[] { (Person: 0, Beat: 1) });
+    }
+
+    [Test]
+    public void Incoming_Passes_Affect_The_Recipients_Exact_Starting_Inventory()
+    {
+        PassingStartPositions
+            .Rethrows(
+                [0, 1],
+                [
+                    [5, 6],
+                    [9, 4],
+                ],
+                [
+                    [1, 0],
+                    [0, 1],
+                ]
+            )
+            .Should()
+            .BeEmpty();
     }
 
     [Test]

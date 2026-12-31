@@ -874,7 +874,9 @@
         PassingStartPositions.BestRotation(
             _direct.People.Select(person => person.TimeZone).ToArray(),
             values.Select(row => (IReadOnlyList<int>)row.Select(cell => cell.Height).ToArray()).ToArray(),
-            values.Select(row => (IReadOnlyList<int?>)row.Select(cell => cell.TargetPerson).ToArray()).ToArray()
+            values.Select(row => (IReadOnlyList<int?>)row.Select(cell => cell.TargetPerson).ToArray()).ToArray(),
+            _handOrder,
+            _disabledHands
         );
 
     private void RotateToBestStart()
@@ -1054,7 +1056,8 @@
             _disabledHands
         );
         var rethrows = PassingStartPositions.Rethrows(
-            timeZones, heights, targets.Select(row => (IReadOnlyList<int?>)row.Select(t => (int?)t).ToArray()).ToArray());
+            timeZones, heights, targets.Select(row => (IReadOnlyList<int?>)row.Select(t => (int?)t).ToArray()).ToArray(),
+            _handOrder, _disabledHands);
         var rethrowHands = rethrows
             .Where(slot => heights[slot.Person][slot.Beat] > 0)
             .Select(slot => PassingHandRoutes.HandAt(slot.Person, slot.Beat, _handOrder, _disabledHands))

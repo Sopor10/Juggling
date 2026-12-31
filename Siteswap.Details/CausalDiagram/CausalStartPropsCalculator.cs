@@ -118,6 +118,7 @@ public static class CausalStartPropsCalculator
         var visited = new bool[positiveThrows.Length];
         var fullPeriodMultiplier = 1;
         var seedingCompletionTime = 0m;
+        var lastInitialThrows = new Dictionary<string, decimal>(StringComparer.Ordinal);
         for (var start = 0; start < positiveThrows.Length; start++)
         {
             if (visited[start])
@@ -158,6 +159,7 @@ public static class CausalStartPropsCalculator
                 seedingCompletionTime = Math.Max(seedingCompletionTime, first.Time);
 
                 var hand = positiveThrows[first.Index].Hand;
+                RecordInitialThrow(lastInitialThrows, hand.Person.Name, first.Time);
                 var currentCount = counts[hand.Person.Name];
                 counts[hand.Person.Name] =
                     hand.Name == "L"
@@ -179,8 +181,30 @@ public static class CausalStartPropsCalculator
                 $"Periodic causal paths account for {propCount} props, but throw heights require {totalHeight / diagram.StepCount}."
             );
 
-        return new CausalStartPropsResult(startProps, fullPeriodMultiplier, seedingCompletionTime);
+        return CreateResult(
+            startProps,
+            fullPeriodMultiplier,
+            seedingCompletionTime,
+            lastInitialThrows
+        );
     }
+
+    private static CausalStartPropsResult CreateResult(
+        ImmutableDictionary<string, StartProps> starts,
+        int multiplier,
+        decimal completion,
+        Dictionary<string, decimal> times
+    ) =>
+        new(starts, multiplier, completion)
+        {
+            LastInitialThrowTimes = times.ToImmutableDictionary(StringComparer.Ordinal),
+        };
+
+    private static void RecordInitialThrow(
+        Dictionary<string, decimal> times,
+        string person,
+        decimal time
+    ) => times[person] = Math.Max(times.GetValueOrDefault(person), time);
 
     private static (int TotalHeight, DiagramThrow[] PositiveThrows) GetPositiveThrows(
         DiagramSet diagram
@@ -499,4 +523,9 @@ public sealed record CausalStartPropsResult(
     ImmutableDictionary<string, StartProps> StartProps,
     int FullPeriodMultiplier,
     decimal SeedingCompletionTime
-);
+)
+{
+    /// <summary>Time of the last initial prop's first throw for each juggler.</summary>
+    public ImmutableDictionary<string, decimal> LastInitialThrowTimes { get; init; } =
+        ImmutableDictionary<string, decimal>.Empty;
+}
