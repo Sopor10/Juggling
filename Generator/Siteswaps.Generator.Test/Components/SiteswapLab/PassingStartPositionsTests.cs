@@ -79,7 +79,7 @@ public class PassingStartPositionsTests
                 ]
             )
             .Should()
-            .BeEquivalentTo(new[] { (Person: 1, Beat: 1) });
+            .BeEquivalentTo(new[] { (Person: 1, Beat: 0) });
     }
 
     [Test]
@@ -98,7 +98,26 @@ public class PassingStartPositionsTests
                 ]
             )
             .Should()
-            .BeEquivalentTo(new[] { (Person: 0, Beat: 1) });
+            .BeEquivalentTo(new[] { (Person: 0, Beat: 0) });
+    }
+
+    [Test]
+    public void Reported_Two_Person_Pattern_Marks_Only_Bs_Left_Throw()
+    {
+        PassingStartPositions
+            .Rethrows(
+                [0, 1],
+                [
+                    [5, 7, 3, 5, 2],
+                    [5, 1, 3, 6, 13],
+                ],
+                [
+                    [1, 1, 1, 1, 0],
+                    [0, 0, 0, 1, 0],
+                ]
+            )
+            .Should()
+            .BeEquivalentTo(new[] { (Person: 1, Beat: 1) });
     }
 
     [Test]

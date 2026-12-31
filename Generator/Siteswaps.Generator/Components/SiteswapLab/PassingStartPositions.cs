@@ -189,20 +189,21 @@ public static class PassingStartPositions
         if (heights.All(row => row.All(height => height == 0)))
             return rethrows;
 
-        JifDetails::Siteswap.Details.CausalDiagram.CausalStartPropsResult starts;
+        System.Collections.Immutable.ImmutableDictionary<
+            string,
+            JifDetails::Siteswap.Details.CausalDiagram.StartProps
+        > starts;
         try
         {
-            var diagram = JifDetails::Siteswap.Details.CausalDiagram.PassingDiagramBuilder.Build(
-                context.TimeZones,
-                heights,
-                targets,
-                context.HandOrder,
-                context.DisabledHands
-            );
-            starts =
-                JifDetails::Siteswap.Details.CausalDiagram.CausalStartPropsCalculator.AnalyzePeriodicCausalDiagram(
-                    diagram
-                );
+            starts = JifDetails::Siteswap
+                .Details.CausalDiagram.PassingDiagramBuilder.Build(
+                    context.TimeZones,
+                    heights,
+                    targets,
+                    context.HandOrder,
+                    context.DisabledHands
+                )
+                .StartProps;
         }
         catch (Exception exception)
             when (exception is ArgumentException or InvalidOperationException)
@@ -228,13 +229,10 @@ public static class PassingStartPositions
             if (landingTime % context.Stretch != context.Phases[target])
                 return null;
 
-            // A catch is early while this recipient still has an initial prop to throw.
-            var name = ((char)('A' + target)).ToString();
-            if (
-                starts.LastInitialThrowTimes.TryGetValue(name, out var lastInitial)
-                && landingTime <= lastInitial
-            )
-                rethrows.Add((target, (int)(landingTime / context.Stretch % period)));
+            var start = starts[((char)('A' + target)).ToString()];
+            var localLanding = landingTime / context.Stretch;
+            if (localLanding < (long)start.Left + start.Right)
+                rethrows.Add((slot.Person, slot.Beat));
         }
         return rethrows;
     }
