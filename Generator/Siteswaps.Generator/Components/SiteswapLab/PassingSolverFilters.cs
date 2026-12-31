@@ -71,15 +71,14 @@ internal static class PassingSolverFilters
             EasyNumberFilter.NumberFilter number => number with
             {
                 Throw =
-                    number.Throw.Height < 0
-                        ? number.Throw
-                        : number.PassOnly || number.PassTargetIndex is not null
-                            ? DisplayThrow(number.Throw.Height, scale, mode) with
-                            {
-                                Name = PassingThrowSelection.Name(number.Throw.Height, scale)
-                                    ?? DisplayThrow(number.Throw.Height, scale, mode).DisplayValue
-                            }
-                            : DisplayThrow(number.Throw.Height, scale, mode),
+                    number.Throw.Height < 0 ? number.Throw
+                    : number.PassOnly || number.PassTargetIndex is not null
+                        ? DisplayThrow(number.Throw.Height, scale, mode) with
+                        {
+                            Name = PassingThrowSelection.Name(number.Throw.Height, scale)
+                                ?? DisplayThrow(number.Throw.Height, scale, mode).DisplayValue,
+                        }
+                    : DisplayThrow(number.Throw.Height, scale, mode),
             },
             NewPatternFilterInformation pattern => pattern with
             {
@@ -141,7 +140,8 @@ internal static class PassingSolverFilters
         if (filter.PassOnly && cell.TargetPerson == source)
             return false;
         if (filter.PassTargetIndex is { } destination)
-            return cell.TargetPerson == destination && destination != source
+            return cell.TargetPerson == destination
+                && destination != source
                 && (filter.Throw.Height == -2 || cell.Height == filter.Throw.Height);
         if (filter.Throw.Height != -2)
             return cell.Height == filter.Throw.Height;

@@ -45,7 +45,9 @@ internal static class PassingBacktrackingSolver
                         from height in Enumerable.Range(0, state.MaxThrowHeight + 1)
                         where allowedHeights is null || allowedHeights.Contains(height)
                         from target in state.AvailableTargetsFor(person, beat, height)
-                        where allowedOptions is null || PassingThrowSelection.Allows(allowedOptions, person, target, height)
+                        where
+                            allowedOptions is null
+                            || PassingThrowSelection.Allows(allowedOptions, person, target, height)
                         where ChoiceAllowed(filters, person, target, height)
                         orderby ChangeRank(fromScratch, cell, height, target), TargetRank(
                             fromScratch,
@@ -183,12 +185,14 @@ internal static class PassingBacktrackingSolver
                     } number => (number.JugglerIndex is { } person && person != source)
                 || (
                     number.PassOnly && source == target
-                        || (number.PassTargetIndex is { } destination
-                        ? source == target || destination != target
-                            || (number.Throw.Height != -2 && number.Throw.Height != height)
-                        : number.Throw.Height == -2
+                    || (
+                        number.PassTargetIndex is { } destination
                             ? source == target
-                            : number.Throw.Height != height)
+                                || destination != target
+                                || (number.Throw.Height != -2 && number.Throw.Height != height)
+                        : number.Throw.Height == -2 ? source == target
+                        : number.Throw.Height != height
+                    )
                 ),
             _ => true,
         };
@@ -259,7 +263,8 @@ internal static class PassingBacktrackingSolver
         if (filter.PassOnly && cell.TargetPerson == source)
             return false;
         if (filter.PassTargetIndex is { } destination)
-            return cell.TargetPerson == destination && destination != source
+            return cell.TargetPerson == destination
+                && destination != source
                 && (filter.Throw.Height == -2 || cell.Height == filter.Throw.Height);
         if (filter.Throw.Height != -2)
             return cell.Height == filter.Throw.Height;

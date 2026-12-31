@@ -19,8 +19,11 @@ public class PassingThrowSelectionTests
         multiple.Should().Contain(new PassingThrowOption(false, 2));
         multiple.Should().Contain(new PassingThrowOption(true, 3));
         multiple.Should().NotContain(new PassingThrowOption(true, 2));
-        PassingThrowSelection.Options(12, 2, false)
-            .Select(option => option.Height).Should().Equal(0, 2, 4, 6, 8, 10, 12);
+        PassingThrowSelection
+            .Options(12, 2, false)
+            .Select(option => option.Height)
+            .Should()
+            .Equal(0, 2, 4, 6, 8, 10, 12);
     }
 
     [Test]
@@ -52,8 +55,12 @@ public class PassingThrowSelectionTests
     public void Targeted_Pass_Filter_Checks_Height_And_Recipient()
     {
         var state = new PassingEditorState();
-        var values = state.People.Select((_, person) =>
-            Enumerable.Repeat(new PassingThrowValue(0, person), state.Period).ToArray()).ToArray();
+        var values = state
+            .People.Select(
+                (_, person) =>
+                    Enumerable.Repeat(new PassingThrowValue(0, person), state.Period).ToArray()
+            )
+            .ToArray();
         values[0][0] = new PassingThrowValue(2, 1);
         values[0][1] = new PassingThrowValue(2, 0);
         values[0][2] = new PassingThrowValue(2, 2);
@@ -68,21 +75,41 @@ public class PassingThrowSelectionTests
             PassOnly = true,
         };
         PassingSolverFilters.Matches(new FilterLeaf(filter), state).Should().BeTrue();
-        PassingSolverFilters.Matches(new FilterLeaf(filter with { Amount = 3 }), state).Should().BeFalse();
-        PassingSolverFilters.Matches(new FilterLeaf(filter with { PassTargetIndex = 2 }), state).Should().BeTrue();
-        PassingSolverFilters.Matches(new FilterLeaf(filter with { Throw = new Throw("Double", 4, "Double") }), state)
-            .Should().BeFalse();
+        PassingSolverFilters
+            .Matches(new FilterLeaf(filter with { Amount = 3 }), state)
+            .Should()
+            .BeFalse();
+        PassingSolverFilters
+            .Matches(new FilterLeaf(filter with { PassTargetIndex = 2 }), state)
+            .Should()
+            .BeTrue();
+        PassingSolverFilters
+            .Matches(
+                new FilterLeaf(filter with { Throw = new Throw("Double", 4, "Double") }),
+                state
+            )
+            .Should()
+            .BeFalse();
     }
 
     [Test]
     public void Search_Respects_Self_And_Pass_Selections()
     {
         var state = new PassingEditorState("000");
-        var slots = Enumerable.Range(0, state.Period)
-            .Select(beat => new PassingThrowSlot(0, beat)).ToHashSet();
-        var results = PassingBacktrackingSolver.Generate(state, slots, null, fromScratch: true,
-            allowedOptions: new HashSet<PassingThrowOption> { new(false, 0) })
-            .OfType<PassingThrowValue[][]>().ToArray();
+        var slots = Enumerable
+            .Range(0, state.Period)
+            .Select(beat => new PassingThrowSlot(0, beat))
+            .ToHashSet();
+        var results = PassingBacktrackingSolver
+            .Generate(
+                state,
+                slots,
+                null,
+                fromScratch: true,
+                allowedOptions: new HashSet<PassingThrowOption> { new(false, 0) }
+            )
+            .OfType<PassingThrowValue[][]>()
+            .ToArray();
         results.Should().ContainSingle();
         results[0][0].Should().OnlyContain(cell => cell.Height == 0 && cell.TargetPerson == 0);
     }

@@ -12,15 +12,23 @@ public sealed class PassingThrowChoicesTests : E2ETestBase
     {
         await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
         var page = session.Page;
-        await page.GotoAsync(new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "siteswap-lab").AbsoluteUri);
+        await page.GotoAsync(
+            new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "siteswap-lab").AbsoluteUri
+        );
         await page.GetByRole(AriaRole.Button, new() { Name = "Weiter", Exact = true }).ClickAsync();
         var passes = page.GetByRole(AriaRole.Group, new() { Name = "Pässe" });
-        await passes.GetByRole(AriaRole.Button, new() { Name = "Double-Pass", Exact = true }).ClickAsync();
+        await passes
+            .GetByRole(AriaRole.Button, new() { Name = "Double-Pass", Exact = true })
+            .ClickAsync();
         await page.Locator(".wizard-add-filter-btn").ClickAsync();
         await page.Locator("#numThrow-trigger").ClickAsync();
-        await page.GetByRole(AriaRole.Option, new() { Name = "Double (8)-Pass zu A", Exact = true }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Filter übernehmen", Exact = true }).ClickAsync();
-        await Assertions.Expect(page.Locator(".wizard-filter-groups")).ToContainTextAsync("Double-Pass zu A");
+        await page.GetByRole(AriaRole.Option, new() { Name = "Double (8)-Pass zu A", Exact = true })
+            .ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Filter übernehmen", Exact = true })
+            .ClickAsync();
+        await Assertions
+            .Expect(page.Locator(".wizard-filter-groups"))
+            .ToContainTextAsync("Double-Pass zu A");
     }
 
     [Test]
@@ -34,7 +42,9 @@ public sealed class PassingThrowChoicesTests : E2ETestBase
         await BlazorTestServerProxy.InstallAsync(context, Host.Fixture);
         await E2ECulture.InstallAsync(context);
         var page = await context.NewPageAsync();
-        await page.GotoAsync(new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "siteswap-lab").AbsoluteUri);
+        await page.GotoAsync(
+            new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "siteswap-lab").AbsoluteUri
+        );
         await page.GetByRole(AriaRole.Button, new() { Name = "Weiter", Exact = true }).ClickAsync();
 
         var selfs = page.GetByRole(AriaRole.Group, new() { Name = "Selfs" });

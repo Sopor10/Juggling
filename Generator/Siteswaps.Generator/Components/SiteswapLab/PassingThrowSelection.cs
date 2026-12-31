@@ -15,16 +15,23 @@ internal static class PassingThrowSelection
 
     public static HashSet<PassingThrowOption> Defaults(int maxHeight, int timeZones) =>
         Options(maxHeight, timeZones, false)
-            .Concat(Options(maxHeight, timeZones, true)
-                .Where(option => timeZones == 1 || option.Height % timeZones != 0))
+            .Concat(
+                Options(maxHeight, timeZones, true)
+                    .Where(option => timeZones == 1 || option.Height % timeZones != 0)
+            )
             .ToHashSet();
 
     public static HashSet<PassingThrowOption> ChangeTimeZones(
-        IReadOnlySet<PassingThrowOption> selected, int maxHeight, int previousZones, int zones)
+        IReadOnlySet<PassingThrowOption> selected,
+        int maxHeight,
+        int previousZones,
+        int zones
+    )
     {
         var result = Defaults(maxHeight, zones);
         var available = Options(maxHeight, previousZones, false)
-            .Concat(Options(maxHeight, previousZones, true)).ToHashSet();
+            .Concat(Options(maxHeight, previousZones, true))
+            .ToHashSet();
         foreach (var old in available)
         {
             var scaled = old.Height * zones;
@@ -34,7 +41,11 @@ internal static class PassingThrowSelection
             if (next.Height > maxHeight || (next.IsPass && next.Height == 0))
                 continue;
             // Crossing the one-zone boundary applies the sync-pass default.
-            if (old.IsPass && old.Height % previousZones == 0 && (previousZones == 1) != (zones == 1))
+            if (
+                old.IsPass
+                && old.Height % previousZones == 0
+                && (previousZones == 1) != (zones == 1)
+            )
                 continue;
             if (selected.Contains(old))
                 result.Add(next);
@@ -44,18 +55,23 @@ internal static class PassingThrowSelection
         return result;
     }
 
-    public static string? Name(int height, int timeZones) => (height / Math.Max(1, timeZones)) switch
-    {
-        0 when height == 0 => "Empty",
-        1 => "Zip",
-        2 => "Hold",
-        3 => "Single",
-        4 => "Double",
-        5 => "Triple",
-        6 => "Quad",
-        _ => null
-    };
+    public static string? Name(int height, int timeZones) =>
+        (height / Math.Max(1, timeZones)) switch
+        {
+            0 when height == 0 => "Empty",
+            1 => "Zip",
+            2 => "Hold",
+            3 => "Single",
+            4 => "Double",
+            5 => "Triple",
+            6 => "Quad",
+            _ => null,
+        };
 
-    public static bool Allows(IReadOnlySet<PassingThrowOption> selection, int source, int target, int height) =>
-        selection.Contains(new(source != target, height));
+    public static bool Allows(
+        IReadOnlySet<PassingThrowOption> selection,
+        int source,
+        int target,
+        int height
+    ) => selection.Contains(new(source != target, height));
 }
