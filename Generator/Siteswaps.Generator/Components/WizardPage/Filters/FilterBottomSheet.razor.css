@@ -38,6 +38,7 @@
     font-family: var(--decision-font-body);
     color: var(--decision-color-text-primary);
     box-sizing: border-box;
+    min-width: 0;
 }
 
 .wizard-bottom-sheet.open {
@@ -106,6 +107,8 @@
 
 .wizard-sheet-body {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
     min-height: 0;
     overflow: visible;
     padding-bottom: 12px;
@@ -113,6 +116,7 @@
 
 .wizard-sheet-panel {
     grid-area: 1 / 1;
+    min-width: 0;
     visibility: hidden;
     pointer-events: none;
 }
@@ -430,5 +434,28 @@
     .wizard-bottom-sheet ::deep * {
         animation-duration: 0.001ms !important;
         transition-duration: 0.001ms !important;
+    }
+}
+
+/* Give the throw selector a full row on narrow screens. */
+@media (max-width: 480px) {
+    .wizard-bottom-sheet ::deep .wizard-number-values {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 64px;
+    }
+
+    .wizard-bottom-sheet ::deep .wizard-number-values #numThrow {
+        grid-column: 1 / -1;
+    }
+
+    .wizard-bottom-sheet ::deep .wizard-number-values .wizard-input-number {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .wizard-bottom-sheet ::deep #numThrow .wizard-select-option {
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 }
