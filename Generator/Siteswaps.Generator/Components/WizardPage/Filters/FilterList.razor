@@ -146,28 +146,38 @@ else
             EasyNumberFilter.NumberFilterType.AtLeast => L["At least"].Value,
             _ => "",
         };
-        if (filter.Throw.Height == -2 && filter.PassTargetIndex is null)
-        {
-            return filter.JugglerIndex is { } source
-                ? L["{0} {1} passes · juggler {2}", comparison, filter.Amount, ((char)('A' + source)).ToString()].Value
-                : L["{0} {1} passes", comparison, filter.Amount].Value;
-        }
         if (filter.PassTargetIndex is { } target)
-        {
-            var destination = ((char)('A' + target)).ToString();
-            if (filter.Throw.Height != -2)
-                return L["{0} {1}× {2} pass to {3}", comparison, filter.Amount, filter.Throw.Name, destination].Value
-                    + (filter.JugglerIndex is { } origin ? $" · {(char)('A' + origin)} → {destination}" : "");
-            return filter.JugglerIndex is { } source
-                ? L["{0} {1} passes · {2} → {3}", comparison, filter.Amount, ((char)('A' + source)).ToString(), destination].Value
-                : L["{0} {1} passes to {2}", comparison, filter.Amount, destination].Value;
-        }
+            return DescribeTargetedPass(filter, comparison, target);
+        if (filter.Throw.Height == -2)
+            return DescribeAnyPass(filter, comparison);
         var core = filter.PassOnly && filter.Throw.Height >= 0
             ? L["{0} {1}× {2} pass", comparison, filter.Amount, filter.Throw.Name].Value
             : $"{comparison} {filter.Amount}× {filter.Throw.GetDisplayValue(true)}";
         return filter.JugglerIndex is { } juggler
             ? L["{0} · juggler {1}", core, (char)('A' + juggler)].Value
             : core;
+    }
+
+    private string DescribeAnyPass(EasyNumberFilter.NumberFilter filter, string comparison)
+    {
+        if (filter.JugglerIndex is { } source)
+            return L["{0} {1} passes · juggler {2}", comparison, filter.Amount, ((char)('A' + source)).ToString()].Value;
+        return L["{0} {1} passes", comparison, filter.Amount].Value;
+    }
+
+    private string DescribeTargetedPass(EasyNumberFilter.NumberFilter filter, string comparison, int target)
+    {
+        var destination = ((char)('A' + target)).ToString();
+        if (filter.Throw.Height != -2)
+        {
+            var label = L["{0} {1}× {2} pass to {3}", comparison, filter.Amount, filter.Throw.Name, destination].Value;
+            if (filter.JugglerIndex is { } origin)
+                label += $" · {(char)('A' + origin)} → {destination}";
+            return label;
+        }
+        if (filter.JugglerIndex is { } source)
+            return L["{0} {1} passes · {2} → {3}", comparison, filter.Amount, ((char)('A' + source)).ToString(), destination].Value;
+        return L["{0} {1} passes to {2}", comparison, filter.Amount, destination].Value;
     }
 
     private string DescribePattern(NewPatternFilterInformation filter)

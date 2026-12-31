@@ -60,9 +60,21 @@
             ? $"{value.Name} ({value.DisplayValue})"
             : value.GetDisplayValue(true);
 
-    private string ThrowValue => Value.PassTargetIndex is { } target
-        ? Value.Throw.Height == -2 ? $"pass:{target}" : $"pass:{Value.Throw.Height}:{target}"
-        : Value.PassOnly ? $"pass:{Value.Throw.Height}:any" : Value.Throw.Height.ToString();
+    private string ThrowValue
+    {
+        get
+        {
+            if (Value.PassTargetIndex is { } target)
+            {
+                if (Value.Throw.Height == -2)
+                    return $"pass:{target}";
+                return $"pass:{Value.Throw.Height}:{target}";
+            }
+            if (Value.PassOnly)
+                return $"pass:{Value.Throw.Height}:any";
+            return Value.Throw.Height.ToString();
+        }
+    }
 
     private string ScopeValue =>
         Value.JugglerIndex is { } juggler && juggler < NumberOfJugglers
@@ -80,25 +92,32 @@
             .Select(t => new WizardSelect.Option(t.Height.ToString(), ThrowLabel(t)))
             .ToList();
         if (ShowNamedThrows)
-        {
-            throws.Add(new WizardSelect.Option("-2", L["Any pass"].Value));
-            if (TargetedThrowFilters)
-                foreach (var t in PossibleThrows.Where(t => t.Height > 0))
-                    throws.Add(new WizardSelect.Option($"pass:{t.Height}:any",
-                        L["{0} pass", ThrowLabel(t)].Value));
-            for (var target = 0; target < NumberOfJugglers; target++)
-                if (target != Value.JugglerIndex)
-                {
-                    throws.Add(new WizardSelect.Option($"pass:{target}",
-                        L["Pass to {0}", (char)('A' + target)].Value));
-                    if (TargetedThrowFilters)
-                        foreach (var t in PossibleThrows.Where(t => t.Height > 0))
-                            throws.Add(new WizardSelect.Option($"pass:{t.Height}:{target}",
-                                L["{0} pass to {1}", ThrowLabel(t), (char)('A' + target)].Value));
-                }
-        }
+            AddPassOptions(throws);
         _throwOptions = throws;
         RefreshScopeOptions();
+    }
+
+    private void AddPassOptions(List<WizardSelect.Option> options)
+    {
+        options.Add(new WizardSelect.Option("-2", L["Any pass"].Value));
+        if (TargetedThrowFilters)
+            foreach (var t in PossibleThrows.Where(t => t.Height > 0))
+                options.Add(new WizardSelect.Option($"pass:{t.Height}:any", L["{0} pass", ThrowLabel(t)].Value));
+        for (var target = 0; target < NumberOfJugglers; target++)
+        {
+            if (target == Value.JugglerIndex)
+                continue;
+            options.Add(new WizardSelect.Option($"pass:{target}", L["Pass to {0}", (char)('A' + target)].Value));
+            if (TargetedThrowFilters)
+                AddTargetedOptions(options, target);
+        }
+    }
+
+    private void AddTargetedOptions(List<WizardSelect.Option> options, int target)
+    {
+        foreach (var t in PossibleThrows.Where(t => t.Height > 0))
+            options.Add(new WizardSelect.Option($"pass:{t.Height}:{target}",
+                L["{0} pass to {1}", ThrowLabel(t), (char)('A' + target)].Value));
     }
 
     private void RefreshScopeOptions()

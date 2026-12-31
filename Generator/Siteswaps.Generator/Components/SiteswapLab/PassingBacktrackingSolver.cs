@@ -182,20 +182,28 @@ internal static class PassingBacktrackingSolver
                         Amount: 0,
                         Type: EasyNumberFilter.NumberFilterType.Exactly
                             or EasyNumberFilter.NumberFilterType.Maximum
-                    } number => (number.JugglerIndex is { } person && person != source)
-                || (
-                    number.PassOnly && source == target
-                    || (
-                        number.PassTargetIndex is { } destination
-                            ? source == target
-                                || destination != target
-                                || (number.Throw.Height != -2 && number.Throw.Height != height)
-                        : number.Throw.Height == -2 ? source == target
-                        : number.Throw.Height != height
-                    )
-                ),
+                    } number => !Forbids(number, source, target, height),
             _ => true,
         };
+
+    private static bool Forbids(
+        EasyNumberFilter.NumberFilter filter,
+        int source,
+        int target,
+        int height
+    )
+    {
+        if (filter.JugglerIndex is { } person && person != source)
+            return false;
+        if ((filter.PassOnly || filter.Throw.Height == -2) && source == target)
+            return false;
+        if (
+            filter.PassTargetIndex is { } destination
+            && (source == target || destination != target)
+        )
+            return false;
+        return filter.Throw.Height == -2 || filter.Throw.Height == height;
+    }
 
     private static bool[,] ReachableResidues(List<Variable> variables, int cycle)
     {

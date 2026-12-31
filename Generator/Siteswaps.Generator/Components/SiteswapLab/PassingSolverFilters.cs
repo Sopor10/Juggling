@@ -70,15 +70,7 @@ internal static class PassingSolverFilters
         {
             EasyNumberFilter.NumberFilter number => number with
             {
-                Throw =
-                    number.Throw.Height < 0 ? number.Throw
-                    : number.PassOnly || number.PassTargetIndex is not null
-                        ? DisplayThrow(number.Throw.Height, scale, mode) with
-                        {
-                            Name = PassingThrowSelection.Name(number.Throw.Height, scale)
-                                ?? DisplayThrow(number.Throw.Height, scale, mode).DisplayValue,
-                        }
-                    : DisplayThrow(number.Throw.Height, scale, mode),
+                Throw = RelabelNumberThrow(number, scale, mode),
             },
             NewPatternFilterInformation pattern => pattern with
             {
@@ -90,6 +82,24 @@ internal static class PassingSolverFilters
             },
             _ => filter,
         };
+
+    private static Throw RelabelNumberThrow(
+        EasyNumberFilter.NumberFilter number,
+        int scale,
+        Feeding.FeedingThrowDisplay.Mode mode
+    )
+    {
+        if (number.Throw.Height < 0)
+            return number.Throw;
+        var display = DisplayThrow(number.Throw.Height, scale, mode);
+        if (number.PassOnly || number.PassTargetIndex is not null)
+            return display with
+            {
+                Name = PassingThrowSelection.Name(number.Throw.Height, scale)
+                    ?? display.DisplayValue,
+            };
+        return display;
+    }
 
     public static bool Matches(FilterNode? node, PassingEditorState state) =>
         node switch
