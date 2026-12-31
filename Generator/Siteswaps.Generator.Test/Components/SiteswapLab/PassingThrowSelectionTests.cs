@@ -15,7 +15,19 @@ public class PassingThrowSelectionTests
         var single = PassingThrowSelection.Defaults(12, 1);
         var multiple = PassingThrowSelection.Defaults(12, 2);
 
-        single.Should().Contain(new PassingThrowOption(true, 2));
+        single
+            .Should()
+            .BeEquivalentTo(
+                new PassingThrowOption[]
+                {
+                    new(false, 1),
+                    new(false, 2),
+                    new(false, 3),
+                    new(false, 4),
+                    new(true, 3),
+                    new(true, 4),
+                }
+            );
         multiple.Should().Contain(new PassingThrowOption(false, 2));
         multiple.Should().Contain(new PassingThrowOption(true, 3));
         multiple.Should().NotContain(new PassingThrowOption(true, 2));
@@ -37,7 +49,18 @@ public class PassingThrowSelectionTests
         multiple.Should().NotContain(new PassingThrowOption(true, 4));
         var single = PassingThrowSelection.ChangeTimeZones(multiple, 12, 2, 1);
         single.Should().NotContain(new PassingThrowOption(false, 3));
-        single.Should().Contain(new PassingThrowOption(true, 2));
+        single.Should().Contain(new PassingThrowOption(true, 3));
+        single.Should().Contain(new PassingThrowOption(true, 4));
+    }
+
+    [Test]
+    public void Switching_Unchanged_Defaults_To_One_Zone_Uses_Synchronous_Defaults()
+    {
+        var multiple = PassingThrowSelection.Defaults(13, 2);
+        PassingThrowSelection
+            .ChangeTimeZones(multiple, 13, 2, 1)
+            .Should()
+            .BeEquivalentTo(PassingThrowSelection.Defaults(13, 1));
     }
 
     [Test]

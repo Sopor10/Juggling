@@ -13,13 +13,22 @@ internal static class PassingThrowSelection
                 yield return new(isPass, height);
     }
 
-    public static HashSet<PassingThrowOption> Defaults(int maxHeight, int timeZones) =>
-        Options(maxHeight, timeZones, false)
+    public static HashSet<PassingThrowOption> Defaults(int maxHeight, int timeZones)
+    {
+        if (timeZones == 1)
+            return Options(maxHeight, timeZones, false)
+                .Where(option => option.Height is >= 1 and <= 4)
+                .Concat(
+                    Options(maxHeight, timeZones, true).Where(option => option.Height is 3 or 4)
+                )
+                .ToHashSet();
+
+        return Options(maxHeight, timeZones, false)
             .Concat(
-                Options(maxHeight, timeZones, true)
-                    .Where(option => timeZones == 1 || option.Height % timeZones != 0)
+                Options(maxHeight, timeZones, true).Where(option => option.Height % timeZones != 0)
             )
             .ToHashSet();
+    }
 
     public static HashSet<PassingThrowOption> ChangeTimeZones(
         IReadOnlySet<PassingThrowOption> selected,
@@ -29,6 +38,8 @@ internal static class PassingThrowSelection
     )
     {
         var result = Defaults(maxHeight, zones);
+        if (selected.SetEquals(Defaults(maxHeight, previousZones)))
+            return result;
         var available = Options(maxHeight, previousZones, false)
             .Concat(Options(maxHeight, previousZones, true))
             .ToHashSet();

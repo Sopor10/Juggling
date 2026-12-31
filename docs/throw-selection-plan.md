@@ -32,3 +32,9 @@ Höhenangabe oder den Zusatz „Pass“ in der jeweiligen Gruppe. Leer heißt �
 Bei zwei Timezones heißen die globalen Höhen 3 und 5 „Tak“ und „Zap“.
 Synchrone Pässe heißen „1p“, „2p“, „3p“ usw. Für Höhen ohne Namen bleibt
 die lokale Zahl sichtbar. Der Tooltip zeigt die lokale Höhe.
+
+## Standard bei einer Timezone
+
+Für rein synchrone Muster sind Zip, Hold, Single und Double sowie 3p und 4p
+aktiv. Alle übrigen Würfe sind zunächst aus. Bei begrenzter Maximalhöhe
+werden nur die verfügbaren Würfe angeboten.

@@ -7,6 +7,31 @@ namespace Siteswaps.E2ETests.Functional;
 [Category("Ui")]
 public sealed class PassingThrowChoicesTests : E2ETestBase
 {
+    private static readonly string[] SynchronousSelfs = ["Zip", "Hold", "Single", "Double"];
+    private static readonly string[] SynchronousPasses = ["3p", "4p"];
+
+    [Test]
+    public async Task One_TimeZone_Uses_The_Synchronous_Default_Selection()
+    {
+        await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
+        var page = session.Page;
+        await page.GotoAsync(
+            new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "siteswap-lab").AbsoluteUri
+        );
+        await page.Locator(".lab-timezone-marker").First.ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Weiter", Exact = true }).ClickAsync();
+        var selfs = page.GetByRole(AriaRole.Group, new() { Name = "Selfs" });
+        var passes = page.GetByRole(AriaRole.Group, new() { Name = "Pässe" });
+        Assert.That(
+            await selfs.Locator("[aria-pressed=true]").AllTextContentsAsync(),
+            Is.EquivalentTo(SynchronousSelfs)
+        );
+        Assert.That(
+            await passes.Locator("[aria-pressed=true]").AllTextContentsAsync(),
+            Is.EquivalentTo(SynchronousPasses)
+        );
+    }
+
     [Test]
     public async Task Targeted_Pass_Filter_Can_Be_Selected()
     {
