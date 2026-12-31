@@ -1,0 +1,56 @@
+@namespace Siteswaps.Generator.Components.SiteswapLab
+@inject IStringLocalizer<PassingThrowChoices> L
+
+<div class="wizard-throws passing-throw-choices">
+    <div class="wizard-throws-header">
+        <p class="wizard-section-label">@L["Allowed throws"]</p>
+    </div>
+    @foreach (var isPass in new[] { false, true })
+    {
+        if (isPass && PassRemainders.Count == 0)
+            continue;
+        var label = isPass ? L["Passes"].Value : L["Selfs"].Value;
+        <div class="wizard-field">
+            <h3 class="wizard-section-label">@label</h3>
+            <div class="wizard-chip-grid" role="group" aria-label="@label">
+                @foreach (var option in PassingThrowSelection.Options(MaxHeight, TimeZones, isPass))
+                {
+                    if (isPass && !PassRemainders.Contains(option.Height % Math.Max(1, TimeZones)))
+                        continue;
+                    var active = Selected.Contains(option);
+                    <button type="button" class="wizard-chip @(active ? "active" : "")"
+                            aria-pressed="@(active ? "true" : "false")"
+                            @onpointerdown:stopPropagation="true" @onclick="() => Toggle(option)">
+                        @Label(option)
+                    </button>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int MaxHeight { get; set; }
+    [Parameter] public int TimeZones { get; set; } = 1;
+    [Parameter] public IReadOnlySet<int> PassRemainders { get; set; } = new HashSet<int> { 0 };
+    [Parameter, EditorRequired] public HashSet<PassingThrowOption> Selected { get; set; } = [];
+    [Parameter] public EventCallback SelectionChanged { get; set; }
+
+    private string Label(PassingThrowOption option)
+    {
+        var zones = Math.Max(1, TimeZones);
+        var name = PassingThrowSelection.Name(option.Height, zones);
+        var value = (option.Height / (double)zones).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        var label = name is null ? value : L[name].Value;
+        if (option.Height % zones != 0 && name is not null)
+            label = $"{label} ({value})";
+        return option.IsPass ? L["{0} pass", label].Value : label;
+    }
+
+    private async Task Toggle(PassingThrowOption option)
+    {
+        if (!Selected.Remove(option))
+            Selected.Add(option);
+        await SelectionChanged.InvokeAsync();
+    }
+}

@@ -1,0 +1,48 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Allowed throws" xml:space="preserve">
+    <value>Allowed throws</value>
+  </data>
+  <data name="Selfs" xml:space="preserve">
+    <value>Selfs</value>
+  </data>
+  <data name="Passes" xml:space="preserve">
+    <value>Passes</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>Empty</value>
+  </data>
+  <data name="Zip" xml:space="preserve">
+    <value>Zip</value>
+  </data>
+  <data name="Hold" xml:space="preserve">
+    <value>Hold</value>
+  </data>
+  <data name="Single" xml:space="preserve">
+    <value>Single</value>
+  </data>
+  <data name="Double" xml:space="preserve">
+    <value>Double</value>
+  </data>
+  <data name="Triple" xml:space="preserve">
+    <value>Triple</value>
+  </data>
+  <data name="Quad" xml:space="preserve">
+    <value>Quad</value>
+  </data>
+  <data name="{0} pass" xml:space="preserve">
+    <value>{0} pass</value>
+  </data>
+</root>

@@ -17,4 +17,6 @@
   <data name="Throw" xml:space="preserve"><value>Wurf</value></data>
   <data name="Any pass" xml:space="preserve"><value>Beliebiger Pass</value></data>
   <data name="Pass to {0}" xml:space="preserve"><value>Pass zu {0}</value></data>
+  <data name="{0} pass" xml:space="preserve"><value>{0}-Pass</value></data>
+  <data name="{0} pass to {1}" xml:space="preserve"><value>{0}-Pass zu {1}</value></data>
 </root>

@@ -51,7 +51,8 @@ internal static partial class WizardUrlState
         int NumberType = 0,
         int? Juggler = null,
         int[]? State = null,
-        int? PassTarget = null
+        int? PassTarget = null,
+        bool PassOnly = false
     );
 
     [JsonSerializable(typeof(Snapshot))]
@@ -226,7 +227,8 @@ internal static partial class WizardUrlState
                 Amount: number.Amount,
                 NumberType: (int)number.Type,
                 Juggler: number.JugglerIndex,
-                PassTarget: number.PassTargetIndex
+                PassTarget: number.PassTargetIndex,
+                PassOnly: number.PassOnly
             ),
             StateFilter state => new FilterDto(
                 "state",
@@ -309,6 +311,7 @@ internal static partial class WizardUrlState
                         ),
                     JugglerIndex = value.Juggler,
                     PassTargetIndex = value.PassTarget,
+                    PassOnly = value.PassOnly,
                 },
             "state"
                 when value.State is { Length: > 0 and <= 100 }

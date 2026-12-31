@@ -155,11 +155,16 @@ else
         if (filter.PassTargetIndex is { } target)
         {
             var destination = ((char)('A' + target)).ToString();
+            if (filter.Throw.Height != -2)
+                return L["{0} {1}× {2} pass to {3}", comparison, filter.Amount, filter.Throw.Name, destination].Value
+                    + (filter.JugglerIndex is { } origin ? $" · {(char)('A' + origin)} → {destination}" : "");
             return filter.JugglerIndex is { } source
                 ? L["{0} {1} passes · {2} → {3}", comparison, filter.Amount, ((char)('A' + source)).ToString(), destination].Value
                 : L["{0} {1} passes to {2}", comparison, filter.Amount, destination].Value;
         }
-        var core = $"{comparison} {filter.Amount}× {filter.Throw.GetDisplayValue(true)}";
+        var core = filter.PassOnly && filter.Throw.Height >= 0
+            ? L["{0} {1}× {2} pass", comparison, filter.Amount, filter.Throw.Name].Value
+            : $"{comparison} {filter.Amount}× {filter.Throw.GetDisplayValue(true)}";
         return filter.JugglerIndex is { } juggler
             ? L["{0} · juggler {1}", core, (char)('A' + juggler)].Value
             : core;

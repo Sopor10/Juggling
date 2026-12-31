@@ -112,8 +112,8 @@
             {
                 <div class="wizard-measure">
                     <div class="wizard-field">
-                    <ThrowsChipGrid Selected="_allowedThrows" Options="SolverThrows" Label="SolverThrowLabel"
-                                    SelectionChanged="SolverThrowsChanged" />
+                    <PassingThrowChoices Selected="_allowedOptions" MaxHeight="_direct.MaxThrowHeight"
+                                         TimeZones="_direct.ActiveTimeZoneCount" PassRemainders="PassRemainders" SelectionChanged="SolverThrowsChanged" />
                     </div>
                         <section class="wizard-field lab-solver" aria-labelledby="lab-solver-title">
                             <div class="lab-solver-heading">
@@ -369,7 +369,7 @@
     </div>
     <FilterBottomSheet @ref="_solverSheet" AllowedThrows="FilterThrows"
                                                Period="@_direct.Period"
-                                               NumberOfJugglers="@_direct.People.Count" ShowThrowNames="false" LocalJugglerPatternsOnly="true" ShowNamedThrows="true"
+                                               NumberOfJugglers="@_direct.People.Count" ShowThrowNames="false" LocalJugglerPatternsOnly="true" ShowNamedThrows="true" TargetedThrowFilters="true"
                                                FilterAdded="SolverFilterAdded" FilterEdited="SolverFilterEdited"
                                                FilterDeleted="RemoveSolverFilter" />
 </SectionContent>
@@ -389,7 +389,7 @@
                 @if (_cellsStep == 1)
                 {
                     <button type="button" class="wizard-flex-1 wizard-btn-primary"
-                            disabled="@(_generatingVariants || _allowedThrows.Count == 0)"
+                            disabled="@(_generatingVariants || _allowedOptions.Count == 0)"
                             @onclick="GenerateSolverVariants">@L["Generate"]</button>
                 }
                 @if (_cellsStep == 0)
@@ -412,7 +412,6 @@
     private bool _showSolverHelp;
     private bool _showTimeZoneHelp;
     private FilterTree _solverFilters = new(null);
-    private readonly Dictionary<(int Source, int Target), int> _automaticPassFilters = [];
 
     private readonly Dictionary<int, int> _automaticOutgoingPassFilters = [];
 
@@ -442,35 +441,14 @@
         }
     }
 
-    private HashSet<(int Source, int Target)> SynchronousPairs() =>
-        (from source in Enumerable.Range(0, _direct.People.Count)
-         from target in Enumerable.Range(0, _direct.People.Count)
-         where source != target && _direct.People[source].TimeZone == _direct.People[target].TimeZone
-         select (source, target)).ToHashSet();
-
-    private void UpdateSynchronousPassFilters(HashSet<(int Source, int Target)> previous)
+    private void UpdateThrowOptions(int previousTimeZones)
     {
-        var current = SynchronousPairs();
-        foreach (var pair in _automaticPassFilters.Keys.Where(pair => !current.Contains(pair)).ToArray())
-        {
-            _solverFilters = WizardFilterTree.RemoveLeaf(_solverFilters, _automaticPassFilters[pair]);
-            _automaticPassFilters.Remove(pair);
-        }
-        foreach (var pair in current.Except(previous))
-        {
-            var id = _nextSolverFilterId++;
-            var filter = new EasyNumberFilter.NumberFilter
-            {
-                Amount = 0,
-                Type = EasyNumberFilter.NumberFilterType.Exactly,
-                Throw = Throw.AnyPass,
-                JugglerIndex = pair.Source,
-                PassTargetIndex = pair.Target,
-            };
-            _solverFilters = WizardFilterTree.AddLeaf(_solverFilters, null,
-                new FilterLeaf(new WizardIdentifiedFilter(id, filter)));
-            _automaticPassFilters[pair] = id;
-        }
+        if (previousTimeZones == _direct.ActiveTimeZoneCount)
+            return;
+        var updated = PassingThrowSelection.ChangeTimeZones(
+            _allowedOptions, _direct.MaxThrowHeight, previousTimeZones, _direct.ActiveTimeZoneCount);
+        _allowedOptions.Clear();
+        _allowedOptions.UnionWith(updated);
     }
 
     private void ForgetAutomaticFilter(int id)
@@ -478,8 +456,6 @@
         foreach (var source in _automaticOutgoingPassFilters.Where(item => item.Value == id)
             .Select(item => item.Key).ToArray())
             _automaticOutgoingPassFilters.Remove(source);
-        foreach (var pair in _automaticPassFilters.Where(item => item.Value == id).Select(item => item.Key).ToArray())
-            _automaticPassFilters.Remove(pair);
     }
 
     private FilterBottomSheet? _solverSheet;
@@ -487,12 +463,17 @@
     private int _nextSolverFilterId = 1;
     private string? _solverMessage;
 
-    private readonly List<Throw> _allowedThrows = [];
+    private readonly HashSet<PassingThrowOption> _allowedOptions = [];
     private ElementReference _swipeHost;
     private IJSObjectReference? _swipeModule;
     private DotNetObjectReference<SiteswapLabPage>? _swipeReference;
 
-    private static string SolverThrowLabel(Throw value) => value.Name;
+    private IReadOnlySet<int> PassRemainders =>
+        (from source in Enumerable.Range(0, _direct.People.Count)
+         from target in Enumerable.Range(0, _direct.People.Count)
+         where source != target
+         select ((_direct.People[target].TimeZone - _direct.People[source].TimeZone)
+             % _direct.ActiveTimeZoneCount + _direct.ActiveTimeZoneCount) % _direct.ActiveTimeZoneCount).ToHashSet();
 
     private void SolverThrowsChanged() => SolverFiltersChanged();
 
@@ -598,16 +579,19 @@
         .Select(height => PassingSolverFilters.LocalThrow(height, _direct.ActiveTimeZoneCount))
         .ToArray();
 
-    private IReadOnlyList<Throw> FilterThrows => _allowedThrows
-        .Select(t => PassingSolverFilters.DisplayThrow(t.Height, _direct.ActiveTimeZoneCount, _throwDisplayMode))
-        .ToArray();
+    private IReadOnlyList<Throw> FilterThrows => _allowedOptions.Select(option => option.Height)
+        .Distinct().Order()
+        .Select(height =>
+        {
+            var zones = _direct.ActiveTimeZoneCount;
+            var display = PassingSolverFilters.DisplayThrow(height, zones, _throwDisplayMode);
+            var name = PassingThrowSelection.Name(height, zones) ?? display.DisplayValue;
+            return display with { Name = name };
+        }).ToArray();
 
     private void RelabelSolverFilters()
     {
         _solverFilters = new FilterTree(PassingSolverFilters.Relabel(_solverFilters.Root, _direct.ActiveTimeZoneCount, _throwDisplayMode));
-        var heights = _allowedThrows.Select(t => t.Height).ToHashSet();
-        _allowedThrows.Clear();
-        _allowedThrows.AddRange(SolverThrows.Where(t => heights.Contains(t.Height)));
     }
 
 
@@ -761,7 +745,7 @@
                 .Select(beat => new PassingThrowSlot(person, beat)))
             .ToHashSet();
         var filters = _solverFilters.Root;
-        var heights = _allowedThrows.Select(t => t.Height).ToHashSet();
+        var options = _allowedOptions.ToHashSet();
         ClearResults();
         _visibleVariantCount = VariantBatchSize;
         _solverVariants.Add(original);
@@ -770,7 +754,7 @@
             await Task.Yield();
             var stopReason = await StreamVariants(
                 PassingBacktrackingSolver.Generate(copy, adjustable, filters,
-                    fromScratch: true, allowedHeights: heights, randomize: _randomGeneration),
+                    fromScratch: true, randomize: _randomGeneration, allowedOptions: options),
                 version);
             if (version != _generationVersion)
                 return;
@@ -1234,8 +1218,7 @@
     {
         var settings = await LocalStorage.GetItemAsync("settings", GeneratorStorageJsonContext.Default.SettingsDto);
         _direct = new PassingEditorState(maxThrowHeight: settings?.MaxHeight);
-        var defaultHeights = WizardState.DefaultThrows().Select(t => t.Height).ToHashSet();
-        _allowedThrows.AddRange(SolverThrows.Where(t => defaultHeights.Contains(t.Height)));
+        _allowedOptions.UnionWith(PassingThrowSelection.Defaults(_direct.MaxThrowHeight, _direct.ActiveTimeZoneCount));
         EnsureHandOrder();
         _throwDisplayMode = FeedingThrowDisplay.ParseMode(settings?.ThrowDisplayMode);
         _showPassDestinations = settings?.ShowPassDestinations ?? false;
@@ -1246,7 +1229,6 @@
         _lastAppliedState = StateQuery;
         if (!restored)
         {
-            UpdateSynchronousPassFilters([]);
             UpdateRequiredPasses(1);
             ApplyLayoutPreset("w-v", save: false);
             SaveStateToUrl(replace: true);
@@ -1274,10 +1256,10 @@
     {
         _visitedCellsSteps.Remove(2);
         _visitedCellsSteps.Remove(3);
-        var previousPairs = SynchronousPairs();
+        var previousTimeZones = _direct.ActiveTimeZoneCount;
         var previousCount = _direct.People.Count;
         _direct.SetPersonCount(count);
-        UpdateSynchronousPassFilters(previousPairs);
+        UpdateThrowOptions(previousTimeZones);
         UpdateRequiredPasses(previousCount);
         RelabelSolverFilters();
         EnsureHandOrder();
@@ -1290,9 +1272,9 @@
     {
         _visitedCellsSteps.Remove(2);
         _visitedCellsSteps.Remove(3);
-        var previousPairs = SynchronousPairs();
+        var previousTimeZones = _direct.ActiveTimeZoneCount;
         _direct.CycleTimeZone(person);
-        UpdateSynchronousPassFilters(previousPairs);
+        UpdateThrowOptions(previousTimeZones);
         RelabelSolverFilters();
         RebuildLayoutForCurrentPreset();
         InvalidatePatternData();
@@ -1745,12 +1727,14 @@
             null,
             WizardUrlState.ToDto(_solverFilters.Root),
             4,
-            _allowedThrows.Select(t => t.Height).Order().ToArray(),
+            _allowedOptions.Select(t => t.Height).Distinct().Order().ToArray(),
             _resultSetId,
             VariantIndex,
             _randomGeneration,
             SearchVariantLimit,
-            SearchTimeLimitSeconds
+            SearchTimeLimitSeconds,
+            _allowedOptions.OrderBy(option => option.IsPass).ThenBy(option => option.Height)
+                .Select(option => new[] { option.IsPass ? 1 : 0, option.Height }).ToArray()
         );
         var json = JsonSerializer.Serialize(snapshot, LabJsonContext.Default.LabDeepLinkState);
         var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json))
@@ -1838,19 +1822,50 @@
                 }
             }
 
-            var allowedHeights = state.AllowedThrowHeights?.ToHashSet();
-            _allowedThrows.Clear();
-            allowedHeights ??= WizardState.DefaultThrows().Select(t => t.Height).ToHashSet();
-            _allowedThrows.AddRange(SolverThrows.Where(t => allowedHeights.Contains(t.Height)));
+            _allowedOptions.Clear();
+            var zones = _direct.ActiveTimeZoneCount;
+            var available = PassingThrowSelection.Options(_direct.MaxThrowHeight, zones, false)
+                .Concat(PassingThrowSelection.Options(_direct.MaxThrowHeight, zones, true)).ToHashSet();
+            if (state.ThrowOptions is { } savedOptions)
+            {
+                foreach (var pair in savedOptions)
+                    if (pair is { Length: 2 } && pair[0] is 0 or 1)
+                    {
+                        var option = new PassingThrowOption(pair[0] == 1, pair[1]);
+                        if (available.Contains(option))
+                            _allowedOptions.Add(option);
+                    }
+            }
+            else
+            {
+                var heights = state.AllowedThrowHeights?.ToHashSet();
+                _allowedOptions.UnionWith(available.Where(option => heights is null || heights.Contains(option.Height)));
+                if (zones > 1)
+                    _allowedOptions.RemoveWhere(option => option.IsPass && option.Height % zones == 0);
+            }
             _throwDisplayMode = FeedingThrowDisplay.ParseMode(state.DisplayMode);
             _solverFilters = new FilterTree(PassingSolverFilters.Relabel(
                 WizardUrlState.FromDto(state.SolverFilters), _direct.ActiveTimeZoneCount, _throwDisplayMode));
             _nextSolverFilterId = WizardFilterTree.Leaves(_solverFilters)
                 .Select(leaf => (leaf.Filter as WizardIdentifiedFilter)?.Id ?? 0)
                 .DefaultIfEmpty(0).Max() + 1;
-            _automaticPassFilters.Clear();
             _automaticOutgoingPassFilters.Clear();
-            var synchronousPairs = SynchronousPairs();
+            if (state.ThrowOptions is null)
+            {
+                foreach (var leaf in WizardFilterTree.Leaves(_solverFilters).ToArray())
+                    if (leaf.Filter is WizardIdentifiedFilter
+                        {
+                            Inner: EasyNumberFilter.NumberFilter
+                            {
+                                Type: EasyNumberFilter.NumberFilterType.Exactly,
+                                Amount: 0, Throw.Height: -2,
+                                JugglerIndex: { } source, PassTargetIndex: { } target
+                            }
+                        } identified
+                        && source >= 0 && target >= 0 && source < peopleCount && target < peopleCount
+                        && _direct.People[source].TimeZone == _direct.People[target].TimeZone)
+                        _solverFilters = WizardFilterTree.RemoveLeaf(_solverFilters, identified.Id);
+            }
             foreach (var filter in WizardFilterTree.Leaves(_solverFilters).Select(leaf => leaf.Filter))
             {
                 if (filter is WizardIdentifiedFilter outgoing
@@ -1868,17 +1883,7 @@
                         UpgradeRequiredPassFilter(outgoing);
                     _automaticOutgoingPassFilters.TryAdd(outgoingSource, outgoing.Id);
                 }
-                if (filter is WizardIdentifiedFilter identified
-                    && identified.Inner is EasyNumberFilter.NumberFilter
-                    {
-                        Type: EasyNumberFilter.NumberFilterType.Exactly,
-                        Amount: 0,
-                        Throw.Height: -2,
-                        JugglerIndex: { } source,
-                        PassTargetIndex: { } target,
-                    }
-                    && synchronousPairs.Contains((source, target)))
-                    _automaticPassFilters.TryAdd((source, target), identified.Id);
+
             }
             if (_solverFilters.Root is null && state.SolverForbiddenHeights is { } savedForbidden)
             {
@@ -1991,7 +1996,8 @@
         int VariantIndex = 0,
         bool? RandomGeneration = null,
         int? SearchVariantLimit = null,
-        int? SearchTimeLimitSeconds = null
+        int? SearchTimeLimitSeconds = null,
+        int[][]? ThrowOptions = null
     );
 
     [JsonSerializable(typeof(LabDeepLinkState))]
