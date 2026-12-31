@@ -117,16 +117,7 @@
                                          AllowFeedeePasses="_allowFeedeePasses" AllowFeedeePassesChanged="SetAllowFeedeePasses"
                                          SelectionChanged="SolverThrowsChanged" />
                     </div>
-                        <section class="wizard-field lab-solver" aria-labelledby="lab-solver-title">
-                            <div class="lab-solver-heading">
-                                <h2 class="wizard-section-label" id="lab-solver-title">@L["Any filters?"]</h2>
-                                <button type="button" class="lab-legend-toggle" aria-label="@L["Auto solve help"]"
-                                        aria-expanded="@(_showSolverHelp ? "true" : "false")"
-                                        aria-controls="lab-solver-help" @onclick="() => _showSolverHelp = !_showSolverHelp">
-                                    <span aria-hidden="true">ⓘ</span>
-                                </button>
-                            </div>
-                            <p id="lab-solver-help" hidden="@(!_showSolverHelp)">@L["Generate a new pattern using these filters."]</p>
+                        <section class="wizard-field lab-solver" aria-label="@L["Filters"]">
                             <button type="button" class="wizard-chip @(_randomGeneration ? "active" : null)"
                                     role="switch" aria-checked="@(_randomGeneration ? "true" : "false")"
                                     @onclick="ToggleRandomGeneration">
@@ -411,7 +402,6 @@
 </SectionContent>
 
 @code {
-    private bool _showSolverHelp;
     private bool _showTimeZoneHelp;
     private FilterTree _solverFilters = new(null);
 
