@@ -459,3 +459,9 @@
         overflow-wrap: anywhere;
     }
 }
+
+.wizard-sheet-body-table {
+    max-height: 55vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}

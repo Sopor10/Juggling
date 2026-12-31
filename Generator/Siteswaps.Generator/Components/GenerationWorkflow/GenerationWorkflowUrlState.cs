@@ -152,6 +152,9 @@ internal static partial class GenerationWorkflowUrlState
                 ThrowMask: iface.Throws?.Select(x => x.Height).ToArray(),
                 AllowRotation: iface.AllowRotation
             ),
+            EasyThrowTableFilter.TableFilter table => new Filter(
+                "table", Heights: table.Entries.Select(e => e.Height).ToArray(),
+                State: table.Entries.Select(e => e.Count).ToArray()),
             EasyNumberFilter.NumberFilter number => new Filter(
                 "number",
                 Heights: [number.Throw.Height],
@@ -232,6 +235,11 @@ internal static partial class GenerationWorkflowUrlState
                     value.AllowRotation,
                     value.ThrowMask?.Select(ThrowByHeight).OfType<Throw>().ToList()
                 ),
+            "table" when ValidHeights(value.Heights) && value.State is { Length: > 0 and <= 100 }
+                && value.Heights is { } tableHeights && tableHeights.Length == value.State.Length && value.State.All(x => x is >= 0 and <= 100)
+                && tableHeights.Distinct().Count() == tableHeights.Length =>
+                new EasyThrowTableFilter.TableFilter(tableHeights.Zip(value.State,
+                    (height, count) => new EasyThrowTableFilter.Entry(height, count)).ToArray()),
             "number"
                 when ValidHeights(value.Heights)
                     && value.Amount is >= 0 and <= 1000

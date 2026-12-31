@@ -32,4 +32,5 @@
   <data name="State · {0} · juggler {1}" xml:space="preserve"><value>Zustand · {0} · Jongleur {1}</value></data>
   <data name="{0} {1}× {2} pass" xml:space="preserve"><value>{0} {1}× {2}-Pass</value></data>
   <data name="{0} {1}× {2} pass to {3}" xml:space="preserve"><value>{0} {1}× {2}-Pass zu {3}</value></data>
+<data name="Throw table: {0}" xml:space="preserve"><value>Wurftabelle: {0}</value></data>
 </root>

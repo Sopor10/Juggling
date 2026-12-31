@@ -1,0 +1,6 @@
+.wizard-throw-table { width: 100%; border-collapse: collapse; }
+.wizard-throw-table th, .wizard-throw-table td { text-align: left; padding: .25rem .4rem; border-bottom: 1px solid var(--wizard-border, #ddd); }
+.wizard-throw-table-stepper { display: flex; align-items: center; justify-content: flex-end; gap: .35rem; }
+.wizard-throw-table-stepper button { min-width: 44px; min-height: 44px; border: 1px solid #b5a7cb; border-radius: .6rem; color: inherit; background: transparent; font-size: 1.2rem; }
+.wizard-throw-table-stepper button:disabled { opacity: .45; }
+.wizard-throw-table-stepper output { min-width: 1.5em; text-align: center; }

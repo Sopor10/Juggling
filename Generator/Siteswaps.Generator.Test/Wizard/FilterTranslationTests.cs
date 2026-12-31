@@ -153,6 +153,43 @@ public class FilterTranslationTests
         children[1].Should().Be(c);
     }
 
+    [Test]
+    public void ThrowTable_Requires_Exact_Counts_At_Any_Rotation()
+    {
+        var state = new WizardState { NumberOfJugglers = 2, ShowThrowNames = false };
+        state.Clubs = new Between { MinNumber = 6, MaxNumber = 6 };
+        state.FilterTree = new FilterTree(Leaf(1, new EasyThrowTableFilter.TableFilter(
+            [new(5, 1), new(6, 3), new(7, 1), new(0, 0)])));
+
+        var found = CollectSiteswaps(state, limit: 30);
+        found.Should().NotBeEmpty();
+        foreach (var siteswap in found)
+        {
+            siteswap.Items.Should().HaveCount(5);
+            siteswap.Items.Count(h => h == 5).Should().Be(1);
+            siteswap.Items.Count(h => h == 6).Should().Be(3);
+            siteswap.Items.Count(h => h == 7).Should().Be(1);
+            siteswap.Items.Should().NotContain(0);
+        }
+    }
+
+    [Test]
+    public void ThrowTable_Survives_Wizard_Url_Round_Trip()
+    {
+        var state = new WizardState();
+        state.FilterTree = new FilterTree(Leaf(1, new EasyThrowTableFilter.TableFilter(
+            [new(0, 0), new(3, 2)])));
+
+        var decoded = WizardUrlState.Decode(WizardUrlState.Encode(state));
+        decoded.Should().NotBeNull();
+        var restored = new WizardState();
+        WizardUrlState.Apply(decoded ?? throw new InvalidOperationException(), restored);
+        var leaf = WizardFilterTree.Leaves(restored.FilterTree).Should().ContainSingle().Which;
+        var table = WizardFilterTree.Unwrap(leaf.Filter).Should()
+            .BeOfType<EasyThrowTableFilter.TableFilter>().Which;
+        table.Entries.Should().Equal(new EasyThrowTableFilter.Entry(0, 0), new(3, 2));
+    }
+
     private static List<Siteswap> CollectSiteswaps(WizardState state, int limit)
     {
         var found = new List<Siteswap>();

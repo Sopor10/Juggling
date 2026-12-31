@@ -1,0 +1,42 @@
+@using Siteswaps.Generator.Components.Internal.EasyFilter
+@inject IStringLocalizer<ThrowTableEditor> L
+
+<table class="wizard-throw-table">
+    <thead><tr><th scope="col">@L["Throw"]</th><th scope="col">@L["Exact count"]</th></tr></thead>
+    <tbody>
+        @foreach (var entry in Value.Entries)
+        {
+            var height = entry.Height;
+            var option = PossibleThrows.FirstOrDefault(t => t.Height == height);
+            var label = option is null ? height.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : option.GetDisplayValue(ShowThrowNames);
+            <tr @key="height">
+                <th scope="row">@label</th>
+                <td>
+                    <div class="wizard-throw-table-stepper">
+                        <button type="button" disabled="@(entry.Count == 0)" aria-label="@L["Decrease count for {0}", label]"
+                                @onpointerdown:stopPropagation="true" @onclick="() => Change(height, -1)">−</button>
+                        <output aria-live="polite">@entry.Count</output>
+                        <button type="button" disabled="@(entry.Count >= Period)" aria-label="@L["Increase count for {0}", label]"
+                                @onpointerdown:stopPropagation="true" @onclick="() => Change(height, 1)">+</button>
+                    </div>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Throw> PossibleThrows { get; set; } = [];
+    [Parameter, EditorRequired] public EasyThrowTableFilter.TableFilter Value { get; set; } = null!;
+    [Parameter] public EventCallback<EasyThrowTableFilter.TableFilter> ValueChanged { get; set; }
+    [Parameter] public bool ShowThrowNames { get; set; }
+    [Parameter] public int Period { get; set; } = 5;
+
+    private async Task Change(int height, int delta)
+    {
+        Value = Value with { Entries = Value.Entries.Select(e =>
+            e.Height == height ? e with { Count = Math.Clamp(e.Count + delta, 0, Period) } : e).ToArray() };
+        await ValueChanged.InvokeAsync(Value);
+    }
+}
