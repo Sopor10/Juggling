@@ -839,13 +839,6 @@ button:disabled {
 .lab-solver {
     margin-top: 1.5rem;
 }
-.lab-solver-heading {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: .4rem;
-}
-.lab-solver-heading h2 { margin: 0; }
 .lab-search-limits {
     display: flex;
     flex-wrap: wrap;

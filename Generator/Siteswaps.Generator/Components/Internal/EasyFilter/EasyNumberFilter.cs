@@ -20,6 +20,9 @@ public static class EasyNumberFilter
         /// <summary>When set, counts passes to this juggler.</summary>
         public int? PassTargetIndex { get; set; }
 
+        /// <summary>Restricts a height to passes, including when a self has the same height.</summary>
+        public bool PassOnly { get; set; }
+
         public string Display() =>
             JugglerIndex is { } juggler
                 ? $"{Type} {Amount} {Throw.DisplayValue} juggler {(char)('A' + juggler)}"

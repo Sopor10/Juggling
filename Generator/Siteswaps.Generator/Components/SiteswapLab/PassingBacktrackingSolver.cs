@@ -21,7 +21,8 @@ internal static class PassingBacktrackingSolver
         FilterNode? filters,
         bool fromScratch = false,
         IReadOnlySet<int>? allowedHeights = null,
-        bool randomize = false
+        bool randomize = false,
+        PassingThrowRules? throwRules = null
     )
     {
         var original = state.CaptureThrows();
@@ -44,6 +45,20 @@ internal static class PassingBacktrackingSolver
                         from height in Enumerable.Range(0, state.MaxThrowHeight + 1)
                         where allowedHeights is null || allowedHeights.Contains(height)
                         from target in state.AvailableTargetsFor(person, beat, height)
+                        where
+                            PassingThrowSelection.AllowsFeedeeRoute(
+                                person,
+                                target,
+                                throwRules?.AllowFeedeePasses ?? true
+                            )
+                        where
+                            throwRules is null
+                            || PassingThrowSelection.Allows(
+                                throwRules.Options,
+                                person,
+                                target,
+                                height
+                            )
                         where ChoiceAllowed(filters, person, target, height)
                         orderby ChangeRank(fromScratch, cell, height, target), TargetRank(
                             fromScratch,
@@ -178,15 +193,28 @@ internal static class PassingBacktrackingSolver
                         Amount: 0,
                         Type: EasyNumberFilter.NumberFilterType.Exactly
                             or EasyNumberFilter.NumberFilterType.Maximum
-                    } number => (number.JugglerIndex is { } person && person != source)
-                || (
-                    number.Throw.Height == -2
-                        ? source == target
-                            || (number.PassTargetIndex is { } destination && destination != target)
-                        : number.Throw.Height != height
-                ),
+                    } number => !Forbids(number, source, target, height),
             _ => true,
         };
+
+    private static bool Forbids(
+        EasyNumberFilter.NumberFilter filter,
+        int source,
+        int target,
+        int height
+    )
+    {
+        if (filter.JugglerIndex is { } person && person != source)
+            return false;
+        if ((filter.PassOnly || filter.Throw.Height == -2) && source == target)
+            return false;
+        if (
+            filter.PassTargetIndex is { } destination
+            && (source == target || destination != target)
+        )
+            return false;
+        return filter.Throw.Height == -2 || filter.Throw.Height == height;
+    }
 
     private static bool[,] ReachableResidues(List<Variable> variables, int cycle)
     {
@@ -228,7 +256,7 @@ internal static class PassingBacktrackingSolver
         var cells = Enumerable
             .Range(0, values.Length)
             .Where(person => filter.JugglerIndex is null || filter.JugglerIndex == person)
-            .Where(person => filter.Throw.Height != -2 || filter.PassTargetIndex != person)
+            .Where(person => filter.PassTargetIndex != person)
             .SelectMany(person => values[person].Select(cell => (Person: person, Cell: cell)))
             .ToArray();
         var minimum = cells.Count(item =>
@@ -251,11 +279,15 @@ internal static class PassingBacktrackingSolver
         int source
     )
     {
+        if (filter.PassOnly && cell.TargetPerson == source)
+            return false;
+        if (filter.PassTargetIndex is { } destination)
+            return cell.TargetPerson == destination
+                && destination != source
+                && (filter.Throw.Height == -2 || cell.Height == filter.Throw.Height);
         if (filter.Throw.Height != -2)
             return cell.Height == filter.Throw.Height;
-        return cell.TargetPerson is { } target
-            && target != source
-            && (filter.PassTargetIndex is null || target == filter.PassTargetIndex);
+        return cell.TargetPerson is { } target && target != source;
     }
 
     private static bool PatternCanMatch(

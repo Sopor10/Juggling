@@ -70,10 +70,7 @@ internal static class PassingSolverFilters
         {
             EasyNumberFilter.NumberFilter number => number with
             {
-                Throw =
-                    number.Throw.Height < 0
-                        ? number.Throw
-                        : DisplayThrow(number.Throw.Height, scale, mode),
+                Throw = RelabelNumberThrow(number, scale, mode),
             },
             NewPatternFilterInformation pattern => pattern with
             {
@@ -85,6 +82,24 @@ internal static class PassingSolverFilters
             },
             _ => filter,
         };
+
+    private static Throw RelabelNumberThrow(
+        EasyNumberFilter.NumberFilter number,
+        int scale,
+        Feeding.FeedingThrowDisplay.Mode mode
+    )
+    {
+        if (number.Throw.Height < 0)
+            return number.Throw;
+        var display = DisplayThrow(number.Throw.Height, scale, mode);
+        if (number.PassOnly || number.PassTargetIndex is not null)
+            return display with
+            {
+                Name = PassingThrowSelection.Name(number.Throw.Height, scale, isPass: true)
+                    ?? display.DisplayValue,
+            };
+        return display;
+    }
 
     public static bool Matches(FilterNode? node, PassingEditorState state) =>
         node switch
@@ -132,11 +147,15 @@ internal static class PassingSolverFilters
         PassingEditorCell cell
     )
     {
+        if (filter.PassOnly && cell.TargetPerson == source)
+            return false;
+        if (filter.PassTargetIndex is { } destination)
+            return cell.TargetPerson == destination
+                && destination != source
+                && (filter.Throw.Height == -2 || cell.Height == filter.Throw.Height);
         if (filter.Throw.Height != -2)
             return cell.Height == filter.Throw.Height;
-        return cell.TargetPerson is { } target
-            && (filter.PassTargetIndex is null || target == filter.PassTargetIndex)
-            && target != source;
+        return cell.TargetPerson is { } target && target != source;
     }
 
     private static bool MatchesPattern(NewPatternFilterInformation filter, PassingEditorState state)
