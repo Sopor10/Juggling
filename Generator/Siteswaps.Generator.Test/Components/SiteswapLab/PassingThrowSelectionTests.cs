@@ -115,8 +115,7 @@ public class PassingThrowSelectionTests
                 slots,
                 filter,
                 fromScratch: true,
-                allowedOptions: options,
-                allowFeedeePasses: false
+                throwRules: new PassingThrowRules(options, false)
             )
             .OfType<PassingThrowValue[][]>()
             .ToArray();
@@ -126,8 +125,7 @@ public class PassingThrowSelectionTests
                 slots,
                 filter,
                 fromScratch: true,
-                allowedOptions: options,
-                allowFeedeePasses: true
+                throwRules: new PassingThrowRules(options, true)
             )
             .OfType<PassingThrowValue[][]>()
             .Take(1)
@@ -202,7 +200,10 @@ public class PassingThrowSelectionTests
                 slots,
                 null,
                 fromScratch: true,
-                allowedOptions: new HashSet<PassingThrowOption> { new(false, 0) }
+                throwRules: new PassingThrowRules(
+                    new HashSet<PassingThrowOption> { new(false, 0) },
+                    true
+                )
             )
             .OfType<PassingThrowValue[][]>()
             .ToArray();

@@ -3,6 +3,11 @@ namespace Siteswaps.Generator.Components.SiteswapLab;
 /// <summary>A height can be allowed independently for a self and for a pass.</summary>
 public readonly record struct PassingThrowOption(bool IsPass, int Height);
 
+internal sealed record PassingThrowRules(
+    IReadOnlySet<PassingThrowOption> Options,
+    bool AllowFeedeePasses
+);
+
 internal static class PassingThrowSelection
 {
     public static IEnumerable<PassingThrowOption> Options(int maxHeight, int timeZones, bool isPass)

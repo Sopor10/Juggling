@@ -763,8 +763,8 @@
             await Task.Yield();
             var stopReason = await StreamVariants(
                 PassingBacktrackingSolver.Generate(copy, adjustable, filters,
-                    fromScratch: true, randomize: _randomGeneration, allowedOptions: options,
-                    allowFeedeePasses: _allowFeedeePasses),
+                    fromScratch: true, randomize: _randomGeneration,
+                    throwRules: new PassingThrowRules(options, _allowFeedeePasses)),
                 version);
             if (version != _generationVersion)
                 return;

@@ -22,8 +22,7 @@ internal static class PassingBacktrackingSolver
         bool fromScratch = false,
         IReadOnlySet<int>? allowedHeights = null,
         bool randomize = false,
-        IReadOnlySet<PassingThrowOption>? allowedOptions = null,
-        bool allowFeedeePasses = true
+        PassingThrowRules? throwRules = null
     )
     {
         var original = state.CaptureThrows();
@@ -50,11 +49,16 @@ internal static class PassingBacktrackingSolver
                             PassingThrowSelection.AllowsFeedeeRoute(
                                 person,
                                 target,
-                                allowFeedeePasses
+                                throwRules?.AllowFeedeePasses ?? true
                             )
                         where
-                            allowedOptions is null
-                            || PassingThrowSelection.Allows(allowedOptions, person, target, height)
+                            throwRules is null
+                            || PassingThrowSelection.Allows(
+                                throwRules.Options,
+                                person,
+                                target,
+                                height
+                            )
                         where ChoiceAllowed(filters, person, target, height)
                         orderby ChangeRank(fromScratch, cell, height, target), TargetRank(
                             fromScratch,
