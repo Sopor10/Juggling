@@ -17,7 +17,36 @@ public sealed class CausalDiagramEditorTests : E2ETestBase
         await using var session = await WizardBrowserSession.CreateAsync(Host.Fixture);
         await OpenEditor(session.Page, E2EBaseUrl.FromFixture(Host.Fixture));
 
-        await SelectPresetAsync(session.Page, "highgate-thirteenclubrunaway-initial-urban-terror");
+        await OpenDiagramOptions(session.Page);
+        await Assertions
+            .Expect(
+                session
+                    .Page.Locator(".diagram-options")
+                    .GetByText("Highgate Collection", new() { Exact = true })
+            )
+            .ToHaveCountAsync(0);
+        await Assertions
+            .Expect(session.Page.Locator(".diagram-options [data-preset-id^='highgate-']"))
+            .ToHaveCountAsync(0);
+
+        var state = CausalDiagramEditorSequences.CreateRunawayPhase(
+            "highgate-thirteenclubrunaway-initial-urban-terror"
+        );
+        state.Version = 5;
+        state.SequenceId = "highgate-thirteenclubrunaway";
+        state.SequencePhaseIndex = 0;
+        CausalDiagramEditorState.TryDecode(state.Encode(), out _).Should().BeTrue();
+        var editorUri = new Uri(
+            E2EBaseUrl.FromFixture(Host.Fixture),
+            $"causal-diagram-editor?step=2&state={Uri.EscapeDataString(state.Encode())}"
+        );
+        await session.Page.GotoAsync(editorUri.AbsoluteUri);
+        await session.Page.Locator(".diagram-scroll").WaitForAsync();
+        await session
+            .Page.Locator(".runaway-sequence")
+            .WaitForAsync(
+                new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 30_000 }
+            );
         var navigation = session.Page.Locator(".runaway-sequence");
         await Assertions
             .Expect(
