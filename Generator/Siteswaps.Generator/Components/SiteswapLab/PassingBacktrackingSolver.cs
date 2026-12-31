@@ -22,7 +22,8 @@ internal static class PassingBacktrackingSolver
         bool fromScratch = false,
         IReadOnlySet<int>? allowedHeights = null,
         bool randomize = false,
-        IReadOnlySet<PassingThrowOption>? allowedOptions = null
+        IReadOnlySet<PassingThrowOption>? allowedOptions = null,
+        bool allowFeedeePasses = true
     )
     {
         var original = state.CaptureThrows();
@@ -45,6 +46,12 @@ internal static class PassingBacktrackingSolver
                         from height in Enumerable.Range(0, state.MaxThrowHeight + 1)
                         where allowedHeights is null || allowedHeights.Contains(height)
                         from target in state.AvailableTargetsFor(person, beat, height)
+                        where
+                            PassingThrowSelection.AllowsFeedeeRoute(
+                                person,
+                                target,
+                                allowFeedeePasses
+                            )
                         where
                             allowedOptions is null
                             || PassingThrowSelection.Allows(allowedOptions, person, target, height)

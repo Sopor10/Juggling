@@ -91,6 +91,10 @@ internal static class PassingThrowSelection
         };
     }
 
+    // A is the feeder. The remaining jugglers are the feedees.
+    public static bool AllowsFeedeeRoute(int source, int target, bool allowFeedeePasses) =>
+        allowFeedeePasses || source == 0 || target == 0 || source == target;
+
     public static bool Allows(
         IReadOnlySet<PassingThrowOption> selection,
         int source,

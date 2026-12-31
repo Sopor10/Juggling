@@ -20,8 +20,15 @@ public sealed class PassingThrowChoicesTests : E2ETestBase
         );
         await page.Locator(".lab-timezone-marker").First.ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Weiter", Exact = true }).ClickAsync();
-        var selfs = page.GetByRole(AriaRole.Group, new() { Name = "Selfs" });
+        var toggle = page.GetByRole(
+            AriaRole.Switch,
+            new() { Name = "Passes zwischen Feedees erlauben" }
+        );
+        await Assertions.Expect(toggle).ToHaveAttributeAsync("aria-checked", "false");
         var passes = page.GetByRole(AriaRole.Group, new() { Name = "Pässe" });
+        await Assertions.Expect(passes).ToHaveCountAsync(0);
+        await toggle.ClickAsync();
+        var selfs = page.GetByRole(AriaRole.Group, new() { Name = "Selfs" });
         Assert.That(
             await selfs.Locator("[aria-pressed=true]").AllTextContentsAsync(),
             Is.EquivalentTo(SynchronousSelfs)
@@ -41,6 +48,8 @@ public sealed class PassingThrowChoicesTests : E2ETestBase
             new Uri(E2EBaseUrl.FromFixture(Host.Fixture), "siteswap-lab").AbsoluteUri
         );
         await page.GetByRole(AriaRole.Button, new() { Name = "Weiter", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Switch, new() { Name = "Passes zwischen Feedees erlauben" })
+            .ClickAsync();
         var passes = page.GetByRole(AriaRole.Group, new() { Name = "Pässe" });
         await passes.GetByRole(AriaRole.Button, new() { Name = "4p", Exact = true }).ClickAsync();
         await page.Locator(".wizard-add-filter-btn").ClickAsync();
@@ -73,6 +82,14 @@ public sealed class PassingThrowChoicesTests : E2ETestBase
         var selfs = page.GetByRole(AriaRole.Group, new() { Name = "Selfs" });
         var passes = page.GetByRole(AriaRole.Group, new() { Name = "Pässe" });
         var zip = selfs.GetByRole(AriaRole.Button, new() { Name = "Zip", Exact = true });
+        var toggle = page.GetByRole(
+            AriaRole.Switch,
+            new() { Name = "Passes zwischen Feedees erlauben" }
+        );
+        await Assertions
+            .Expect(passes.GetByRole(AriaRole.Button, new() { Name = "1p", Exact = true }))
+            .ToHaveCountAsync(0);
+        await toggle.TapAsync();
         var zipPass = passes.GetByRole(AriaRole.Button, new() { Name = "1p", Exact = true });
         await Assertions.Expect(zip).ToHaveAttributeAsync("aria-pressed", "true");
         await Assertions.Expect(zipPass).ToHaveAttributeAsync("aria-pressed", "false");

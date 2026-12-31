@@ -77,6 +77,66 @@ public class PassingThrowSelectionTests
     }
 
     [Test]
+    public void Feedee_Routes_Require_The_Opt_In()
+    {
+        PassingThrowSelection.AllowsFeedeeRoute(1, 2, false).Should().BeFalse();
+        PassingThrowSelection.AllowsFeedeeRoute(2, 1, false).Should().BeFalse();
+        PassingThrowSelection.AllowsFeedeeRoute(0, 1, false).Should().BeTrue();
+        PassingThrowSelection.AllowsFeedeeRoute(1, 0, false).Should().BeTrue();
+        PassingThrowSelection.AllowsFeedeeRoute(1, 1, false).Should().BeTrue();
+        PassingThrowSelection.AllowsFeedeeRoute(1, 2, true).Should().BeTrue();
+    }
+
+    [Test]
+    public void Search_Requires_Opt_In_For_A_Pass_Between_Feedees()
+    {
+        var state = new PassingEditorState();
+        while (state.Period > 1)
+            state.RemoveBeat();
+        state.InitializeTimeZones([0, 0, 0]);
+        var slots = Enumerable
+            .Range(0, 3)
+            .Select(person => new PassingThrowSlot(person, 0))
+            .ToHashSet();
+        var filter = new FilterLeaf(
+            new EasyNumberFilter.NumberFilter
+            {
+                Amount = 1,
+                Type = EasyNumberFilter.NumberFilterType.Exactly,
+                Throw = Throw.AnyPass,
+                JugglerIndex = 1,
+                PassTargetIndex = 2,
+            }
+        );
+        var options = new HashSet<PassingThrowOption> { new(false, 0), new(true, 1) };
+        var without = PassingBacktrackingSolver
+            .Generate(
+                state,
+                slots,
+                filter,
+                fromScratch: true,
+                allowedOptions: options,
+                allowFeedeePasses: false
+            )
+            .OfType<PassingThrowValue[][]>()
+            .ToArray();
+        var with = PassingBacktrackingSolver
+            .Generate(
+                state,
+                slots,
+                filter,
+                fromScratch: true,
+                allowedOptions: options,
+                allowFeedeePasses: true
+            )
+            .OfType<PassingThrowValue[][]>()
+            .Take(1)
+            .ToArray();
+        without.Should().BeEmpty();
+        with.Should().ContainSingle();
+    }
+
+    [Test]
     public void Same_Height_Can_Be_Allowed_For_Self_Or_Pass_Independently()
     {
         var options = new HashSet<PassingThrowOption> { new(false, 2) };

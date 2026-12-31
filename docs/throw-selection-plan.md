@@ -38,3 +38,11 @@ die lokale Zahl sichtbar. Der Tooltip zeigt die lokale Höhe.
 Für rein synchrone Muster sind Zip, Hold, Single und Double sowie 3p und 4p
 aktiv. Alle übrigen Würfe sind zunächst aus. Bei begrenzter Maximalhöhe
 werden nur die verfügbaren Würfe angeboten.
+
+## Pässe zwischen Feedees
+
+Der Schalter ist bei neuen Einstellungen aus. Er erlaubt Pässe zwischen
+Feedees und zeigt die synchronen Passhöhen 1p, 2p usw. an. Im Lab gilt Person A
+als Feeder, die übrigen Personen als Feedees. Pässe mit A bleiben möglich.
+Die Auswahl der Höhen bleibt beim Ausschalten erhalten. Ältere Links mit
+gespeicherter Wurfauswahl behalten die bisherige Passfreigabe.

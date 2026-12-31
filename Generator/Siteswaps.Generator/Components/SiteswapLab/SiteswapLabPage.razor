@@ -113,7 +113,9 @@
                 <div class="wizard-measure">
                     <div class="wizard-field">
                     <PassingThrowChoices Selected="_allowedOptions" MaxHeight="_direct.MaxThrowHeight"
-                                         TimeZones="_direct.ActiveTimeZoneCount" PassRemainders="PassRemainders" SelectionChanged="SolverThrowsChanged" />
+                                         TimeZones="_direct.ActiveTimeZoneCount" PassRemainders="PassRemainders"
+                                         AllowFeedeePasses="_allowFeedeePasses" AllowFeedeePassesChanged="SetAllowFeedeePasses"
+                                         SelectionChanged="SolverThrowsChanged" />
                     </div>
                         <section class="wizard-field lab-solver" aria-labelledby="lab-solver-title">
                             <div class="lab-solver-heading">
@@ -464,6 +466,13 @@
     private string? _solverMessage;
 
     private readonly HashSet<PassingThrowOption> _allowedOptions = [];
+    private bool _allowFeedeePasses;
+
+    private void SetAllowFeedeePasses(bool allowed)
+    {
+        _allowFeedeePasses = allowed;
+        SolverFiltersChanged();
+    }
     private ElementReference _swipeHost;
     private IJSObjectReference? _swipeModule;
     private DotNetObjectReference<SiteswapLabPage>? _swipeReference;
@@ -754,7 +763,8 @@
             await Task.Yield();
             var stopReason = await StreamVariants(
                 PassingBacktrackingSolver.Generate(copy, adjustable, filters,
-                    fromScratch: true, randomize: _randomGeneration, allowedOptions: options),
+                    fromScratch: true, randomize: _randomGeneration, allowedOptions: options,
+                    allowFeedeePasses: _allowFeedeePasses),
                 version);
             if (version != _generationVersion)
                 return;
@@ -1734,7 +1744,8 @@
             SearchVariantLimit,
             SearchTimeLimitSeconds,
             _allowedOptions.OrderBy(option => option.IsPass).ThenBy(option => option.Height)
-                .Select(option => new[] { option.IsPass ? 1 : 0, option.Height }).ToArray()
+                .Select(option => new[] { option.IsPass ? 1 : 0, option.Height }).ToArray(),
+            _allowFeedeePasses
         );
         var json = JsonSerializer.Serialize(snapshot, LabJsonContext.Default.LabDeepLinkState);
         var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json))
@@ -1822,6 +1833,7 @@
                 }
             }
 
+            _allowFeedeePasses = state.AllowFeedeePasses ?? (state.ThrowOptions is not null);
             _allowedOptions.Clear();
             var zones = _direct.ActiveTimeZoneCount;
             var available = PassingThrowSelection.Options(_direct.MaxThrowHeight, zones, false)
@@ -1997,7 +2009,8 @@
         bool? RandomGeneration = null,
         int? SearchVariantLimit = null,
         int? SearchTimeLimitSeconds = null,
-        int[][]? ThrowOptions = null
+        int[][]? ThrowOptions = null,
+        bool? AllowFeedeePasses = null
     );
 
     [JsonSerializable(typeof(LabDeepLinkState))]

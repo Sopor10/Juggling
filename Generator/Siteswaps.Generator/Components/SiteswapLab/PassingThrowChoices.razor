@@ -7,15 +7,24 @@
     </div>
     @foreach (var isPass in new[] { false, true })
     {
-        if (isPass && PassRemainders.Count == 0)
-            continue;
+        if (isPass)
+        {
+            <button type="button" class="feedee-pass-toggle"
+                    role="switch" aria-checked="@(AllowFeedeePasses ? "true" : "false")"
+                    @onpointerdown:stopPropagation="true" @onclick="ToggleFeedeePasses">
+                <span class="feedee-pass-switch" aria-hidden="true"></span>
+                <span>@L["Allow passes between feedees"]</span>
+            </button>
+            if (!PassingThrowSelection.Options(MaxHeight, TimeZones, true).Any(ShowPass))
+                continue;
+        }
         var label = isPass ? L["Passes"].Value : L["Selfs"].Value;
         <div class="wizard-field">
             <h3 class="wizard-section-label">@label</h3>
             <div class="wizard-chip-grid" role="group" aria-label="@label">
                 @foreach (var option in PassingThrowSelection.Options(MaxHeight, TimeZones, isPass))
                 {
-                    if (isPass && !PassRemainders.Contains(option.Height % Math.Max(1, TimeZones)))
+                    if (isPass && !ShowPass(option))
                         continue;
                     var active = Selected.Contains(option);
                     <button type="button" class="wizard-chip @(active ? "active" : "")"
@@ -30,6 +39,8 @@
 </div>
 
 @code {
+    [Parameter] public bool AllowFeedeePasses { get; set; }
+    [Parameter] public EventCallback<bool> AllowFeedeePassesChanged { get; set; }
     [Parameter] public int MaxHeight { get; set; }
     [Parameter] public int TimeZones { get; set; } = 1;
     [Parameter] public IReadOnlySet<int> PassRemainders { get; set; } = new HashSet<int> { 0 };
@@ -44,6 +55,14 @@
 
     private string TimingLabel(PassingThrowOption option) =>
         (option.Height / (double)Math.Max(1, TimeZones)).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    private bool ShowPass(PassingThrowOption option)
+    {
+        var remainder = option.Height % Math.Max(1, TimeZones);
+        return PassRemainders.Contains(remainder) && (AllowFeedeePasses || remainder != 0);
+    }
+
+    private Task ToggleFeedeePasses() => AllowFeedeePassesChanged.InvokeAsync(!AllowFeedeePasses);
 
     private async Task Toggle(PassingThrowOption option)
     {

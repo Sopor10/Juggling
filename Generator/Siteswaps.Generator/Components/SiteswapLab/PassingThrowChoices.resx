@@ -48,4 +48,5 @@
   <data name="0" xml:space="preserve"><value>0</value></data>
   <data name="Tak" xml:space="preserve"><value>Tak</value></data>
   <data name="Zap" xml:space="preserve"><value>Zap</value></data>
+  <data name="Allow passes between feedees" xml:space="preserve"><value>Allow passes between feedees</value></data>
 </root>
