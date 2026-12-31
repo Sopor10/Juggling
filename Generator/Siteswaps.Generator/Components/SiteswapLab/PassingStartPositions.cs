@@ -1,8 +1,6 @@
-extern alias JifDetails;
-
 namespace Siteswaps.Generator.Components.SiteswapLab;
 
-/// <summary>Scores passing rotations using the siteswap ground-state rethrow rule.</summary>
+/// <summary>Scores passing rotations using each recipient’s local throw sequence.</summary>
 public static class PassingStartPositions
 {
     private sealed record Slot(int Person, int Beat, int Time);
@@ -10,13 +8,11 @@ public static class PassingStartPositions
     private sealed class ScoringContext
     {
         public required Slot[] Slots { get; init; }
-        public required Dictionary<(int Person, int Beat), int> Indices { get; init; }
         public required int[] Phases { get; init; }
         public required IReadOnlyList<IReadOnlyList<int>> Heights { get; init; }
         public required IReadOnlyList<IReadOnlyList<int?>> Targets { get; init; }
         public required int Stretch { get; init; }
         public required int Duration { get; init; }
-        public required long Objects { get; init; }
     }
 
     /// <summary>Returns the first best rotation, or zero when the pattern cannot be scored.</summary>
@@ -114,25 +110,19 @@ public static class PassingStartPositions
             .OrderBy(slot => slot.Time)
             .ThenBy(slot => slot.Person)
             .ToArray();
-        var indices = slots
-            .Select((slot, index) => (slot, index))
-            .ToDictionary(item => (item.slot.Person, item.slot.Beat), item => item.index);
         var total = heights.SelectMany(row => row).Sum(h => (long)h);
         var duration = period * stretch;
         if (total % duration != 0)
             return [];
-        var objects = total / duration;
 
         var context = new ScoringContext
         {
             Slots = slots,
-            Indices = indices,
             Phases = phases,
             Heights = heights,
             Targets = targets,
             Stretch = stretch,
             Duration = duration,
-            Objects = objects,
         };
         var scores = new HashSet<(int Person, int Beat)>[allRotations ? period : 1];
         for (var rotation = 0; rotation < scores.Length; rotation++)
@@ -151,53 +141,31 @@ public static class PassingStartPositions
     )
     {
         var rethrows = new HashSet<(int Person, int Beat)>();
+        var period = context.Heights[0].Count;
+        var localObjects = context.Heights
+            .Select(row => row.Sum(height => (long)height) / (decimal)context.Duration)
+            .ToArray();
+
         foreach (var slot in context.Slots)
         {
-            var beat = (slot.Beat + rotation) % context.Heights[0].Count;
+            var beat = (slot.Beat + rotation) % period;
             var height = context.Heights[slot.Person][beat];
-            var index = context.Indices[(slot.Person, slot.Beat)];
-            if (!TryLandingIndex(context, slot, beat, height, index, out var landingIndex))
+            if (height == 0)
+                continue;
+
+            if (context.Targets[slot.Person][beat] is not int target
+                || target < 0 || target >= context.Phases.Length)
                 return null;
 
-            if (
-                JifDetails::Siteswap.Details.Siteswap.IsRethrowAt(
-                    index,
-                    landingIndex - index,
-                    context.Objects
-                )
-            )
-                rethrows.Add((slot.Person, slot.Beat));
+            var landingTime = (long)slot.Time + height;
+            if (landingTime % context.Stretch != context.Phases[target])
+                return null;
+
+            // Compare the landing with the recipient's own first throws.
+            var localLanding = landingTime / context.Stretch;
+            if (localLanding < localObjects[target])
+                rethrows.Add((target, (int)(localLanding % period)));
         }
         return rethrows;
-    }
-
-    private static bool TryLandingIndex(
-        ScoringContext context,
-        Slot slot,
-        int beat,
-        int height,
-        int index,
-        out long landingIndex
-    )
-    {
-        landingIndex = index;
-        if (height == 0)
-            return true;
-
-        if (
-            context.Targets[slot.Person][beat] is not int target
-            || target < 0
-            || target >= context.Phases.Length
-        )
-            return false;
-
-        var landingTime = (long)slot.Time + height;
-        if (landingTime % context.Stretch != context.Phases[target])
-            return false;
-
-        var cycle = landingTime / context.Duration;
-        var landingBeat = (int)(landingTime % context.Duration) / context.Stretch;
-        landingIndex = cycle * context.Slots.Length + context.Indices[(target, landingBeat)];
-        return true;
     }
 }

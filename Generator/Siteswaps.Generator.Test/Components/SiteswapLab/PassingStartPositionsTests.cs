@@ -79,7 +79,17 @@ public class PassingStartPositionsTests
                 ]
             )
             .Should()
-            .BeEquivalentTo(new[] { (Person: 1, Beat: 0) });
+            .BeEquivalentTo(new[] { (Person: 1, Beat: 1), (Person: 2, Beat: 2) });
+    }
+
+    [Test]
+    public void Another_Jugglers_Clubs_Do_Not_Change_Local_Rethrows()
+    {
+        PassingStartPositions.Rethrows(
+            [0, 0],
+            [[1, 5, 3], [9, 9, 9]],
+            [[0, 0, 0], [1, 1, 1]]
+        ).Should().BeEquivalentTo(new[] { (Person: 0, Beat: 1) });
     }
 
     [Test]
