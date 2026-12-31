@@ -110,13 +110,29 @@ internal static class FilterTranslation
                     builder,
                     useLiteralValue
                 ),
-                EasyThrowTableFilter.TableFilter table => new AndFilter(table.Entries.Select(entry =>
-                    BuildNumberFilter(new EasyNumberFilter.NumberFilter
-                    {
-                        Throw = new Throw(entry.Height.ToString(System.Globalization.CultureInfo.InvariantCulture), entry.Height, entry.Height.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                        Amount = entry.Count,
-                        Type = EasyNumberFilter.NumberFilterType.Exactly,
-                    }, numberOfJugglers, new FilterBuilder(input), useLiteralValue))),
+                EasyThrowTableFilter.TableFilter table => new AndFilter(
+                    table.Entries.Select(entry =>
+                        BuildNumberFilter(
+                            new EasyNumberFilter.NumberFilter
+                            {
+                                Throw = new Throw(
+                                    entry.Height.ToString(
+                                        System.Globalization.CultureInfo.InvariantCulture
+                                    ),
+                                    entry.Height,
+                                    entry.Height.ToString(
+                                        System.Globalization.CultureInfo.InvariantCulture
+                                    )
+                                ),
+                                Amount = entry.Count,
+                                Type = EasyNumberFilter.NumberFilterType.Exactly,
+                            },
+                            numberOfJugglers,
+                            new FilterBuilder(input),
+                            useLiteralValue
+                        )
+                    )
+                ),
                 EasyNumberFilter.NumberFilter numberFilter => BuildNumberFilter(
                     numberFilter,
                     numberOfJugglers,

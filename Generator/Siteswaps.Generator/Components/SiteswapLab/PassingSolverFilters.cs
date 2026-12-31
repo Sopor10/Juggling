@@ -115,7 +115,10 @@ internal static class PassingSolverFilters
         filter switch
         {
             EasyThrowTableFilter.TableFilter table => table.Entries.All(entry =>
-                state.People.SelectMany(person => person.Cells).Count(cell => cell.Height == entry.Height) == entry.Count),
+                state
+                    .People.SelectMany(person => person.Cells)
+                    .Count(cell => cell.Height == entry.Height) == entry.Count
+            ),
             EasyNumberFilter.NumberFilter number => MatchesNumber(number, state),
             NewPatternFilterInformation pattern => MatchesPattern(pattern, state),
             EasyStateFilter.StateFilter occupancy => MatchesState(occupancy, state),

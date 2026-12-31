@@ -9,6 +9,7 @@ public static class EasyThrowTableFilter
 
     public record TableFilter(Entry[] Entries) : IFilterInformation
     {
-        public string Display() => string.Join(", ", Entries.Select(e => $"{e.Height} × {e.Count}"));
+        public string Display() =>
+            string.Join(", ", Entries.Select(e => $"{e.Height} × {e.Count}"));
     }
 }
