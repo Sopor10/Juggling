@@ -110,6 +110,12 @@ internal static class FilterTranslation
                     builder,
                     useLiteralValue
                 ),
+                EasyThrowTableFilter.TableFilter table => BuildPatternFilter(
+                    table.ToPattern(),
+                    numberOfJugglers,
+                    builder,
+                    true
+                ),
                 EasyNumberFilter.NumberFilter numberFilter => BuildNumberFilter(
                     numberFilter,
                     numberOfJugglers,

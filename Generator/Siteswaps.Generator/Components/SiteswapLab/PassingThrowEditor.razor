@@ -9,9 +9,8 @@
         <button type="button" class="lab-throw-step" aria-label="@DecreaseLabel" disabled="@(!CanDecrease)" @onclick="Decrease">−</button>
         <button type="button" class="lab-throw-step" aria-label="@IncreaseLabel" disabled="@(!CanIncrease)" @onclick="Increase">+</button>
     </div>
-    @if (Targets.Count > 1)
-    {
-        <div class="lab-throw-targets" role="group" aria-label="@TargetLabel">
+        <div class="lab-throw-targets @(Targets.Count <= 1 ? "is-empty" : null)" role="group"
+             aria-label="@TargetLabel" aria-hidden="@(Targets.Count <= 1 ? "true" : null)">
             @foreach (var target in Targets)
             {
                 <button type="button" class="lab-throw-target" aria-label="@TargetAriaLabel?.Invoke(target)"
@@ -19,7 +18,6 @@
                         @onclick="() => TargetSelected.InvokeAsync(target.Person)">@target.Label</button>
             }
         </div>
-    }
 </div>
 
 @code {

@@ -131,6 +131,7 @@ else
     private string Describe(IFilterInformation filter) =>
         filter switch
         {
+            EasyThrowTableFilter.TableFilter table => L["Throw table: {0}", table.Display()].Value,
             EasyNumberFilter.NumberFilter numberFilter => DescribeNumber(numberFilter),
             NewPatternFilterInformation patternFilter => DescribePattern(patternFilter),
             EasyStateFilter.StateFilter stateFilter => DescribeState(stateFilter),

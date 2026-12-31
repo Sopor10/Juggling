@@ -152,6 +152,11 @@ internal static partial class GenerationWorkflowUrlState
                 ThrowMask: iface.Throws?.Select(x => x.Height).ToArray(),
                 AllowRotation: iface.AllowRotation
             ),
+            EasyThrowTableFilter.TableFilter table => new Filter(
+                "sequence-table-v2",
+                Heights: table.Heights,
+                ThrowMask: table.Targets
+            ),
             EasyNumberFilter.NumberFilter number => new Filter(
                 "number",
                 Heights: [number.Throw.Height],
@@ -232,6 +237,12 @@ internal static partial class GenerationWorkflowUrlState
                     value.AllowRotation,
                     value.ThrowMask?.Select(ThrowByHeight).OfType<Throw>().ToList()
                 ),
+            "sequence-table" or "sequence-table-v2" => EasyThrowTableFilter.Decode(
+                value.Kind,
+                value.Heights,
+                value.ThrowMask,
+                height => ThrowByHeight(height) is not null
+            ),
             "number"
                 when ValidHeights(value.Heights)
                     && value.Amount is >= 0 and <= 1000

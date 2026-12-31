@@ -58,6 +58,11 @@ button:focus-visible {
 .lab-throw-targets {
     flex-wrap: nowrap;
     width: 100%;
+    min-height: 44px;
+}
+
+.lab-throw-targets.is-empty {
+    visibility: hidden;
 }
 
 .lab-throw-target {

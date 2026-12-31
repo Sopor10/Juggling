@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Throw" xml:space="preserve"><value>Wurf</value></data>
+<data name="Amount" xml:space="preserve"><value>Anzahl</value></data>
+<data name="Decrease count for {0}" xml:space="preserve"><value>Anzahl für {0} verringern</value></data>
+<data name="Increase count for {0}" xml:space="preserve"><value>Anzahl für {0} erhöhen</value></data>
+<data name="Exact count" xml:space="preserve"><value>Genaue Anzahl</value></data>
+<data name="Throws for {0}" xml:space="preserve"><value>Würfe von {0}</value></data>
+<data name="Decrease throw" xml:space="preserve"><value>Wurf verringern</value></data>
+<data name="Increase throw" xml:space="preserve"><value>Wurf erhöhen</value></data>
+<data name="Rotate starting position" xml:space="preserve"><value>Startposition drehen</value></data>
+<data name="Rotate pattern left" xml:space="preserve"><value>Muster nach links drehen</value></data>
+<data name="Rotate pattern right" xml:space="preserve"><value>Muster nach rechts drehen</value></data>
+<data name="Pass destinations" xml:space="preserve"><value>Passziele</value></data>
+<data name="Landing target" xml:space="preserve"><value>Landeziel</value></data>
+<data name="Table filter help" xml:space="preserve"><value>Hilfe zum Tabellenfilter</value></data>
+<data name="A dash leaves a slot open. Zero requires a 0 throw. The filter also matches cyclic rotations." xml:space="preserve"><value>Ein Strich lässt das Feld offen. Eine 0 verlangt einen 0-Wurf. Der Filter erkennt auch gedrehte Muster.</value></data>
+</root>

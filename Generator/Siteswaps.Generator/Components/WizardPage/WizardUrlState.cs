@@ -221,6 +221,11 @@ internal static partial class WizardUrlState
                 Throws: iface.Throws?.Select(x => x.Height).ToArray(),
                 AllowRotation: iface.AllowRotation
             ),
+            EasyThrowTableFilter.TableFilter table => new FilterDto(
+                "sequence-table-v2",
+                Heights: table.Heights,
+                Throws: table.Targets
+            ),
             EasyNumberFilter.NumberFilter number => new FilterDto(
                 "number",
                 Heights: [number.Throw.Height],
@@ -293,26 +298,22 @@ internal static partial class WizardUrlState
                     value.AllowRotation,
                     value.Throws?.Select(ThrowByHeight).OfType<Throw>().ToList()
                 ),
-            "number"
-                when ValidHeights(value.Heights)
-                    && value.Amount is >= 0 and <= 1000
-                    && Enum.IsDefined((EasyNumberFilter.NumberFilterType)value.NumberType)
-                    && value.Juggler is null or >= 0 and < WizardState.MaxJugglersExact
-                    && value.PassTarget is null or >= 0 and < WizardState.MaxJugglersExact =>
-                new EasyNumberFilter.NumberFilter
-                {
-                    Amount = value.Amount,
-                    Type = (EasyNumberFilter.NumberFilterType)value.NumberType,
-                    Throw = ThrowByHeight(
-                        (value.Heights ?? throw new InvalidOperationException())[0]
-                    )
-                        ?? throw new InvalidOperationException(
-                            "The filter contains an invalid throw."
-                        ),
-                    JugglerIndex = value.Juggler,
-                    PassTargetIndex = value.PassTarget,
-                    PassOnly = value.PassOnly,
-                },
+            "sequence-table" or "sequence-table-v2" => EasyThrowTableFilter.Decode(
+                value.Kind,
+                value.Heights,
+                value.Throws,
+                height => ThrowByHeight(height) is not null
+            ),
+            "number" when ValidNumberFilter(value) => new EasyNumberFilter.NumberFilter
+            {
+                Amount = value.Amount,
+                Type = (EasyNumberFilter.NumberFilterType)value.NumberType,
+                Throw = ThrowByHeight((value.Heights ?? throw new InvalidOperationException())[0])
+                    ?? throw new InvalidOperationException("The filter contains an invalid throw."),
+                JugglerIndex = value.Juggler,
+                PassTargetIndex = value.PassTarget,
+                PassOnly = value.PassOnly,
+            },
             "state"
                 when value.State is { Length: > 0 and <= 100 }
                     && value.Juggler is null or >= 0 and < WizardState.MaxJugglersExact
@@ -324,6 +325,13 @@ internal static partial class WizardUrlState
             },
             _ => null,
         };
+
+    private static bool ValidNumberFilter(FilterDto value) =>
+        ValidHeights(value.Heights)
+        && value.Amount is >= 0 and <= 1000
+        && Enum.IsDefined((EasyNumberFilter.NumberFilterType)value.NumberType)
+        && value.Juggler is null or >= 0 and < WizardState.MaxJugglersExact
+        && value.PassTarget is null or >= 0 and < WizardState.MaxJugglersExact;
 
     private static bool IsValid(Snapshot? value) =>
         value is not null

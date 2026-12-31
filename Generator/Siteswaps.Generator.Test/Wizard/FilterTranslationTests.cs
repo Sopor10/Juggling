@@ -153,6 +153,56 @@ public class FilterTranslationTests
         children[1].Should().Be(c);
     }
 
+    [Test]
+    public void ThrowTable_Requires_The_Sequence_At_Any_Rotation()
+    {
+        var state = new WizardState
+        {
+            NumberOfJugglers = 2,
+            ShowThrowNames = false,
+            Period = new(3),
+        };
+        state.Clubs = new Between { MinNumber = 3, MaxNumber = 3 };
+        state.AllowedThrows.Clear();
+        state.AllowedThrows.AddRange(Throw.All());
+        state.FilterTree = new FilterTree(Leaf(1, new EasyThrowTableFilter.TableFilter([5, 3, 1])));
+        var found = CollectSiteswaps(state, limit: 30);
+        found.Should().NotBeEmpty();
+        foreach (var siteswap in found)
+        {
+            var values = siteswap.Items.ToArray();
+            Enumerable
+                .Range(0, values.Length)
+                .Select(offset =>
+                    Enumerable
+                        .Range(0, values.Length)
+                        .Select(i => values[(i + offset) % values.Length])
+                        .ToArray()
+                )
+                .Should()
+                .ContainEquivalentOf(new[] { 5, 3, 1 }, options => options.WithStrictOrdering());
+        }
+    }
+
+    [Test]
+    public void ThrowTable_Survives_Wizard_Url_Round_Trip()
+    {
+        var state = new WizardState();
+        state.FilterTree = new FilterTree(Leaf(1, new EasyThrowTableFilter.TableFilter([0, 3, 2])));
+
+        var decoded = WizardUrlState.Decode(WizardUrlState.Encode(state));
+        decoded.Should().NotBeNull();
+        var restored = new WizardState();
+        WizardUrlState.Apply(decoded ?? throw new InvalidOperationException(), restored);
+        var leaf = WizardFilterTree.Leaves(restored.FilterTree).Should().ContainSingle().Which;
+        var table = WizardFilterTree
+            .Unwrap(leaf.Filter)
+            .Should()
+            .BeOfType<EasyThrowTableFilter.TableFilter>()
+            .Which;
+        table.Heights.Should().Equal(0, 3, 2);
+    }
+
     private static List<Siteswap> CollectSiteswaps(WizardState state, int limit)
     {
         var found = new List<Siteswap>();

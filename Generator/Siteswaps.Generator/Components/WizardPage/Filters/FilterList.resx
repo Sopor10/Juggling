@@ -9,4 +9,5 @@
   <data name="{0} {1} passes · juggler {2}" xml:space="preserve"><value>{0} {1} passes · juggler {2}</value></data>
   <data name="{0} {1} passes" xml:space="preserve"><value>{0} {1} passes</value></data>
   <data name="State · {0} · juggler {1}" xml:space="preserve"><value>State · {0} · juggler {1}</value></data>
+<data name="Throw table: {0}" xml:space="preserve"><value>Throw table: {0}</value></data>
 </root>

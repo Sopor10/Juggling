@@ -1,0 +1,184 @@
+@using Siteswaps.Generator.Components.Internal.EasyFilter
+@using Siteswaps.Generator.Components.Feeding
+@using Siteswaps.Generator.Components.SiteswapLab
+@using Siteswaps.Components.Details
+@using System.Globalization
+@inject IStringLocalizer<ThrowTableEditor> L
+
+<div class="throw-sequence-editor">
+    <PatternTable Rows="GetRows()">
+        <Toolbar>
+            <div class="throw-sequence-rotation">
+                <span>@L["Rotate starting position"]
+                    <button type="button" class="throw-sequence-help" aria-label="@L["Table filter help"]"
+                            aria-expanded="@(_showHelp ? "true" : "false")" aria-controls="throw-table-help"
+                            @onclick="() => _showHelp = !_showHelp">ⓘ</button>
+                </span>
+                @if (_showHelp)
+                {
+                    <p id="throw-table-help">@L["A dash leaves a slot open. Zero requires a 0 throw. The filter also matches cyclic rotations."]</p>
+                }
+                <div>
+                    <button type="button" aria-label="@L["Rotate pattern left"]" @onclick="() => Rotate(1)">◄</button>
+                    <button type="button" aria-label="@L["Rotate pattern right"]" @onclick="() => Rotate(-1)">►</button>
+                </div>
+            </div>
+        </Toolbar>
+        <RowTemplate Context="row">
+            @{ var person = PersonIndex(row.Label); }
+            <FeedingThrowChipRow Chips="ChipsFor(person)" SelectedLocalBeat="SelectedBeat(person)"
+                                 AriaLabel="@L["Throws for {0}", row.Label]"
+                                 ShowPassDestinations="_showDestinations" ChipClicked="beat => Select(person, beat)" />
+        </RowTemplate>
+    </PatternTable>
+    @if (Value.Heights.Length > 0)
+    {
+        <PassingThrowEditor CanDecrease="@(Value.Heights[_selected] >= 0)"
+                            CanIncrease="@(Value.Heights[_selected] < MaxHeight)"
+                            DecreaseLabel="@L["Decrease throw"]" IncreaseLabel="@L["Increase throw"]"
+                            Decrease="() => Change(-1)" Increase="() => Change(1)"
+                            Targets="GetTargetOptions()" SelectedTarget="SelectedTarget"
+                            TargetSelected="SetTarget" TargetLabel="@L["Landing target"]" />
+    }
+    <div class="throw-sequence-display">
+        <button type="button" class="throw-sequence-destinations" aria-pressed="@(_showDestinations ? "true" : "false")"
+                @onclick="() => _showDestinations = !_showDestinations">@L["Pass destinations"]</button>
+        <FeedingThrowDisplayModeToggle Mode="_mode" ModeChanged="mode => _mode = mode" />
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EasyThrowTableFilter.TableFilter Value { get; set; } = new([]);
+    [Parameter] public EventCallback<EasyThrowTableFilter.TableFilter> ValueChanged { get; set; }
+    [Parameter] public int NumberOfJugglers { get; set; } = 2;
+    [Parameter] public IReadOnlyList<int>? TimeZones { get; set; }
+    [Parameter] public int MaxHeight { get; set; } = 13;
+    [Parameter] public IReadOnlyList<int>? HandOrder { get; set; }
+    [Parameter] public IReadOnlySet<int>? DisabledHands { get; set; }
+    private int _selected;
+    private bool _showDestinations = true;
+    private bool _showHelp;
+    private FeedingThrowDisplay.Mode _mode = FeedingThrowDisplay.Mode.Global;
+
+    private int[] GetOrder() => Enumerable.Range(0, NumberOfJugglers)
+        .OrderBy(p => TimeZones is { } zones && p < zones.Count ? zones[p] : p)
+        .ThenBy(p => p).ToArray();
+
+    private int PhaseCount => TimeZones is { Count: > 0 } zones
+        ? Math.Max(1, zones.Distinct().Count()) : Math.Max(1, NumberOfJugglers);
+
+    private int PhaseFor(int person) =>
+        TimeZones is { } zones && person < zones.Count ? zones[person] : person;
+
+    private IReadOnlyList<PatternTable.PatternRow> GetRows() => Enumerable.Range(0, NumberOfJugglers)
+        .Select(person => new PatternTable.PatternRow(
+            ((char)('A' + person)).ToString(),
+            Phase: PhaseFor(person), PhaseCount: PhaseCount, TimeZone: PhaseFor(person)
+        )).ToArray();
+
+    private static int PersonIndex(string label) => label[0] - 'A';
+
+    private int[] SlotsFor(int person)
+    {
+        var rank = Array.IndexOf(GetOrder(), person);
+        return Enumerable.Range(0, Value.Heights.Length)
+            .Where(i => i % NumberOfJugglers == rank).ToArray();
+    }
+
+    private int? SelectedBeat(int person)
+    {
+        var slots = SlotsFor(person);
+        var beat = Array.IndexOf(slots, _selected);
+        return beat < 0 ? null : beat;
+    }
+
+    private int TargetFor(int slot)
+    {
+        var person = GetOrder()[slot % NumberOfJugglers];
+        if (Value.Heights[slot] < 0) return person;
+        var zones = TimeZones ?? Enumerable.Range(0, NumberOfJugglers).ToArray();
+        var phases = zones.Distinct().Order().ToArray();
+        var sourcePhase = Array.IndexOf(phases, zones[person]);
+        var destinationPhase = (sourcePhase + Value.Heights[slot]) % phases.Length;
+        var target = Value.Targets is { } targets && slot < targets.Length ? targets[slot] : -1;
+        if (target >= 0 && target < zones.Count && zones[target] == phases[destinationPhase])
+            return target;
+        if (zones[person] == phases[destinationPhase])
+            return person;
+        return Enumerable.Range(0, zones.Count).First(p => zones[p] == phases[destinationPhase]);
+    }
+
+    private IReadOnlyList<FeedingThrowDisplay.Chip> ChipsFor(int person)
+    {
+        var zones = TimeZones ?? Enumerable.Range(0, NumberOfJugglers).ToArray();
+        var order = HandOrder ?? Enumerable.Range(0, NumberOfJugglers * 2).ToArray();
+        var disabled = DisabledHands ?? new HashSet<int>();
+        return SlotsFor(person).Select((slot, beat) =>
+        {
+            var height = Value.Heights[slot];
+            var target = TargetFor(slot);
+            if (height < 0) return new FeedingThrowDisplay.Chip("-", PassOrSelf.Self, height, beat);
+            var kind = target == person ? PassOrSelf.Self : PassOrSelf.Pass;
+            var destination = target == person ? null : ((char)('A' + target)).ToString();
+            var route = PassingHandRoutes.Route(zones, order, disabled, person, beat, height, target);
+            return new FeedingThrowDisplay.Chip(
+                FeedingThrowDisplay.Format(height, PhaseCount, _mode), kind, height, beat, destination, route);
+        }).ToArray();
+    }
+
+    protected override void OnParametersSet() =>
+        _selected = Math.Clamp(_selected, 0, Math.Max(0, Value.Heights.Length - 1));
+
+    private void Select(int person, int beat)
+    {
+        var slots = SlotsFor(person);
+        if (beat >= 0 && beat < slots.Length) _selected = slots[beat];
+    }
+
+    private int[] TargetPeople()
+    {
+        if (TimeZones is not { Count: > 0 } zones || Value.Heights.Length == 0 || Value.Heights[_selected] < 0) return [];
+        var person = GetOrder()[_selected % NumberOfJugglers];
+        var phases = zones.Distinct().Order().ToArray();
+        var sourcePhase = Array.IndexOf(phases, zones[person]);
+        var zone = phases[(sourcePhase + Value.Heights[_selected]) % phases.Length];
+        return Enumerable.Range(0, zones.Count).Where(p => zones[p] == zone).ToArray();
+    }
+
+    private IReadOnlyList<FeedingThrowChipTargetPill> GetTargetOptions() => TargetPeople()
+        .Select(p => new FeedingThrowChipTargetPill(p, ((char)('A' + p)).ToString())).ToArray();
+
+    private int? SelectedTarget => Value.Heights.Length == 0 || Value.Heights[_selected] < 0 ? null : TargetFor(_selected);
+
+    private async Task SetTarget(int target)
+    {
+        var targets = Value.Targets?.ToArray() ?? Enumerable.Repeat(-1, Value.Heights.Length).ToArray();
+        targets[_selected] = target;
+        Value = Value with { Targets = targets };
+        await ValueChanged.InvokeAsync(Value);
+    }
+
+    private async Task Change(int delta)
+    {
+        if (Value.Heights.Length == 0) return;
+        var heights = Value.Heights.ToArray();
+        heights[_selected] = Math.Clamp(heights[_selected] + delta, -1, MaxHeight);
+        var targets = Value.Targets?.ToArray();
+        if (targets is not null) targets[_selected] = -1;
+        Value = Value with { Heights = heights, Targets = targets };
+        await ValueChanged.InvokeAsync(Value);
+    }
+
+    private async Task Rotate(int direction)
+    {
+        if (Value.Heights.Length <= 1) return;
+        var shift = (direction + Value.Heights.Length) % Value.Heights.Length;
+        var heights = Enumerable.Range(0, Value.Heights.Length)
+            .Select(i => Value.Heights[(i + shift) % Value.Heights.Length]).ToArray();
+        var targets = Value.Targets is { } oldTargets ? Enumerable.Range(0, heights.Length)
+            .Select(i => oldTargets[(i + shift) % heights.Length]).ToArray() : null;
+        _selected = (_selected - shift + heights.Length) % heights.Length;
+        Value = Value with { Heights = heights, Targets = targets };
+        await ValueChanged.InvokeAsync(Value);
+    }
+}

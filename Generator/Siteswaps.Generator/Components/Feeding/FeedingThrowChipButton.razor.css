@@ -4,6 +4,13 @@
     gap: 2px;
     font-style: normal;
     line-height: 1;
+    width: 1.8em;
+    flex: 0 0 1.8em;
+    white-space: nowrap;
+}
+
+.feeding-beat-destination.is-hidden {
+    visibility: hidden;
 }
 
 .feeding-beat-route.crossing {
