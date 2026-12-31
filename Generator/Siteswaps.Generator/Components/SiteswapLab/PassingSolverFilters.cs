@@ -95,7 +95,7 @@ internal static class PassingSolverFilters
         if (number.PassOnly || number.PassTargetIndex is not null)
             return display with
             {
-                Name = PassingThrowSelection.Name(number.Throw.Height, scale)
+                Name = PassingThrowSelection.Name(number.Throw.Height, scale, isPass: true)
                     ?? display.DisplayValue,
             };
         return display;

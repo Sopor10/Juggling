@@ -55,10 +55,21 @@ internal static class PassingThrowSelection
         return result;
     }
 
-    public static string? Name(int height, int timeZones) =>
-        (height / Math.Max(1, timeZones)) switch
+    public static string? Name(int height, int timeZones, bool isPass = false)
+    {
+        var zones = Math.Max(1, timeZones);
+        var whole = height / zones;
+        var remainder = height % zones;
+        if (isPass && remainder == 0 && whole > 0)
+            return $"{whole}p";
+        if (height == 0)
+            return "0";
+        if (remainder != 0 && whole == 1)
+            return "Tak";
+        if (remainder != 0 && whole == 2)
+            return "Zap";
+        return whole switch
         {
-            0 when height == 0 => "Empty",
             1 => "Zip",
             2 => "Hold",
             3 => "Single",
@@ -67,6 +78,7 @@ internal static class PassingThrowSelection
             6 => "Quad",
             _ => null,
         };
+    }
 
     public static bool Allows(
         IReadOnlySet<PassingThrowOption> selection,

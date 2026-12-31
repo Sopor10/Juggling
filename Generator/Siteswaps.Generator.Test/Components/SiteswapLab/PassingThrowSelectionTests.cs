@@ -41,6 +41,19 @@ public class PassingThrowSelectionTests
     }
 
     [Test]
+    public void Names_Distinguish_Synchronous_Passes_And_Local_Throws()
+    {
+        PassingThrowSelection.Name(0, 2).Should().Be("0");
+        PassingThrowSelection.Name(2, 2).Should().Be("Zip");
+        PassingThrowSelection.Name(3, 2, isPass: true).Should().Be("Tak");
+        PassingThrowSelection.Name(5, 2, isPass: true).Should().Be("Zap");
+        PassingThrowSelection.Name(2, 2, isPass: true).Should().Be("1p");
+        PassingThrowSelection.Name(6, 2, isPass: true).Should().Be("3p");
+        PassingThrowSelection.Name(10, 2).Should().Be("Triple");
+        PassingThrowSelection.Name(12, 2).Should().Be("Quad");
+    }
+
+    [Test]
     public void Same_Height_Can_Be_Allowed_For_Self_Or_Pass_Independently()
     {
         var options = new HashSet<PassingThrowOption> { new(false, 2) };

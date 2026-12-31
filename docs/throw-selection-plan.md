@@ -24,3 +24,11 @@ werden ausschließlich in manuellen Filtern gewählt.
 Tests prüfen die unabhängige Auswahl, Standardwerte, die Suche und die
 Zielpersonenfilter. Die Änderung betrifft das Lab mit seinem Timezone-Modell.
 Der klassische Wizard behält sein bisheriges asynchrones Modell.
+
+## Kompakte Anzeige
+
+Die Auswahl verwendet kleine Schaltflächen. Namen stehen ohne zusätzliche
+Höhenangabe oder den Zusatz „Pass“ in der jeweiligen Gruppe. Leer heißt „0“.
+Bei zwei Timezones heißen die globalen Höhen 3 und 5 „Tak“ und „Zap“.
+Synchrone Pässe heißen „1p“, „2p“, „3p“ usw. Für Höhen ohne Namen bleibt
+die lokale Zahl sichtbar. Der Tooltip zeigt die lokale Höhe.

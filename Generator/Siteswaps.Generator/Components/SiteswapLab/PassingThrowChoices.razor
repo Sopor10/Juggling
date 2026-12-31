@@ -20,7 +20,7 @@
                     var active = Selected.Contains(option);
                     <button type="button" class="wizard-chip @(active ? "active" : "")"
                             aria-pressed="@(active ? "true" : "false")"
-                            @onpointerdown:stopPropagation="true" @onclick="() => Toggle(option)">
+                            title="@TimingLabel(option)" @onpointerdown:stopPropagation="true" @onclick="() => Toggle(option)">
                         @Label(option)
                     </button>
                 }
@@ -38,14 +38,12 @@
 
     private string Label(PassingThrowOption option)
     {
-        var zones = Math.Max(1, TimeZones);
-        var name = PassingThrowSelection.Name(option.Height, zones);
-        var value = (option.Height / (double)zones).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-        var label = name is null ? value : L[name].Value;
-        if (option.Height % zones != 0 && name is not null)
-            label = $"{label} ({value})";
-        return option.IsPass ? L["{0} pass", label].Value : label;
+        var name = PassingThrowSelection.Name(option.Height, TimeZones, option.IsPass);
+        return name is null ? TimingLabel(option) : L[name].Value;
     }
+
+    private string TimingLabel(PassingThrowOption option) =>
+        (option.Height / (double)Math.Max(1, TimeZones)).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
     private async Task Toggle(PassingThrowOption option)
     {

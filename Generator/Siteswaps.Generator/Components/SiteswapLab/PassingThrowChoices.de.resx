@@ -45,4 +45,7 @@
   <data name="{0} pass" xml:space="preserve">
     <value>{0}-Pass</value>
   </data>
+  <data name="0" xml:space="preserve"><value>0</value></data>
+  <data name="Tak" xml:space="preserve"><value>Tak</value></data>
+  <data name="Zap" xml:space="preserve"><value>Zap</value></data>
 </root>

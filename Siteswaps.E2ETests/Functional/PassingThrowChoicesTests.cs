@@ -17,9 +17,7 @@ public sealed class PassingThrowChoicesTests : E2ETestBase
         );
         await page.GetByRole(AriaRole.Button, new() { Name = "Weiter", Exact = true }).ClickAsync();
         var passes = page.GetByRole(AriaRole.Group, new() { Name = "Pässe" });
-        await passes
-            .GetByRole(AriaRole.Button, new() { Name = "Double-Pass", Exact = true })
-            .ClickAsync();
+        await passes.GetByRole(AriaRole.Button, new() { Name = "4p", Exact = true }).ClickAsync();
         await page.Locator(".wizard-add-filter-btn").ClickAsync();
         await page.Locator("#numThrow-trigger").ClickAsync();
         await page.GetByRole(AriaRole.Option, new() { Name = "Double (8)-Pass zu A", Exact = true })
@@ -50,14 +48,13 @@ public sealed class PassingThrowChoicesTests : E2ETestBase
         var selfs = page.GetByRole(AriaRole.Group, new() { Name = "Selfs" });
         var passes = page.GetByRole(AriaRole.Group, new() { Name = "Pässe" });
         var zip = selfs.GetByRole(AriaRole.Button, new() { Name = "Zip", Exact = true });
-        var zipPass = passes.GetByRole(AriaRole.Button, new() { Name = "Zip-Pass", Exact = true });
+        var zipPass = passes.GetByRole(AriaRole.Button, new() { Name = "1p", Exact = true });
         await Assertions.Expect(zip).ToHaveAttributeAsync("aria-pressed", "true");
         await Assertions.Expect(zipPass).ToHaveAttributeAsync("aria-pressed", "false");
         var box = await zipPass.BoundingBoxAsync();
         Assert.That(box, Is.Not.Null);
-        Assert.That(box!.Height, Is.GreaterThanOrEqualTo(40));
+        Assert.That(box!.Height, Is.GreaterThanOrEqualTo(36));
         Assert.That(box.Width, Is.GreaterThanOrEqualTo(40));
-        Assert.That(box.Width, Is.GreaterThanOrEqualTo(100));
         await zipPass.TapAsync();
         await Assertions.Expect(zipPass).ToHaveAttributeAsync("aria-pressed", "true");
         await Assertions.Expect(zip).ToHaveAttributeAsync("aria-pressed", "true");

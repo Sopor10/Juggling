@@ -1,14 +1,20 @@
-@media (max-width: 540px) {
-    .passing-throw-choices .wizard-field .wizard-chip-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+.passing-throw-choices .wizard-field .wizard-chip-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(48px, 64px));
+    justify-content: center;
+    gap: 4px;
+}
 
+.passing-throw-choices .wizard-field .wizard-chip {
+    min-height: 32px;
+    min-width: 44px;
+    padding: 4px 3px;
+    font-size: 12px;
+    border-radius: 9px;
+}
+
+@media (max-width: 540px) {
     .passing-throw-choices .wizard-field .wizard-chip {
-        min-height: 44px;
-        min-width: 44px;
-        white-space: normal;
-        overflow: visible;
-        text-overflow: clip;
+        min-height: 36px;
     }
 }
