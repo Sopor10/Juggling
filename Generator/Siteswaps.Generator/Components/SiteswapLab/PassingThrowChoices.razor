@@ -7,20 +7,18 @@
     </div>
     @foreach (var isPass in new[] { false, true })
     {
-        if (isPass)
-        {
-            <button type="button" class="feedee-pass-toggle"
-                    role="switch" aria-checked="@(AllowFeedeePasses ? "true" : "false")"
-                    @onpointerdown:stopPropagation="true" @onclick="ToggleFeedeePasses">
-                <span class="feedee-pass-switch" aria-hidden="true"></span>
-                <span>@L["Allow passes between feedees"]</span>
-            </button>
-            if (!PassingThrowSelection.Options(MaxHeight, TimeZones, true).Any(ShowPass))
-                continue;
-        }
         var label = isPass ? L["Passes"].Value : L["Selfs"].Value;
         <div class="wizard-field">
             <h3 class="wizard-section-label">@label</h3>
+            @if (isPass && TimeZones > 1)
+            {
+                <button type="button" class="feedee-pass-toggle"
+                        role="switch" aria-checked="@(AllowFeedeePasses ? "true" : "false")"
+                        @onpointerdown:stopPropagation="true" @onclick="ToggleFeedeePasses">
+                    <span class="feedee-pass-switch" aria-hidden="true"></span>
+                    <span>@L["Allow passes between feedees"]</span>
+                </button>
+            }
             <div class="wizard-chip-grid" role="group" aria-label="@label">
                 @foreach (var option in PassingThrowSelection.Options(MaxHeight, TimeZones, isPass))
                 {
@@ -59,7 +57,7 @@
     private bool ShowPass(PassingThrowOption option)
     {
         var remainder = option.Height % Math.Max(1, TimeZones);
-        return PassRemainders.Contains(remainder) && (AllowFeedeePasses || remainder != 0);
+        return PassRemainders.Contains(remainder) && (TimeZones == 1 || AllowFeedeePasses || remainder != 0);
     }
 
     private Task ToggleFeedeePasses() => AllowFeedeePassesChanged.InvokeAsync(!AllowFeedeePasses);

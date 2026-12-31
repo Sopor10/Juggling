@@ -764,7 +764,7 @@
             var stopReason = await StreamVariants(
                 PassingBacktrackingSolver.Generate(copy, adjustable, filters,
                     fromScratch: true, randomize: _randomGeneration,
-                    throwRules: new PassingThrowRules(options, _allowFeedeePasses)),
+                    throwRules: new PassingThrowRules(options, _direct.ActiveTimeZoneCount == 1 || _allowFeedeePasses)),
                 version);
             if (version != _generationVersion)
                 return;
