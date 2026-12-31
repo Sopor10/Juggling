@@ -163,53 +163,9 @@ public static class PassingStartPositions
     {
         var rethrows = new HashSet<(int Person, int Beat)>();
         var period = context.Heights[0].Count;
-        var heights = context
-            .Heights.Select(row =>
-                (IReadOnlyList<int>)
-                    Enumerable
-                        .Range(0, period)
-                        .Select(beat => row[(beat + rotation) % period])
-                        .ToArray()
-            )
-            .ToArray();
-        var targets = new IReadOnlyList<int>[context.Targets.Count];
-        for (var person = 0; person < targets.Length; person++)
-        {
-            var row = new int[period];
-            for (var beat = 0; beat < period; beat++)
-            {
-                var sourceBeat = (beat + rotation) % period;
-                if (heights[person][beat] > 0 && context.Targets[person][sourceBeat] is not int)
-                    return null;
-                row[beat] = context.Targets[person][sourceBeat] ?? person;
-            }
-            targets[person] = row;
-        }
-
-        if (heights.All(row => row.All(height => height == 0)))
-            return rethrows;
-
-        System.Collections.Immutable.ImmutableDictionary<
-            string,
-            JifDetails::Siteswap.Details.CausalDiagram.StartProps
-        > starts;
-        try
-        {
-            starts = JifDetails::Siteswap
-                .Details.CausalDiagram.PassingDiagramBuilder.Build(
-                    context.TimeZones,
-                    heights,
-                    targets,
-                    context.HandOrder,
-                    context.DisabledHands
-                )
-                .StartProps;
-        }
-        catch (Exception exception)
-            when (exception is ArgumentException or InvalidOperationException)
-        {
+        var starts = StartingInventory(context, rotation);
+        if (starts is null)
             return null;
-        }
 
         foreach (var slot in context.Slots)
         {
@@ -235,5 +191,56 @@ public static class PassingStartPositions
                 rethrows.Add((slot.Person, slot.Beat));
         }
         return rethrows;
+    }
+
+    private static System.Collections.Immutable.ImmutableDictionary<
+        string,
+        JifDetails::Siteswap.Details.CausalDiagram.StartProps
+    >? StartingInventory(ScoringContext context, int rotation)
+    {
+        var period = context.Heights[0].Count;
+        var heights = context
+            .Heights.Select(row =>
+                (IReadOnlyList<int>)
+                    Enumerable
+                        .Range(0, period)
+                        .Select(beat => row[(beat + rotation) % period])
+                        .ToArray()
+            )
+            .ToArray();
+        var targets = new IReadOnlyList<int>[context.Targets.Count];
+        for (var person = 0; person < targets.Length; person++)
+        {
+            var row = new int[period];
+            for (var beat = 0; beat < period; beat++)
+            {
+                var sourceBeat = (beat + rotation) % period;
+                if (heights[person][beat] > 0 && context.Targets[person][sourceBeat] is not int)
+                    return null;
+                row[beat] = context.Targets[person][sourceBeat] ?? person;
+            }
+            targets[person] = row;
+        }
+
+        if (heights.All(row => row.All(height => height == 0)))
+            return null;
+
+        try
+        {
+            return JifDetails::Siteswap
+                .Details.CausalDiagram.PassingDiagramBuilder.Build(
+                    context.TimeZones,
+                    heights,
+                    targets,
+                    context.HandOrder,
+                    context.DisabledHands
+                )
+                .StartProps;
+        }
+        catch (Exception exception)
+            when (exception is ArgumentException or InvalidOperationException)
+        {
+            return null;
+        }
     }
 }
