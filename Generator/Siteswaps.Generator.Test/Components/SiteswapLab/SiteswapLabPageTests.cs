@@ -240,7 +240,7 @@ public class SiteswapLabPageTests
         page.Should().Contain("<RowsEditor>").And.Contain("<PassingThrowEditor");
         page.Should().NotContain("EnableDragDrop").And.NotContain("OnChipDrag");
         chip.Should().NotContain("draggable=").And.NotContain("@ondrop");
-        editor.Should().Contain("Targets.Count > 1").And.Contain("aria-pressed=");
+        editor.Should().Contain("Targets.Count <= 1").And.Contain("aria-pressed=");
         editor.Should().Contain("Increase").And.Contain("Decrease");
         editorCss.Should().Contain("min-width: 44px").And.Contain("min-height: 44px");
         editorCss.Should().Contain("width: 100%");
@@ -347,7 +347,10 @@ public class SiteswapLabPageTests
         page.Should().Contain("settings.ShowPassDestinations = _showPassDestinations");
         chipRow.Should().Contain("ShowPassDestinations");
         chipButton.Should().Contain("ShowDestination && Chip.Kind == PassOrSelf.Pass");
-        chipButton.Should().Contain("class=\"feeding-beat-destination\"");
+        chipButton
+            .Should()
+            .Contain("class=\"feeding-beat-destination ")
+            .And.Contain("\"is-hidden\"");
         css.Should().Contain(".lab-destination-toggle");
         css.Should().Contain("min-height: 44px");
     }
@@ -399,6 +402,24 @@ public class SiteswapLabPageTests
         page.Should().Contain("if (_showPassingAnimation)");
         page.Should().Contain("if (_showCausalDiagram)");
         page.Should().Contain("EnsurePassingDiagram();");
+    }
+
+    [Test]
+    public void Visualizations_Use_The_Same_Table_As_The_Editor()
+    {
+        var page = ReadGeneratorSource(
+            Path.Combine("Components", "SiteswapLab", "SiteswapLabPage.razor")
+        );
+
+        page.Should().Contain("_cachedPassingTable = _direct.CaptureThrows()");
+        page.Should().Contain("return CurrentPassingTable[person].Select");
+        page.Should()
+            .ContainAll(
+                "var (heights, targets) = PassingTableValues(CurrentPassingTable)",
+                "EnsurePassingDiagram();",
+                "ExternalState="
+            );
+        Regex.Matches(page, @"PassingTableValues\(CurrentPassingTable\)").Should().HaveCount(2);
     }
 
     private static string ReadGeneratorSource(string relativePathUnderGeneratorProject) =>

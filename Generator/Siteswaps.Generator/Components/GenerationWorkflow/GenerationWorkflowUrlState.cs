@@ -153,9 +153,9 @@ internal static partial class GenerationWorkflowUrlState
                 AllowRotation: iface.AllowRotation
             ),
             EasyThrowTableFilter.TableFilter table => new Filter(
-                "table",
-                Heights: table.Entries.Select(e => e.Height).ToArray(),
-                State: table.Entries.Select(e => e.Count).ToArray()
+                "sequence-table-v2",
+                Heights: table.Heights,
+                ThrowMask: table.Targets
             ),
             EasyNumberFilter.NumberFilter number => new Filter(
                 "number",
@@ -237,20 +237,22 @@ internal static partial class GenerationWorkflowUrlState
                     value.AllowRotation,
                     value.ThrowMask?.Select(ThrowByHeight).OfType<Throw>().ToList()
                 ),
-            "table"
-                when ValidHeights(value.Heights)
-                    && value.State is { Length: > 0 and <= 100 }
-                    && value.Heights is { } tableHeights
-                    && tableHeights.Length == value.State.Length
-                    && value.State.All(x => x is >= 0 and <= 100)
-                    && tableHeights.Distinct().Count() == tableHeights.Length =>
-                new EasyThrowTableFilter.TableFilter(
-                    tableHeights
-                        .Zip(value.State, (height, count) =>
-                            new EasyThrowTableFilter.Entry(height, count)
+            "sequence-table"
+            or "sequence-table-v2"
+                when value.Heights is { Length: > 0 and <= 200 } heights
+                    && heights.All(h => h == -1 || (h >= 0 && ThrowByHeight(h) is not null))
+                    && (
+                        value.ThrowMask is null
+                        || (
+                            value.ThrowMask.Length == heights.Length
+                            && value.ThrowMask.All(t => t is >= -1 and < 20)
                         )
-                        .ToArray()
-                ),
+                    ) => new EasyThrowTableFilter.TableFilter(
+                value.Kind == "sequence-table"
+                    ? heights.Select(h => h == 0 ? -1 : h).ToArray()
+                    : heights,
+                value.ThrowMask
+            ),
             "number"
                 when ValidHeights(value.Heights)
                     && value.Amount is >= 0 and <= 1000

@@ -460,8 +460,23 @@
     }
 }
 
-.wizard-sheet-body-table {
-    max-height: 55vh;
+.wizard-bottom-sheet .wizard-sheet-body.wizard-sheet-body-table {
+    max-height: calc(95dvh - 220px);
     overflow-y: auto;
+    overflow-x: hidden;
     overscroll-behavior: contain;
+}
+
+.wizard-bottom-sheet.table-open {
+    height: min(95dvh, 760px);
+    max-height: 95dvh;
+}
+
+.wizard-bottom-sheet .wizard-sheet-body-table {
+    flex: 1 1 0;
+    max-height: none;
+}
+
+@media (min-width: 700px) {
+    .wizard-bottom-sheet.table-open { max-width: 900px; }
 }

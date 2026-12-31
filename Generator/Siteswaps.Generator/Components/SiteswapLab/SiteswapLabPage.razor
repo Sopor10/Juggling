@@ -337,6 +337,7 @@
                     <section id="lab-causal-diagram" class="jif-causal-diagram" aria-label="Kausales Diagramm" hidden="@(!_showCausalDiagram)">
                         @if (_showCausalDiagram)
                         {
+                            EnsurePassingDiagram();
                             <h3 class="sdv-section-title">Kausales Diagramm</h3>
                             @if (_cachedPassingDiagramState is not null)
                             {
@@ -362,7 +363,7 @@
     </div>
     <FilterBottomSheet @ref="_solverSheet" AllowedThrows="FilterThrows"
                                                Period="@_direct.Period"
-                                               NumberOfJugglers="@_direct.People.Count" ShowThrowNames="false" LocalJugglerPatternsOnly="true" ShowNamedThrows="true" TargetedThrowFilters="true"
+                                               NumberOfJugglers="@_direct.People.Count" TableTimeZones="@_direct.People.Select(p => p.TimeZone).ToArray()" TableHandOrder="_handOrder" TableDisabledHands="_disabledHands" ShowThrowNames="false" LocalJugglerPatternsOnly="true" ShowNamedThrows="true" TargetedThrowFilters="true"
                                                FilterAdded="SolverFilterAdded" FilterEdited="SolverFilterEdited"
                                                FilterDeleted="RemoveSolverFilter" />
 </SectionContent>
@@ -701,7 +702,20 @@
                 ClearResults();
                 return;
             }
-            _solverVariants.AddRange(stored.Variants);
+            var check = _direct.CopyForSolver();
+            var restored = new List<PassingThrowValue[][]> { stored.Variants[0] };
+            foreach (var variant in stored.Variants.Skip(1))
+            {
+                check.RestoreThrows(variant);
+                if (PassingSolverFilters.Matches(_solverFilters.Root, check))
+                    restored.Add(AlignGeneratedVariant(variant));
+            }
+            if (restored.Count <= 1)
+            {
+                ClearResults();
+                return;
+            }
+            _solverVariants.AddRange(restored);
             _hasGeneratedResults = true;
             VariantIndex = Math.Clamp(_restoredVariantIndex, 0, _solverVariants.Count - 1);
         }
@@ -811,9 +825,10 @@
 
     private bool AddGeneratedVariant(PassingThrowValue[][] candidate, HashSet<string> seen)
     {
-        if (!seen.Add(SolverVariantKey(candidate)))
+        var aligned = AlignGeneratedVariant(candidate);
+        if (!seen.Add(SolverVariantKey(aligned)))
             return false;
-        _solverVariants.Add(BestVariantStart(candidate));
+        _solverVariants.Add(aligned);
         if (!_hasGeneratedResults)
         {
             PublishResults();
@@ -862,12 +877,21 @@
         )).ToArray();
     }
 
-    private PassingThrowValue[][] BestVariantStart(PassingThrowValue[][] values)
+    private PassingThrowValue[][] AlignGeneratedVariant(PassingThrowValue[][] values)
     {
-        var rotation = BestStartRotation(values);
-        return rotation == 0 ? values : values.Select(row =>
-            Enumerable.Range(0, row.Length).Select(beat => row[(beat + rotation) % row.Length]).ToArray()
-        ).ToArray();
+        var table = WizardFilterTree.Leaves(_solverFilters)
+            .Select(leaf => WizardFilterTree.Unwrap(leaf.Filter))
+            .OfType<EasyThrowTableFilter.TableFilter>().FirstOrDefault();
+        var rotation = table is null
+            ? BestStartRotation(values)
+            : PassingSolverFilters.TableRotation(table, values,
+                _direct.People.Select(person => person.TimeZone).ToArray()) ?? 0;
+        if (rotation == 0) return values;
+        var aligned = values.Select(row => Enumerable.Range(0, row.Length)
+            .Select(beat => row[(beat + rotation) % row.Length]).ToArray()).ToArray();
+        var check = _direct.CopyForSolver();
+        check.RestoreThrows(aligned);
+        return PassingSolverFilters.Matches(_solverFilters.Root, check) ? aligned : values;
     }
 
     private int BestStartRotation(PassingThrowValue[][] values) =>
@@ -898,7 +922,6 @@
         if (index <= 0 || index >= _solverVariants.Count)
             return;
         ShowSolverVariant(index);
-        RotateToBestStart();
         _cellsStep = 3;
         _visitedCellsSteps.Add(3);
         SaveStateToUrl();
@@ -988,6 +1011,7 @@
     private bool _passingJifIsCurrent;
     private string _cachedPassingJifJson = "{}";
     private CausalDiagramEditorState? _cachedPassingDiagramState;
+    private PassingThrowValue[][] _cachedPassingTable = [];
     private IReadOnlyList<PatternTable.PatternRow> _cachedLabTableRows = [];
     private IReadOnlySet<PassingLandingSlot> _cachedCollisionTargets = new HashSet<PassingLandingSlot>();
     private IReadOnlySet<PassingLandingSlot> _cachedEmptyTargets = new HashSet<PassingLandingSlot>();
@@ -1021,15 +1045,8 @@
             return;
         }
 
-        var people = _direct.People;
-        IReadOnlyList<IReadOnlyList<int>> heights = people
-            .Select(person => (IReadOnlyList<int>)person.Cells.Select(cell => cell.Height).ToArray())
-            .ToArray();
-        IReadOnlyList<IReadOnlyList<int>> targets = people
-            .Select((person, index) =>
-                (IReadOnlyList<int>)person.Cells.Select(cell => cell.TargetPerson ?? index).ToArray()
-            )
-            .ToArray();
+        _cachedPassingTable = _direct.CaptureThrows();
+        var (heights, targets) = PassingTableValues(_cachedPassingTable);
 
         _cachedLabTableRows = CreatePatternRows(heights, targets);
         _cachedCollisionTargets = _direct.CollisionTargets;
@@ -1088,6 +1105,30 @@
         }).ToList();
     }
 
+    private static (
+        IReadOnlyList<IReadOnlyList<int>> Heights,
+        IReadOnlyList<IReadOnlyList<int>> Targets
+    ) PassingTableValues(PassingThrowValue[][] table)
+    {
+        IReadOnlyList<IReadOnlyList<int>> heights = table
+            .Select(row => (IReadOnlyList<int>)row.Select(cell => cell.Height).ToArray())
+            .ToArray();
+        IReadOnlyList<IReadOnlyList<int>> targets = table
+            .Select((row, person) =>
+                (IReadOnlyList<int>)row.Select(cell => cell.TargetPerson ?? person).ToArray())
+            .ToArray();
+        return (heights, targets);
+    }
+
+    private PassingThrowValue[][] CurrentPassingTable
+    {
+        get
+        {
+            EnsureDerivedData();
+            return _cachedPassingTable;
+        }
+    }
+
     private void EnsurePassingDiagram()
     {
         if (_passingDiagramIsCurrent)
@@ -1095,16 +1136,8 @@
             return;
         }
 
-        var people = _direct.People;
-        var timeZones = people.Select(person => person.TimeZone).ToArray();
-        IReadOnlyList<IReadOnlyList<int>> heights = people
-            .Select(person => (IReadOnlyList<int>)person.Cells.Select(cell => cell.Height).ToArray())
-            .ToArray();
-        IReadOnlyList<IReadOnlyList<int>> targets = people
-            .Select((person, index) =>
-                (IReadOnlyList<int>)person.Cells.Select(cell => cell.TargetPerson ?? index).ToArray()
-            )
-            .ToArray();
+        var timeZones = _direct.People.Select(person => person.TimeZone).ToArray();
+        var (heights, targets) = PassingTableValues(CurrentPassingTable);
 
         _cachedPassingDiagramState = null;
         try
@@ -1136,16 +1169,8 @@
             return;
         }
 
-        var people = _direct.People;
-        var timeZones = people.Select(person => person.TimeZone).ToArray();
-        IReadOnlyList<IReadOnlyList<int>> heights = people
-            .Select(person => (IReadOnlyList<int>)person.Cells.Select(cell => cell.Height).ToArray())
-            .ToArray();
-        IReadOnlyList<IReadOnlyList<int>> targets = people
-            .Select((person, index) =>
-                (IReadOnlyList<int>)person.Cells.Select(cell => cell.TargetPerson ?? index).ToArray()
-            )
-            .ToArray();
+        var timeZones = _direct.People.Select(person => person.TimeZone).ToArray();
+        var (heights, targets) = PassingTableValues(CurrentPassingTable);
 
         _cachedPassingJifJson = "{}";
         _cachedPassingJifError = null;
@@ -1492,7 +1517,7 @@
 
     private IReadOnlyList<FeedingThrowDisplay.Chip> PassingChipsFor(int person)
     {
-        return _direct.People[person].Cells.Select((cell, beat) => new FeedingThrowDisplay.Chip(
+        return CurrentPassingTable[person].Select((cell, beat) => new FeedingThrowDisplay.Chip(
             FeedingThrowDisplay.Format(cell.Height, _direct.ActiveTimeZoneCount, _throwDisplayMode),
             cell.TargetPerson == person ? PassOrSelf.Self : PassOrSelf.Pass,
             cell.Height, beat,

@@ -14,7 +14,7 @@ internal static class PassingBacktrackingSolver
     private sealed record Variable(PassingThrowSlot Slot, Choice[] Choices);
 
     /// <summary>A null result lets the caller yield to the UI during a long search.</summary>
-#pragma warning disable S3776
+#pragma warning disable S3776, SOP003
     public static IEnumerable<PassingThrowValue[][]?> Generate(
         PassingEditorState state,
         IReadOnlySet<PassingThrowSlot> adjustable,
@@ -25,6 +25,34 @@ internal static class PassingBacktrackingSolver
         PassingThrowRules? throwRules = null
     )
     {
+        foreach (var constraints in TableConstraints(filters, state))
+        foreach (
+            var result in GenerateCore(
+                state,
+                adjustable,
+                filters,
+                fromScratch,
+                allowedHeights,
+                randomize,
+                throwRules,
+                constraints
+            )
+        )
+            yield return result;
+    }
+
+    private static IEnumerable<PassingThrowValue[][]?> GenerateCore(
+        PassingEditorState state,
+        IReadOnlySet<PassingThrowSlot> adjustable,
+        FilterNode? filters,
+        bool fromScratch,
+        IReadOnlySet<int>? allowedHeights,
+        bool randomize,
+        PassingThrowRules? throwRules,
+        Dictionary<PassingThrowSlot, (int Height, int Target)> tableSlots
+    )
+    {
+        filters = PassingSolverFilters.ExpandTablesForGeneration(filters, state);
         var original = state.CaptureThrows();
         var values = original.Select(row => new PassingThrowValue?[row.Length]).ToArray();
         var occupied = new HashSet<PassingLandingSlot>();
@@ -45,6 +73,12 @@ internal static class PassingBacktrackingSolver
                         from height in Enumerable.Range(0, state.MaxThrowHeight + 1)
                         where allowedHeights is null || allowedHeights.Contains(height)
                         from target in state.AvailableTargetsFor(person, beat, height)
+                        where
+                            !tableSlots.TryGetValue(slot, out var constraint)
+                            || (
+                                (constraint.Height < 0 || constraint.Height == height)
+                                && (constraint.Target < 0 || constraint.Target == target)
+                            )
                         where
                             PassingThrowSelection.AllowsFeedeeRoute(
                                 person,
@@ -77,6 +111,13 @@ internal static class PassingBacktrackingSolver
 
                 if (
                     cell.TargetPerson is not { } fixedTarget
+                    || (
+                        tableSlots.TryGetValue(slot, out var constraint)
+                        && (
+                            (constraint.Height >= 0 && constraint.Height != cell.Height)
+                            || (constraint.Target >= 0 && constraint.Target != fixedTarget)
+                        )
+                    )
                     || !state.AvailableTargetsFor(person, beat, cell.Height).Contains(fixedTarget)
                     || !occupied.Add(
                         new(fixedTarget, state.LandingBeatForHeight(person, beat, cell.Height))
@@ -93,6 +134,16 @@ internal static class PassingBacktrackingSolver
             .ThenBy(v => v.Slot.Beat)
             .ThenBy(v => v.Slot.Person)
             .ToList();
+        var slotOrder = Enumerable
+            .Range(0, state.Period)
+            .SelectMany(beat =>
+                Enumerable
+                    .Range(0, state.People.Count)
+                    .OrderBy(person => state.People[person].TimeZone)
+                    .ThenBy(person => person)
+                    .Select(person => new PassingThrowSlot(person, beat))
+            )
+            .ToArray();
         var cycle = state.Period * state.ActiveTimeZoneCount;
         var residues = ReachableResidues(variables, cycle);
         var fixedSum = values.SelectMany(row => row).Sum(v => v?.Height ?? 0);
@@ -131,7 +182,7 @@ internal static class PassingBacktrackingSolver
                 yield return null;
             if (
                 !residues[depth, (cycle - sum % cycle) % cycle]
-                || !CanMatch(filters, values, state.Period)
+                || !CanMatch(filters, values, state.Period, slotOrder)
             )
                 yield break;
             if (depth == variables.Count)
@@ -166,7 +217,81 @@ internal static class PassingBacktrackingSolver
             }
         }
     }
-#pragma warning restore S3776
+#pragma warning restore S3776, SOP003
+
+    private static IEnumerable<EasyThrowTableFilter.TableFilter> RequiredTables(FilterNode? node) =>
+        node switch
+        {
+            FilterLeaf leaf
+                when WizardFilterTree.Unwrap(leaf.Filter)
+                    is EasyThrowTableFilter.TableFilter table => [table],
+            AndNode and => and.Children.SelectMany(RequiredTables),
+            _ => [],
+        };
+
+    private static IEnumerable<
+        Dictionary<PassingThrowSlot, (int Height, int Target)>
+    > TableConstraints(FilterNode? filters, PassingEditorState state)
+    {
+        var tables = RequiredTables(filters).ToArray();
+        var people = Enumerable
+            .Range(0, state.People.Count)
+            .OrderBy(person => state.People[person].TimeZone)
+            .ThenBy(person => person)
+            .ToArray();
+        return Expand(0, new());
+
+        IEnumerable<Dictionary<PassingThrowSlot, (int Height, int Target)>> Expand(
+            int index,
+            Dictionary<PassingThrowSlot, (int Height, int Target)> slots
+        )
+        {
+            if (index == tables.Length)
+            {
+                yield return slots;
+                yield break;
+            }
+            var table = tables[index];
+            if (
+                table.Heights.Length > state.Period * people.Length
+                || (table.Targets is { } targets && targets.Length != table.Heights.Length)
+            )
+                yield break;
+            for (var rotation = 0; rotation < state.Period; rotation++)
+            {
+                var next = new Dictionary<PassingThrowSlot, (int Height, int Target)>(slots);
+                var compatible = true;
+                for (var i = 0; i < table.Heights.Length; i++)
+                {
+                    var height = table.Heights[i];
+                    var target = table.Targets?[i] ?? -1;
+                    if (height < 0 && target < 0)
+                        continue;
+                    var slot = new PassingThrowSlot(
+                        people[i % people.Length],
+                        (i / people.Length + rotation) % state.Period
+                    );
+                    if (next.TryGetValue(slot, out var previous))
+                    {
+                        if (
+                            (height >= 0 && previous.Height >= 0 && height != previous.Height)
+                            || (target >= 0 && previous.Target >= 0 && target != previous.Target)
+                        )
+                        {
+                            compatible = false;
+                            break;
+                        }
+                        height = height >= 0 ? height : previous.Height;
+                        target = target >= 0 ? target : previous.Target;
+                    }
+                    next[slot] = (height, target);
+                }
+                if (compatible)
+                    foreach (var result in Expand(index + 1, next))
+                        yield return result;
+            }
+        }
+    }
 
     private static int ChangeRank(
         bool fromScratch,
@@ -231,15 +356,21 @@ internal static class PassingBacktrackingSolver
         return reachable;
     }
 
-    private static bool CanMatch(FilterNode? node, PassingThrowValue?[][] values, int period) =>
+    private static bool CanMatch(
+        FilterNode? node,
+        PassingThrowValue?[][] values,
+        int period,
+        PassingThrowSlot[] slotOrder
+    ) =>
         node switch
         {
             null => true,
-            AndNode and => and.Children.All(child => CanMatch(child, values, period)),
-            OrNode or => or.Children.Any(child => CanMatch(child, values, period)),
+            AndNode and => and.Children.All(child => CanMatch(child, values, period, slotOrder)),
+            OrNode or => or.Children.Any(child => CanMatch(child, values, period, slotOrder)),
             FilterLeaf leaf => WizardFilterTree.Unwrap(leaf.Filter) switch
             {
                 EasyNumberFilter.NumberFilter number => NumberCanMatch(number, values),
+                EasyThrowTableFilter.TableFilter table => TableCanMatch(table, values, slotOrder),
                 NewPatternFilterInformation pattern => PatternCanMatch(pattern, values, period),
                 _ => true,
             },
@@ -288,6 +419,49 @@ internal static class PassingBacktrackingSolver
         if (filter.Throw.Height != -2)
             return cell.Height == filter.Throw.Height;
         return cell.TargetPerson is { } target && target != source;
+    }
+
+    private static bool TableCanMatch(
+        EasyThrowTableFilter.TableFilter table,
+        PassingThrowValue?[][] values,
+        PassingThrowSlot[] slots
+    )
+    {
+        if (table.Heights.Length > slots.Length || slots.Length == 0)
+            return false;
+        var fixedIndices = Enumerable
+            .Range(0, table.Heights.Length)
+            .Where(i => table.Heights[i] >= 0 || (table.Targets is { } targets && targets[i] >= 0))
+            .ToArray();
+        if (fixedIndices.Length == 0)
+            return true;
+        var people = values.Length;
+        var period = values[0].Length;
+        for (var offset = 0; offset < period; offset++)
+        {
+            var possible = true;
+            foreach (var index in fixedIndices)
+            {
+                var slot = slots[(index + offset * people) % slots.Length];
+                if (values[slot.Person][slot.Beat] is not { } cell)
+                    continue;
+                if (
+                    (table.Heights[index] >= 0 && cell.Height != table.Heights[index])
+                    || (
+                        table.Targets is { } targets
+                        && targets[index] >= 0
+                        && cell.TargetPerson != targets[index]
+                    )
+                )
+                {
+                    possible = false;
+                    break;
+                }
+            }
+            if (possible)
+                return true;
+        }
+        return false;
     }
 
     private static bool PatternCanMatch(

@@ -114,11 +114,7 @@ internal static class PassingSolverFilters
     private static bool MatchesLeaf(IFilterInformation filter, PassingEditorState state) =>
         filter switch
         {
-            EasyThrowTableFilter.TableFilter table => table.Entries.All(entry =>
-                state
-                    .People.SelectMany(person => person.Cells)
-                    .Count(cell => cell.Height == entry.Height) == entry.Count
-            ),
+            EasyThrowTableFilter.TableFilter table => MatchesTable(table, state),
             EasyNumberFilter.NumberFilter number => MatchesNumber(number, state),
             NewPatternFilterInformation pattern => MatchesPattern(pattern, state),
             EasyStateFilter.StateFilter occupancy => MatchesState(occupancy, state),
@@ -161,6 +157,141 @@ internal static class PassingSolverFilters
         if (filter.Throw.Height != -2)
             return cell.Height == filter.Throw.Height;
         return cell.TargetPerson is { } target && target != source;
+    }
+
+    /// <summary>Builds temporary row filters and keeps the shared table rotation constraint.</summary>
+    internal static FilterNode? ExpandTablesForGeneration(
+        FilterNode? node,
+        PassingEditorState state
+    ) =>
+        node switch
+        {
+            null => null,
+            AndNode and => new AndNode(
+                and.Children.Select(child =>
+                        ExpandTablesForGeneration(child, state)
+                        ?? throw new InvalidOperationException()
+                    )
+                    .ToImmutableList()
+            ),
+            OrNode or => new OrNode(
+                or.Children.Select(child =>
+                        ExpandTablesForGeneration(child, state)
+                        ?? throw new InvalidOperationException()
+                    )
+                    .ToImmutableList()
+            ),
+            FilterLeaf leaf
+                when WizardFilterTree.Unwrap(leaf.Filter)
+                    is EasyThrowTableFilter.TableFilter table => ExpandTable(table, state),
+            _ => node,
+        };
+
+    private static FilterNode ExpandTable(
+        EasyThrowTableFilter.TableFilter table,
+        PassingEditorState state
+    )
+    {
+        if (table.Heights.Length > state.Period * state.People.Count)
+            return new FilterLeaf(table);
+        var people = Enumerable
+            .Range(0, state.People.Count)
+            .OrderBy(person => state.People[person].TimeZone)
+            .ThenBy(person => person)
+            .ToArray();
+        var rows = new List<FilterNode>();
+        for (var rank = 0; rank < people.Length; rank++)
+        {
+            var pattern = Enumerable
+                .Range(0, state.Period)
+                .Select(beat => beat * people.Length + rank)
+                .Select(index => index < table.Heights.Length ? table.Heights[index] : -1)
+                .Select(height =>
+                    height < 0
+                        ? Throw.Empty
+                        : new Throw(
+                            height.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                            height,
+                            height.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                        )
+                )
+                .ToList();
+            if (pattern.All(throwValue => throwValue.Height < 0))
+                continue;
+            rows.Add(
+                new FilterLeaf(
+                    new NewPatternFilterInformation(
+                        pattern,
+                        new PatternRotation(people[rank]),
+                        true,
+                        false
+                    )
+                )
+            );
+        }
+        rows.Add(new FilterLeaf(table));
+        return new AndNode(rows.ToImmutableList());
+    }
+
+    private static bool MatchesTable(
+        EasyThrowTableFilter.TableFilter table,
+        PassingEditorState state
+    )
+    {
+        if (table.Heights.Length > state.Period * state.People.Count)
+            return false;
+        return TableRotation(
+            table,
+            state.CaptureThrows(),
+            state.People.Select(p => p.TimeZone).ToArray()
+        )
+            is not null;
+    }
+
+    internal static int? TableRotation(
+        EasyThrowTableFilter.TableFilter table,
+        PassingThrowValue[][] values,
+        IReadOnlyList<int> timeZones
+    )
+    {
+        if (
+            values.Length == 0
+            || values[0].Length == 0
+            || table.Heights.Length > values.Sum(row => row.Length)
+            || (table.Targets is { } targets && targets.Length != table.Heights.Length)
+        )
+            return null;
+        var period = values[0].Length;
+        var people = Enumerable
+            .Range(0, values.Length)
+            .OrderBy(person => timeZones[person])
+            .ThenBy(person => person)
+            .ToArray();
+        for (var rotation = 0; rotation < period; rotation++)
+        {
+            var matches = true;
+            for (var index = 0; index < table.Heights.Length; index++)
+            {
+                var person = people[index % people.Length];
+                var beat = (index / people.Length + rotation) % period;
+                var cell = values[person][beat];
+                if (
+                    (table.Heights[index] >= 0 && cell.Height != table.Heights[index])
+                    || (
+                        table.Targets is { } destinations
+                        && destinations[index] >= 0
+                        && cell.TargetPerson != destinations[index]
+                    )
+                )
+                {
+                    matches = false;
+                    break;
+                }
+            }
+            if (matches)
+                return rotation;
+        }
+        return null;
     }
 
     private static bool MatchesPattern(NewPatternFilterInformation filter, PassingEditorState state)

@@ -8,25 +8,19 @@
             @onclick="() => ChipClicked.InvokeAsync()"
             @onkeydown="e => KeyPressed.InvokeAsync(e)">
         <span class="feeding-beat-throw" aria-hidden="true">@Chip.Display</span>
-        @if (ShowDestination && Chip.Kind == PassOrSelf.Pass && Chip.Destination is not null)
-        {
-            @DestinationLabel
-        }
+        @DestinationLabel
     </button>
 }
 else
 {
     <div class="feeding-beat @KindClass" title="@KindTitle" aria-label="@AccessibleName">
         <span class="feeding-beat-throw">@Chip.Display</span>
-        @if (ShowDestination && Chip.Kind == PassOrSelf.Pass && Chip.Destination is not null)
-        {
-            @DestinationLabel
-        }
+        @DestinationLabel
     </div>
 }
 
 @code {
-    private RenderFragment DestinationLabel => @<sub class="feeding-beat-destination" aria-hidden="true"><span>@Chip.Destination</span>@if (Chip.HandRoute is not null) {<span class="feeding-beat-route @(Chip.HandRoute == "x" ? "crossing" : null)">@Chip.HandRoute</span>}</sub>;
+    private RenderFragment DestinationLabel => @<sub class="feeding-beat-destination @(ShowDestination && Chip.Kind == PassOrSelf.Pass && Chip.Destination is not null ? null : "is-hidden")" aria-hidden="true"><span>@Chip.Destination</span>@if (Chip.HandRoute is not null) {<span class="feeding-beat-route @(Chip.HandRoute == "x" ? "crossing" : null)">@Chip.HandRoute</span>}</sub>;
 
     [Parameter, EditorRequired] public FeedingThrowDisplay.Chip Chip { get; set; }
     [Parameter] public string KindClass { get; set; } = "";
