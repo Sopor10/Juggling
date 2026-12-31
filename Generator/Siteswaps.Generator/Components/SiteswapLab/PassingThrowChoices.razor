@@ -10,7 +10,7 @@
         var label = isPass ? L["Passes"].Value : L["Selfs"].Value;
         <div class="wizard-field">
             <h3 class="wizard-section-label">@label</h3>
-            @if (isPass && TimeZones > 1)
+            @if (isPass)
             {
                 <button type="button" class="feedee-pass-toggle"
                         role="switch" aria-checked="@(AllowFeedeePasses ? "true" : "false")"

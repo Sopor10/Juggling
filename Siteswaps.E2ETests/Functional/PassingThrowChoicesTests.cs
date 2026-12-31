@@ -26,8 +26,7 @@ public sealed class PassingThrowChoicesTests : E2ETestBase
         );
         await Assertions.Expect(toggle).ToHaveAttributeAsync("aria-checked", "false");
         var passes = page.GetByRole(AriaRole.Group, new() { Name = "Pässe" });
-        await Assertions.Expect(passes).ToHaveCountAsync(0);
-        await toggle.ClickAsync();
+        await Assertions.Expect(passes).ToHaveCountAsync(1);
         var selfs = page.GetByRole(AriaRole.Group, new() { Name = "Selfs" });
         Assert.That(
             await selfs.Locator("[aria-pressed=true]").AllTextContentsAsync(),
@@ -37,6 +36,8 @@ public sealed class PassingThrowChoicesTests : E2ETestBase
             await passes.Locator("[aria-pressed=true]").AllTextContentsAsync(),
             Is.EquivalentTo(SynchronousPasses)
         );
+        await toggle.ClickAsync();
+        await Assertions.Expect(toggle).ToHaveAttributeAsync("aria-checked", "true");
     }
 
     [Test]
