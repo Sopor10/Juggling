@@ -304,26 +304,16 @@ internal static partial class WizardUrlState
                 value.Throws,
                 height => ThrowByHeight(height) is not null
             ),
-            "number"
-                when ValidHeights(value.Heights)
-                    && value.Amount is >= 0 and <= 1000
-                    && Enum.IsDefined((EasyNumberFilter.NumberFilterType)value.NumberType)
-                    && value.Juggler is null or >= 0 and < WizardState.MaxJugglersExact
-                    && value.PassTarget is null or >= 0 and < WizardState.MaxJugglersExact =>
-                new EasyNumberFilter.NumberFilter
-                {
-                    Amount = value.Amount,
-                    Type = (EasyNumberFilter.NumberFilterType)value.NumberType,
-                    Throw = ThrowByHeight(
-                        (value.Heights ?? throw new InvalidOperationException())[0]
-                    )
-                        ?? throw new InvalidOperationException(
-                            "The filter contains an invalid throw."
-                        ),
-                    JugglerIndex = value.Juggler,
-                    PassTargetIndex = value.PassTarget,
-                    PassOnly = value.PassOnly,
-                },
+            "number" when ValidNumberFilter(value) => new EasyNumberFilter.NumberFilter
+            {
+                Amount = value.Amount,
+                Type = (EasyNumberFilter.NumberFilterType)value.NumberType,
+                Throw = ThrowByHeight((value.Heights ?? throw new InvalidOperationException())[0])
+                    ?? throw new InvalidOperationException("The filter contains an invalid throw."),
+                JugglerIndex = value.Juggler,
+                PassTargetIndex = value.PassTarget,
+                PassOnly = value.PassOnly,
+            },
             "state"
                 when value.State is { Length: > 0 and <= 100 }
                     && value.Juggler is null or >= 0 and < WizardState.MaxJugglersExact
@@ -335,6 +325,13 @@ internal static partial class WizardUrlState
             },
             _ => null,
         };
+
+    private static bool ValidNumberFilter(FilterDto value) =>
+        ValidHeights(value.Heights)
+        && value.Amount is >= 0 and <= 1000
+        && Enum.IsDefined((EasyNumberFilter.NumberFilterType)value.NumberType)
+        && value.Juggler is null or >= 0 and < WizardState.MaxJugglersExact
+        && value.PassTarget is null or >= 0 and < WizardState.MaxJugglersExact;
 
     private static bool IsValid(Snapshot? value) =>
         value is not null

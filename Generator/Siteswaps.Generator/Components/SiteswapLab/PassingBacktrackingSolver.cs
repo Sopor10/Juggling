@@ -287,15 +287,26 @@ internal static class PassingBacktrackingSolver
                 people[i % people.Length],
                 (i / people.Length + rotation) % period
             );
-            if (slots.TryGetValue(slot, out var previous))
-            {
-                if (Conflicts(height, previous.Height) || Conflicts(target, previous.Target))
-                    return false;
-                height = height >= 0 ? height : previous.Height;
-                target = target >= 0 ? target : previous.Target;
-            }
-            slots[slot] = (height, target);
+            if (!TryAddConstraint(slots, slot, height, target))
+                return false;
         }
+        return true;
+    }
+
+    private static bool TryAddConstraint(
+        Dictionary<PassingThrowSlot, (int Height, int Target)> slots,
+        PassingThrowSlot slot,
+        int height,
+        int target
+    )
+    {
+        var previous = slots.GetValueOrDefault(slot, (-1, -1));
+        if (Conflicts(height, previous.Item1) || Conflicts(target, previous.Item2))
+            return false;
+        slots[slot] = (
+            height >= 0 ? height : previous.Item1,
+            target >= 0 ? target : previous.Item2
+        );
         return true;
     }
 
