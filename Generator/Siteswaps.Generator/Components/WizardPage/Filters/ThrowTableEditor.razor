@@ -6,7 +6,7 @@
 @inject IStringLocalizer<ThrowTableEditor> L
 
 <div class="throw-sequence-editor">
-    <PatternTable Rows="Rows">
+    <PatternTable Rows="GetRows()">
         <Toolbar>
             <div class="throw-sequence-rotation">
                 <span>@L["Rotate starting position"]
@@ -37,7 +37,7 @@
                             CanIncrease="@(Value.Heights[_selected] < MaxHeight)"
                             DecreaseLabel="@L["Decrease throw"]" IncreaseLabel="@L["Increase throw"]"
                             Decrease="() => Change(-1)" Increase="() => Change(1)"
-                            Targets="TargetOptions" SelectedTarget="SelectedTarget"
+                            Targets="GetTargetOptions()" SelectedTarget="SelectedTarget"
                             TargetSelected="SetTarget" TargetLabel="@L["Landing target"]" />
     }
     <div class="throw-sequence-display">
@@ -60,7 +60,7 @@
     private bool _showHelp;
     private FeedingThrowDisplay.Mode _mode = FeedingThrowDisplay.Mode.Global;
 
-    private int[] Order => Enumerable.Range(0, NumberOfJugglers)
+    private int[] GetOrder() => Enumerable.Range(0, NumberOfJugglers)
         .OrderBy(p => TimeZones is { } zones && p < zones.Count ? zones[p] : p)
         .ThenBy(p => p).ToArray();
 
@@ -70,7 +70,7 @@
     private int PhaseFor(int person) =>
         TimeZones is { } zones && person < zones.Count ? zones[person] : person;
 
-    private IReadOnlyList<PatternTable.PatternRow> Rows => Enumerable.Range(0, NumberOfJugglers)
+    private IReadOnlyList<PatternTable.PatternRow> GetRows() => Enumerable.Range(0, NumberOfJugglers)
         .Select(person => new PatternTable.PatternRow(
             ((char)('A' + person)).ToString(),
             Phase: PhaseFor(person), PhaseCount: PhaseCount, TimeZone: PhaseFor(person)
@@ -80,7 +80,7 @@
 
     private int[] SlotsFor(int person)
     {
-        var rank = Array.IndexOf(Order, person);
+        var rank = Array.IndexOf(GetOrder(), person);
         return Enumerable.Range(0, Value.Heights.Length)
             .Where(i => i % NumberOfJugglers == rank).ToArray();
     }
@@ -94,7 +94,7 @@
 
     private int TargetFor(int slot)
     {
-        var person = Order[slot % NumberOfJugglers];
+        var person = GetOrder()[slot % NumberOfJugglers];
         if (Value.Heights[slot] < 0) return person;
         var zones = TimeZones ?? Enumerable.Range(0, NumberOfJugglers).ToArray();
         var phases = zones.Distinct().Order().ToArray();
@@ -138,14 +138,14 @@
     private int[] TargetPeople()
     {
         if (TimeZones is not { Count: > 0 } zones || Value.Heights.Length == 0 || Value.Heights[_selected] < 0) return [];
-        var person = Order[_selected % NumberOfJugglers];
+        var person = GetOrder()[_selected % NumberOfJugglers];
         var phases = zones.Distinct().Order().ToArray();
         var sourcePhase = Array.IndexOf(phases, zones[person]);
         var zone = phases[(sourcePhase + Value.Heights[_selected]) % phases.Length];
         return Enumerable.Range(0, zones.Count).Where(p => zones[p] == zone).ToArray();
     }
 
-    private IReadOnlyList<FeedingThrowChipTargetPill> TargetOptions => TargetPeople()
+    private IReadOnlyList<FeedingThrowChipTargetPill> GetTargetOptions() => TargetPeople()
         .Select(p => new FeedingThrowChipTargetPill(p, ((char)('A' + p)).ToString())).ToArray();
 
     private int? SelectedTarget => Value.Heights.Length == 0 || Value.Heights[_selected] < 0 ? null : TargetFor(_selected);

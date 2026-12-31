@@ -237,21 +237,11 @@ internal static partial class GenerationWorkflowUrlState
                     value.AllowRotation,
                     value.ThrowMask?.Select(ThrowByHeight).OfType<Throw>().ToList()
                 ),
-            "sequence-table"
-            or "sequence-table-v2"
-                when value.Heights is { Length: > 0 and <= 200 } heights
-                    && heights.All(h => h == -1 || (h >= 0 && ThrowByHeight(h) is not null))
-                    && (
-                        value.ThrowMask is null
-                        || (
-                            value.ThrowMask.Length == heights.Length
-                            && value.ThrowMask.All(t => t is >= -1 and < 20)
-                        )
-                    ) => new EasyThrowTableFilter.TableFilter(
-                value.Kind == "sequence-table"
-                    ? heights.Select(h => h == 0 ? -1 : h).ToArray()
-                    : heights,
-                value.ThrowMask
+            "sequence-table" or "sequence-table-v2" => EasyThrowTableFilter.Decode(
+                value.Kind,
+                value.Heights,
+                value.ThrowMask,
+                height => ThrowByHeight(height) is not null
             ),
             "number"
                 when ValidHeights(value.Heights)

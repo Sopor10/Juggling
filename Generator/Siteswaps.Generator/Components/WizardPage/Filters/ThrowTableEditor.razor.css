@@ -4,9 +4,8 @@
 .throw-sequence-editor ::deep .pattern-table-row { gap: 10px; padding: 4px 0; }
 .throw-sequence-editor ::deep .pattern-table-meta { min-width: 28px; justify-content: center; border-radius: 8px; background: var(--decision-color-border-subtle); }
 .throw-sequence-editor ::deep .feeding-beat-row { display: flex; gap: 8px; width: max-content; }
-.throw-sequence-editor ::deep .feeding-beat { appearance: none; display: inline-flex; box-sizing: border-box; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; padding: 8px; border: 2px solid transparent; border-radius: 10px; color: var(--decision-color-text-strong); font: 900 1rem var(--decision-font-display); cursor: pointer; }
+.throw-sequence-editor ::deep .feeding-beat { appearance: none; display: inline-flex; box-sizing: border-box; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; padding: 8px; border: 2px solid transparent; border-radius: 10px; color: var(--decision-color-text-strong); font: 900 1rem var(--decision-font-display); cursor: pointer; width: 60px; height: 48px; padding: 4px; flex: 0 0 60px; }
 .throw-sequence-editor ::deep .feeding-beat.self { background: var(--decision-color-border-subtle); }
-.throw-sequence-editor ::deep .feeding-beat { width: 60px; height: 48px; padding: 4px; flex: 0 0 60px; }
 .throw-sequence-editor ::deep .feeding-beat.pass { border-color: color-mix(in srgb, var(--decision-color-action-primary) 55%, var(--decision-color-white)); background: color-mix(in srgb, var(--decision-color-action-primary) 28%, var(--decision-color-white)); }
 .throw-sequence-editor ::deep .feeding-beat.is-selected { border-color: var(--decision-color-brand-strong); background: var(--decision-color-brand-strong); color: var(--decision-color-white); }
 .throw-sequence-rotation { display: grid; justify-items: center; gap: 8px; margin: 8px 0; color: var(--decision-color-brand-strong); font-weight: 700; }

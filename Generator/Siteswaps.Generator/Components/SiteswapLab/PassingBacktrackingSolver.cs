@@ -13,6 +13,13 @@ internal static class PassingBacktrackingSolver
 
     private sealed record Variable(PassingThrowSlot Slot, Choice[] Choices);
 
+    private sealed record SearchOptions(
+        bool FromScratch,
+        IReadOnlySet<int>? AllowedHeights,
+        bool Randomize,
+        PassingThrowRules? ThrowRules
+    );
+
     /// <summary>A null result lets the caller yield to the UI during a long search.</summary>
 #pragma warning disable S3776, SOP003
     public static IEnumerable<PassingThrowValue[][]?> Generate(
@@ -25,33 +32,23 @@ internal static class PassingBacktrackingSolver
         PassingThrowRules? throwRules = null
     )
     {
+        var options = new SearchOptions(fromScratch, allowedHeights, randomize, throwRules);
         foreach (var constraints in TableConstraints(filters, state))
-        foreach (
-            var result in GenerateCore(
-                state,
-                adjustable,
-                filters,
-                fromScratch,
-                allowedHeights,
-                randomize,
-                throwRules,
-                constraints
-            )
-        )
-            yield return result;
+        {
+            foreach (var result in GenerateCore(state, adjustable, filters, options, constraints))
+                yield return result;
+        }
     }
 
     private static IEnumerable<PassingThrowValue[][]?> GenerateCore(
         PassingEditorState state,
         IReadOnlySet<PassingThrowSlot> adjustable,
         FilterNode? filters,
-        bool fromScratch,
-        IReadOnlySet<int>? allowedHeights,
-        bool randomize,
-        PassingThrowRules? throwRules,
+        SearchOptions options,
         Dictionary<PassingThrowSlot, (int Height, int Target)> tableSlots
     )
     {
+        var (fromScratch, allowedHeights, randomize, throwRules) = options;
         filters = PassingSolverFilters.ExpandTablesForGeneration(filters, state);
         var original = state.CaptureThrows();
         var values = original.Select(row => new PassingThrowValue?[row.Length]).ToArray();
@@ -239,59 +236,71 @@ internal static class PassingBacktrackingSolver
             .OrderBy(person => state.People[person].TimeZone)
             .ThenBy(person => person)
             .ToArray();
-        return Expand(0, new());
+        return ExpandTables(tables, people, state.Period, 0, new());
+    }
 
-        IEnumerable<Dictionary<PassingThrowSlot, (int Height, int Target)>> Expand(
-            int index,
-            Dictionary<PassingThrowSlot, (int Height, int Target)> slots
-        )
+    private static IEnumerable<Dictionary<PassingThrowSlot, (int Height, int Target)>> ExpandTables(
+        EasyThrowTableFilter.TableFilter[] tables,
+        int[] people,
+        int period,
+        int index,
+        Dictionary<PassingThrowSlot, (int Height, int Target)> slots
+    )
+    {
+        if (index == tables.Length)
         {
-            if (index == tables.Length)
-            {
-                yield return slots;
-                yield break;
-            }
-            var table = tables[index];
-            if (
-                table.Heights.Length > state.Period * people.Length
-                || (table.Targets is { } targets && targets.Length != table.Heights.Length)
-            )
-                yield break;
-            for (var rotation = 0; rotation < state.Period; rotation++)
-            {
-                var next = new Dictionary<PassingThrowSlot, (int Height, int Target)>(slots);
-                var compatible = true;
-                for (var i = 0; i < table.Heights.Length; i++)
-                {
-                    var height = table.Heights[i];
-                    var target = table.Targets?[i] ?? -1;
-                    if (height < 0 && target < 0)
-                        continue;
-                    var slot = new PassingThrowSlot(
-                        people[i % people.Length],
-                        (i / people.Length + rotation) % state.Period
-                    );
-                    if (next.TryGetValue(slot, out var previous))
-                    {
-                        if (
-                            (height >= 0 && previous.Height >= 0 && height != previous.Height)
-                            || (target >= 0 && previous.Target >= 0 && target != previous.Target)
-                        )
-                        {
-                            compatible = false;
-                            break;
-                        }
-                        height = height >= 0 ? height : previous.Height;
-                        target = target >= 0 ? target : previous.Target;
-                    }
-                    next[slot] = (height, target);
-                }
-                if (compatible)
-                    foreach (var result in Expand(index + 1, next))
-                        yield return result;
-            }
+            yield return slots;
+            yield break;
+        }
+        var table = tables[index];
+        if (
+            table.Heights.Length > period * people.Length
+            || (table.Targets is { } targets && targets.Length != table.Heights.Length)
+        )
+            yield break;
+
+        for (var rotation = 0; rotation < period; rotation++)
+        {
+            var next = new Dictionary<PassingThrowSlot, (int Height, int Target)>(slots);
+            if (!TryAddTable(next, table, people, period, rotation))
+                continue;
+            foreach (var result in ExpandTables(tables, people, period, index + 1, next))
+                yield return result;
         }
     }
+
+    private static bool TryAddTable(
+        Dictionary<PassingThrowSlot, (int Height, int Target)> slots,
+        EasyThrowTableFilter.TableFilter table,
+        int[] people,
+        int period,
+        int rotation
+    )
+    {
+        for (var i = 0; i < table.Heights.Length; i++)
+        {
+            var height = table.Heights[i];
+            var target = table.Targets?[i] ?? -1;
+            if (height < 0 && target < 0)
+                continue;
+            var slot = new PassingThrowSlot(
+                people[i % people.Length],
+                (i / people.Length + rotation) % period
+            );
+            if (slots.TryGetValue(slot, out var previous))
+            {
+                if (Conflicts(height, previous.Height) || Conflicts(target, previous.Target))
+                    return false;
+                height = height >= 0 ? height : previous.Height;
+                target = target >= 0 ? target : previous.Target;
+            }
+            slots[slot] = (height, target);
+        }
+        return true;
+    }
+
+    private static bool Conflicts(int value, int previous) =>
+        value >= 0 && previous >= 0 && value != previous;
 
     private static int ChangeRank(
         bool fromScratch,
@@ -429,39 +438,38 @@ internal static class PassingBacktrackingSolver
     {
         if (table.Heights.Length > slots.Length || slots.Length == 0)
             return false;
-        var fixedIndices = Enumerable
-            .Range(0, table.Heights.Length)
-            .Where(i => table.Heights[i] >= 0 || (table.Targets is { } targets && targets[i] >= 0))
-            .ToArray();
-        if (fixedIndices.Length == 0)
-            return true;
+        if (table.Targets is { } targets && targets.Length != table.Heights.Length)
+            return false;
         var people = values.Length;
         var period = values[0].Length;
-        for (var offset = 0; offset < period; offset++)
-        {
-            var possible = true;
-            foreach (var index in fixedIndices)
-            {
-                var slot = slots[(index + offset * people) % slots.Length];
-                if (values[slot.Person][slot.Beat] is not { } cell)
-                    continue;
-                if (
-                    (table.Heights[index] >= 0 && cell.Height != table.Heights[index])
-                    || (
-                        table.Targets is { } targets
-                        && targets[index] >= 0
-                        && cell.TargetPerson != targets[index]
+        return Enumerable
+            .Range(0, period)
+            .Any(offset =>
+                Enumerable
+                    .Range(0, table.Heights.Length)
+                    .All(index =>
+                        TableSlotCanMatch(
+                            table,
+                            index,
+                            values,
+                            slots[(index + offset * people) % slots.Length]
+                        )
                     )
-                )
-                {
-                    possible = false;
-                    break;
-                }
-            }
-            if (possible)
-                return true;
-        }
-        return false;
+            );
+    }
+
+    private static bool TableSlotCanMatch(
+        EasyThrowTableFilter.TableFilter table,
+        int index,
+        PassingThrowValue?[][] values,
+        PassingThrowSlot slot
+    )
+    {
+        if (values[slot.Person][slot.Beat] is not { } cell)
+            return true;
+        var height = table.Heights[index];
+        var target = table.Targets?[index] ?? -1;
+        return (height < 0 || cell.Height == height) && (target < 0 || cell.TargetPerson == target);
     }
 
     private static bool PatternCanMatch(

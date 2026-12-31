@@ -298,21 +298,11 @@ internal static partial class WizardUrlState
                     value.AllowRotation,
                     value.Throws?.Select(ThrowByHeight).OfType<Throw>().ToList()
                 ),
-            "sequence-table"
-            or "sequence-table-v2"
-                when value.Heights is { Length: > 0 and <= 200 } heights
-                    && heights.All(h => h == -1 || (h >= 0 && ThrowByHeight(h) is not null))
-                    && (
-                        value.Throws is null
-                        || (
-                            value.Throws.Length == heights.Length
-                            && value.Throws.All(t => t is >= -1 and < 20)
-                        )
-                    ) => new EasyThrowTableFilter.TableFilter(
-                value.Kind == "sequence-table"
-                    ? heights.Select(h => h == 0 ? -1 : h).ToArray()
-                    : heights,
-                value.Throws
+            "sequence-table" or "sequence-table-v2" => EasyThrowTableFilter.Decode(
+                value.Kind,
+                value.Heights,
+                value.Throws,
+                height => ThrowByHeight(height) is not null
             ),
             "number"
                 when ValidHeights(value.Heights)
