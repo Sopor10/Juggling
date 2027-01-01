@@ -1,24 +1,7 @@
 .throw-sequence-editor { display: grid; gap: 12px; min-width: 0; width: 100%; }
-.throw-sequence-editor ::deep .pattern-table { width: 100%; min-width: 0; }
-.throw-sequence-editor ::deep .pattern-table-rows { border: 1px solid var(--decision-color-border-subtle); border-radius: 14px; padding: 8px; overflow-x: auto; width: 100%; box-sizing: border-box; }
-.throw-sequence-editor ::deep .pattern-table-row { gap: 10px; padding: 4px 0; }
-.throw-sequence-editor ::deep .pattern-table-meta { min-width: 28px; justify-content: center; border-radius: 8px; background: var(--decision-color-border-subtle); }
-.throw-sequence-editor ::deep .feeding-beat-row { display: flex; gap: 8px; width: max-content; }
-.throw-sequence-editor ::deep .feeding-beat { appearance: none; display: inline-flex; box-sizing: border-box; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; border: 2px solid transparent; border-radius: 10px; color: var(--decision-color-text-strong); font: 900 1rem var(--decision-font-display); cursor: pointer; width: 60px; height: 48px; padding: 4px; flex: 0 0 60px; }
-.throw-sequence-editor ::deep .feeding-beat.self { background: var(--decision-color-border-subtle); }
-.throw-sequence-editor ::deep .feeding-beat.pass { border-color: color-mix(in srgb, var(--decision-color-action-primary) 55%, var(--decision-color-white)); background: color-mix(in srgb, var(--decision-color-action-primary) 28%, var(--decision-color-white)); }
-.throw-sequence-editor ::deep .feeding-beat.is-selected { border-color: var(--decision-color-brand-strong); background: var(--decision-color-brand-strong); color: var(--decision-color-white); }
 .throw-sequence-rotation { display: grid; justify-items: center; gap: 8px; margin: 8px 0; color: var(--decision-color-brand-strong); font-weight: 700; }
 .throw-sequence-rotation div { display: flex; gap: 8px; }
 .throw-sequence-rotation button { min-width: 44px; min-height: 44px; border: 2px solid var(--decision-color-border-subtle); border-radius: 10px; background: var(--decision-color-white); color: var(--decision-color-brand-strong); cursor: pointer; }
-
-.throw-sequence-display { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; }
-.throw-sequence-destinations { min-height: 44px; padding: 0 12px; border: 1px solid var(--decision-color-border-subtle); border-radius: 999px; background: var(--decision-color-surface-page); color: var(--decision-color-brand-strong); font-weight: 700; }
-.throw-sequence-destinations[aria-pressed="true"] { background: var(--decision-color-brand-strong); color: var(--decision-color-white); }
-
-.throw-sequence-display ::deep .feeding-throw-mode { display: flex; border: 2px solid var(--decision-color-border-subtle); border-radius: 999px; overflow: hidden; }
-.throw-sequence-display ::deep .feeding-throw-mode button { min-height: 44px; padding: 0 12px; border: 0; background: var(--decision-color-white); color: var(--decision-color-brand-strong); font-weight: 700; }
-.throw-sequence-display ::deep .feeding-throw-mode button.active { background: var(--decision-color-brand-strong); color: var(--decision-color-white); }
 
 .throw-sequence-help { border: 0; background: transparent; color: inherit; min-width: 32px; min-height: 32px; vertical-align: middle; cursor: pointer; }
 .throw-sequence-rotation p { margin: 0; font-weight: 400; text-align: center; }

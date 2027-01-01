@@ -99,7 +99,7 @@ public class SiteswapLabPageTests
             .Contain(
                 "<FeedingThrowDisplayModeToggle Mode=\"_throwDisplayMode\" ModeChanged=\"OnThrowDisplayModeChanged\" />"
             );
-        page.Should().Contain("<PatternTable Rows=\"LabTableRows\"");
+        page.Should().Contain("<PassingPatternTable Rows=\"LabTableRows\"");
         page.Should().Contain("<PassingThrowEditor");
         page.Should().Contain("<PassistAnimation");
     }
@@ -201,7 +201,10 @@ public class SiteswapLabPageTests
         page.Should().Contain("@onclick=\"() => Rotate(-1)\"");
         page.Should().Contain("_direct.Rotate(steps);");
         page.Should().Contain("InvalidateEditedVariant();");
-        page.Should().Contain("StartClubsClass=\"lab-start-props\"");
+        var table = ReadGeneratorSource(
+            Path.Combine("Components", "SiteswapLab", "PassingPatternTable.razor")
+        );
+        table.Should().Contain("StartClubsClass=\"lab-start-props\"");
         page.Should().Contain("CausalStartProps");
         page.Should().Contain("LeftClubs: clubs?.Left");
         page.Should().Contain("RightClubs: clubs?.Right");
@@ -255,7 +258,7 @@ public class SiteswapLabPageTests
             Path.Combine("Components", "SiteswapLab", "SiteswapLabPage.razor")
         );
         var chipClicked = page.Split("private void OnChipClicked", 2)[1]
-            .Split("private int? SelectedBeatFor", 2)[0];
+            .Split("private PassingEditorCell SelectedPassingCell", 2)[0];
 
         chipClicked.Should().Contain("ToggleCellSelection");
         chipClicked.Should().Contain("SelectCell");
@@ -291,7 +294,7 @@ public class SiteswapLabPageTests
         page.Should().Contain("is-landing");
         page.Should().Contain("is-incoming");
         page.Should().Contain("Incoming throw");
-        page.Should().Contain("StateClass=\"chip => PassingChipStateClass");
+        page.Should().Contain("<PassingThrowChipRow");
         page.Should().NotContain("<button class=\"feeding-beat self\"");
 
         var legend = page.Split("class=\"lab-chip-legend\"", 2)[1].Split("</ul>", 2)[0];
@@ -309,17 +312,20 @@ public class SiteswapLabPageTests
             Path.Combine("Components", "SiteswapLab", "SiteswapLabPage.razor")
         );
         var css = ReadGeneratorSource(
-            Path.Combine("Components", "SiteswapLab", "SiteswapLabPage.razor.css")
+            Path.Combine("Components", "SiteswapLab", "PassingThrowChipRow.razor.css")
+        );
+        var row = ReadGeneratorSource(
+            Path.Combine("Components", "SiteswapLab", "PassingThrowChipRow.razor")
         );
 
         page.Should().Contain("SourcesLandingAt(_direct.SelectedPerson, _direct.SelectedBeat)");
         page.Should().Contain("IsIncomingSourceForSelection");
         page.Should().NotContain("class=\"lab-incoming-throws\"");
         page.Should().NotContain("class=\"lab-selected-cell\"");
-        page.Should().Contain("PassingChipStateClass");
+        page.Should().Contain("Landings=\"GetTableLandings()\"");
 
         css.Should().Contain(".feeding-beat.is-incoming");
-        page.Should().Contain("is-unrelated");
+        row.Should().Contain("is-unrelated");
         css.Should().Contain(".feeding-beat.is-unrelated");
     }
 
@@ -336,7 +342,7 @@ public class SiteswapLabPageTests
             Path.Combine("Components", "Feeding", "FeedingThrowChipButton.razor")
         );
         var css = ReadGeneratorSource(
-            Path.Combine("Components", "SiteswapLab", "SiteswapLabPage.razor.css")
+            Path.Combine("Components", "SiteswapLab", "PassingPatternTable.razor.css")
         );
 
         page.Should().Contain("@L[\"Pass destinations\"]");

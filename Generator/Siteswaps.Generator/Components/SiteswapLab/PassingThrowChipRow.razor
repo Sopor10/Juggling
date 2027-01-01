@@ -1,0 +1,63 @@
+@namespace Siteswaps.Generator.Components.SiteswapLab
+@using Siteswaps.Generator.Components.Feeding
+@using Microsoft.AspNetCore.Components.Web
+@inject IStringLocalizer<PassingThrowChipRow> L
+
+<div class="passing-throw-row">
+    <FeedingThrowChipRow Chips="Chips" AriaLabel="AriaLabel"
+                         SelectedLocalBeat="SelectedBeat" LandingLocalBeat="LandingBeat"
+                         ShowPassDestinations="ShowPassDestinations" ChipClicked="ChipClicked"
+                         KeyPressed="KeyPressed" AccessibleName="ChipName" KindName="KindName"
+                         CrossingLabel="@L["Crossing"]" StraightLabel="@L["Straight"]"
+                         StateClass="ChipState" />
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<FeedingThrowDisplay.Chip>? Chips { get; set; }
+    [Parameter] public string AriaLabel { get; set; } = "Throws";
+    [Parameter] public int Person { get; set; }
+    [Parameter] public PassingThrowSlot? Selection { get; set; }
+    [Parameter] public IReadOnlyList<PassingEditorLanding>? Landings { get; set; }
+    [Parameter] public bool ShowEmptyTargets { get; set; } = true;
+    [Parameter] public bool ShowPassDestinations { get; set; }
+    [Parameter] public EventCallback<int> ChipClicked { get; set; }
+    [Parameter] public EventCallback<(int Beat, KeyboardEventArgs Key)> KeyPressed { get; set; }
+    [Parameter] public Func<FeedingThrowDisplay.Chip, string>? AccessibleName { get; set; }
+    [Parameter] public Func<PassOrSelf, string>? KindName { get; set; }
+
+    private int? SelectedBeat => Selection is { } selected && selected.Person == Person ? selected.Beat : null;
+    private PassingEditorLanding? SelectedLanding => Selection is { } selected
+        ? Landings?.FirstOrDefault(l => l.SourcePerson == selected.Person && l.SourceBeat == selected.Beat) : null;
+    private int? LandingBeat => SelectedLanding is { } landing && landing.TargetPerson == Person ? landing.TargetBeat : null;
+    private bool IsIncoming(int beat) => Selection is { } selected && Landings is not null
+        && Landings.Any(l => l.SourcePerson == Person && l.SourceBeat == beat
+            && l.TargetPerson == selected.Person && l.TargetBeat == selected.Beat);
+    private int IncomingCount(int beat) => Landings?.Count(l => l.TargetPerson == Person && l.TargetBeat == beat) ?? 0;
+
+    private string ChipState(FeedingThrowDisplay.Chip chip)
+    {
+        var classes = new List<string>();
+        var count = IncomingCount(chip.LocalBeat);
+        if (count > 1) classes.Add("collision");
+        else if (Landings is not null && ShowEmptyTargets && count == 0) classes.Add("unfilled");
+        var incoming = IsIncoming(chip.LocalBeat);
+        if (incoming) classes.Add("is-incoming");
+        // Keep collisions visible even when the selected throw is unrelated.
+        if (Selection is not null && SelectedBeat != chip.LocalBeat && LandingBeat != chip.LocalBeat && !incoming && count <= 1)
+            classes.Add("is-unrelated");
+        return string.Join(' ', classes);
+    }
+
+    private string ChipName(FeedingThrowDisplay.Chip chip)
+    {
+        if (AccessibleName is not null) return AccessibleName(chip);
+        var name = L["{0}, beat {1}: {2}", ((char)('A' + Person)).ToString(), chip.LocalBeat + 1, chip.Display].Value;
+        var landing = Landings?.FirstOrDefault(l => l.SourcePerson == Person && l.SourceBeat == chip.LocalBeat);
+        if (landing?.TargetPerson is { } target)
+            name += ". " + L["Lands at {0}, beat {1}", ((char)('A' + target)).ToString(), landing.TargetBeat + 1];
+        if (IncomingCount(chip.LocalBeat) > 1) name += ". " + L["Collision"];
+        if (IsIncoming(chip.LocalBeat)) name += ". " + L["Incoming throw"];
+        if (LandingBeat == chip.LocalBeat) name += ". " + L["Landing target"];
+        return name;
+    }
+}

@@ -1,0 +1,165 @@
+.passing-pattern-table {
+    --lab-chip-size: 44px;
+    --lab-chip-gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+
+::deep .lab-pattern-table {
+    width: 100%;
+    min-width: 0;
+}
+
+::deep .lab-pattern-table .pattern-table-rows {
+    overflow-x: auto;
+    width: 100%;
+    max-width: 100%;
+    padding: 8px 26px 8px 8px;
+    border: 1px solid var(--decision-color-border-subtle);
+    border-radius: 14px;
+    background: var(--decision-color-surface-card);
+    box-sizing: border-box;
+    flex: 1 1 100%;
+}
+
+::deep .lab-pattern-table .pattern-table-content {
+    width: 100%;
+    justify-content: center;
+}
+
+::deep .lab-start-props {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px 8px;
+    border: 2px dashed color-mix(in srgb, var(--decision-color-text-muted) 40%, var(--decision-color-white));
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--decision-color-border-subtle) 55%, var(--decision-color-white));
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+::deep .lab-start-props-hand {
+    color: var(--decision-color-brand-strong);
+    font-size: .88rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+::deep .lab-overview-row {
+    display: flex;
+    min-width: max-content;
+    align-items: center;
+    gap: var(--lab-chip-gap, 10px);
+    margin-bottom: 8px;
+    padding-block: 4px;
+    border-radius: 10px;
+}
+
+::deep .lab-overview-meta {
+    display: flex;
+    flex: 0 0 76px;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--lab-chip-gap, 10px);
+}
+
+::deep .lab-overview-person {
+    display: flex;
+    width: 1.5rem;
+    min-width: 1.5rem;
+    justify-content: center;
+    min-height: 36px;
+    align-items: center;
+    border-radius: 8px;
+    color: var(--decision-color-brand-strong);
+    background: color-mix(in srgb, var(--decision-color-brand-strong) 8%, var(--decision-color-white));
+}
+
+::deep .lab-overview-person strong {
+    font-size: 1rem;
+    line-height: 1;
+}
+
+
+::deep .feeding-throw-mode {
+    display: inline-flex;
+    flex-shrink: 0;
+    overflow: hidden;
+    border: 2px solid var(--decision-color-border-subtle);
+    border-radius: 999px;
+    background: var(--decision-color-white);
+}
+
+::deep .feeding-throw-mode button {
+    appearance: none;
+    min-height: 44px;
+    margin: 0;
+    padding: 7px 10px;
+    border: 0;
+    background: transparent;
+    color: var(--decision-color-brand-accent);
+    font-family: inherit;
+    font-size: .72rem;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+}
+
+::deep .feeding-throw-mode button + button {
+    border-left: 2px solid var(--decision-color-border-subtle);
+}
+
+::deep .feeding-throw-mode button.active {
+    background: var(--decision-color-brand-strong);
+    color: var(--decision-color-white);
+}
+
+::deep .lab-pattern-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    width: 100%;
+    margin-top: 14px;
+}
+
+::deep .lab-legend-toggle {
+    appearance: none;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid var(--decision-color-border);
+    border-radius: 999px;
+    background: var(--decision-color-white);
+    color: var(--decision-color-brand-strong);
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+::deep .lab-destination-toggle {
+    appearance: none;
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 1px solid var(--decision-color-border);
+    border-radius: 999px;
+    background: var(--decision-color-white);
+    color: var(--decision-color-brand-strong);
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+::deep .lab-destination-toggle.active {
+    background: var(--decision-color-brand-strong);
+    border-color: var(--decision-color-brand-strong);
+    color: var(--decision-color-white);
+}
+
