@@ -32,6 +32,7 @@ internal static class PassingBacktrackingSolver
         PassingThrowRules? throwRules = null
     )
     {
+        filters = PassingSolverFilters.ExpandTablesForGeneration(filters, state);
         var options = new SearchOptions(fromScratch, allowedHeights, randomize, throwRules);
         foreach (var constraints in TableConstraints(filters, state))
         {
@@ -49,7 +50,6 @@ internal static class PassingBacktrackingSolver
     )
     {
         var (fromScratch, allowedHeights, randomize, throwRules) = options;
-        filters = PassingSolverFilters.ExpandTablesForGeneration(filters, state);
         var original = state.CaptureThrows();
         var values = original.Select(row => new PassingThrowValue?[row.Length]).ToArray();
         var occupied = new HashSet<PassingLandingSlot>();

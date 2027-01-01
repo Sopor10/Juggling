@@ -187,11 +187,50 @@ internal static class PassingSolverFilters
             _ => node,
         };
 
+    private static EasyThrowTableFilter.TableFilter ResolveTableTargets(
+        EasyThrowTableFilter.TableFilter table,
+        IReadOnlyList<int> timeZones
+    )
+    {
+        if (table.Targets is { } targets && targets.Length != table.Heights.Length)
+            return table;
+        var people = Enumerable
+            .Range(0, timeZones.Count)
+            .OrderBy(person => timeZones[person])
+            .ThenBy(person => person)
+            .ToArray();
+        var phases = timeZones.Distinct().Order().ToArray();
+        return table with
+        {
+            Targets = table
+                .Heights.Select(
+                    (height, index) =>
+                    {
+                        var target = table.Targets?[index] ?? -1;
+                        if (target >= 0 || height < 0)
+                            return target;
+                        var source = people[index % people.Length];
+                        var phase = phases[
+                            (Array.IndexOf(phases, timeZones[source]) + height) % phases.Length
+                        ];
+                        return timeZones[source] == phase
+                            ? source
+                            : people.First(person => timeZones[person] == phase);
+                    }
+                )
+                .ToArray(),
+        };
+    }
+
     private static FilterNode ExpandTable(
         EasyThrowTableFilter.TableFilter table,
         PassingEditorState state
     )
     {
+        table = ResolveTableTargets(
+            table,
+            state.People.Select(person => person.TimeZone).ToArray()
+        );
         if (table.Heights.Length > state.Period * state.People.Count)
             return new FilterLeaf(table);
         var people = Enumerable
@@ -261,6 +300,7 @@ internal static class PassingSolverFilters
             || (table.Targets is { } targets && targets.Length != table.Heights.Length)
         )
             return null;
+        table = ResolveTableTargets(table, timeZones);
         var period = values[0].Length;
         var people = Enumerable
             .Range(0, values.Length)
