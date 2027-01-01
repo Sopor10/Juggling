@@ -1861,21 +1861,18 @@
         else
         {
             var heights = state.AllowedThrowHeights?.ToHashSet();
-            _allowedOptions.UnionWith(available.Where(option => heights is null || heights.Contains(option.Height)));
-            if (zones > 1)
-                _allowedOptions.RemoveWhere(option => option.IsPass && option.Height % zones == 0);
+            _allowedOptions.UnionWith(available.Where(option =>
+                (heights is null || heights.Contains(option.Height))
+                && (zones <= 1 || !option.IsPass || option.Height % zones != 0)));
         }
     }
 
     private void RestoreSavedThrowOptions(IEnumerable<int[]> savedOptions, IReadOnlySet<PassingThrowOption> available)
     {
-        foreach (var pair in savedOptions)
-            if (pair is { Length: 2 } && pair[0] is 0 or 1)
-            {
-                var option = new PassingThrowOption(pair[0] == 1, pair[1]);
-                if (available.Contains(option))
-                    _allowedOptions.Add(option);
-            }
+        _allowedOptions.UnionWith(savedOptions
+            .Where(pair => pair is { Length: 2 } && pair[0] is 0 or 1)
+            .Select(pair => new PassingThrowOption(pair[0] == 1, pair[1]))
+            .Where(available.Contains));
     }
 
     private void RestoreSolverFilters(LabDeepLinkState state)
