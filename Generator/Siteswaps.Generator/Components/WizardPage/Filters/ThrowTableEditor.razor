@@ -27,7 +27,7 @@
         <RowTemplate Context="row">
             @{ var person = PersonIndex(row.Label); }
             <PassingThrowChipRow Chips="ChipsFor(person)" Person="person"
-                                 Selection="Selection" Landings="Landings" ShowEmptyTargets="false"
+                                 Selection="Selection" Landings="GetLandings()" ShowEmptyTargets="false"
                                  AriaLabel="@L["Throws for {0}", row.Label]"
                                  ShowPassDestinations="_showDestinations" ChipClicked="beat => Select(person, beat)" />
         </RowTemplate>
@@ -93,7 +93,7 @@
     private PassingThrowSlot? Selection => Value.Heights.Length == 0 ? null
         : new(GetOrder()[_selected % NumberOfJugglers], _selected / NumberOfJugglers);
 
-    private IReadOnlyList<PassingEditorLanding> Landings => Enumerable.Range(0, NumberOfJugglers)
+    private IReadOnlyList<PassingEditorLanding> GetLandings() => Enumerable.Range(0, NumberOfJugglers)
         .SelectMany(person => SlotsFor(person).Select((slot, beat) =>
         {
             var height = Value.Heights[slot];

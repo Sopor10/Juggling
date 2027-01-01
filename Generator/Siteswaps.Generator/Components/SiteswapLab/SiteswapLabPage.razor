@@ -186,8 +186,7 @@
                                             <div class="lab-overview-person"><strong>@row.Label</strong></div>
                                         </LabelTemplate>
                                         <RowTemplate Context="row">
-                                            @{ var person = PersonIndex(row.Label); }
-                                            <PassingThrowChipRow Chips="VariantChips(_solverVariants[variant], person)"
+                                            <PassingThrowChipRow Chips="VariantChips(_solverVariants[variant], PersonIndex(row.Label))"
                                                                  AriaLabel="@L["Throws {0}", row.Label]"
                                                                  ShowPassDestinations="true"
                                                                  KindName="PassingKindName" />
@@ -231,14 +230,13 @@
                                 </div>
                             </LabelTemplate>
                             <RowTemplate Context="tableRow">
-                                @{ var personIndex = PersonIndex(tableRow.Label); }
-                                <PassingThrowChipRow Chips="PassingChipsFor(personIndex)"
+                                <PassingThrowChipRow Chips="PassingChipsFor(PersonIndex(tableRow.Label))"
                                                      AriaLabel="@L["Throws {0}", tableRow.Label]"
-                                                     Person="personIndex" Selection="TableSelection" Landings="TableLandings"
+                                                     Person="PersonIndex(tableRow.Label)" Selection="TableSelection" Landings="GetTableLandings()"
                                                      ShowPassDestinations="_showPassDestinations"
-                                                     ChipClicked="beat => OnChipClicked(personIndex, beat)"
-                                                     KeyPressed="key => OnThrowKey(personIndex, key.Beat, key.Key)"
-                                                     AccessibleName="chip => PassingChipAccessibleName(personIndex, chip)"
+                                                     ChipClicked="beat => OnChipClicked(PersonIndex(tableRow.Label), beat)"
+                                                     KeyPressed="key => OnThrowKey(PersonIndex(tableRow.Label), key.Beat, key.Key)"
+                                                     AccessibleName="chip => PassingChipAccessibleName(PersonIndex(tableRow.Label), chip)"
                                                      KindName="PassingKindName" />
                             </RowTemplate>
                             <RowsEditor>
@@ -1242,7 +1240,7 @@
         EnsureHandOrder();
         _throwDisplayMode = FeedingThrowDisplay.ParseMode(settings?.ThrowDisplayMode);
         _showPassDestinations = settings?.ShowPassDestinations ?? false;
-        var restored = TryRestoreState(StateQuery, settings?.MaxHeight);
+        var restored = TryRestoreState(StateQuery);
         if (restored)
             await RestoreStoredResults();
         _stateInitialized = true;
@@ -1269,7 +1267,7 @@
         }
 
         InvalidatePatternData();
-        if (TryRestoreState(StateQuery, _direct.MaxThrowHeight))
+        if (TryRestoreState(StateQuery))
             await RestoreStoredResults();
     }
     private void SetPersonCount(int count)
@@ -1598,7 +1596,7 @@
     private PassingThrowSlot? TableSelection => _direct.HasSelection
         ? new(_direct.SelectedPerson, _direct.SelectedBeat) : null;
 
-    private IReadOnlyList<PassingEditorLanding> TableLandings => Enumerable.Range(0, _direct.People.Count)
+    private IReadOnlyList<PassingEditorLanding> GetTableLandings() => Enumerable.Range(0, _direct.People.Count)
         .SelectMany(person => Enumerable.Range(0, _direct.Period).Select(beat => _direct.LandingFor(person, beat)))
         .ToArray();
 
@@ -1707,7 +1705,6 @@
 
         var snapshot = new LabDeepLinkState(
             1,
-            _direct.MaxThrowHeight,
             _direct.People.Select(person => person.TimeZone).ToArray(),
             _direct.People.Select(person => person.Cells.Select(cell => cell.Height).ToArray()).ToArray(),
             _direct.People.Select(person => person.Cells.Select(cell => cell.TargetPerson ?? -1).ToArray()).ToArray(),
@@ -1745,7 +1742,7 @@
         UrlStateNavigation.SetQueryParameter("state", encoded, replace);
     }
 
-    private bool TryRestoreState(string? encoded, int? localMaxHeight)
+    private bool TryRestoreState(string? encoded)
     {
         if (string.IsNullOrWhiteSpace(encoded) || encoded.Length > 12000)
         {
@@ -1779,7 +1776,7 @@
                 return false;
             }
 
-            var maxHeight = SettingsDto.ClampMaxHeight(state.MaxHeight > 0 ? state.MaxHeight : localMaxHeight ?? new SettingsDto().MaxHeight);
+            var maxHeight = _direct.MaxThrowHeight;
             _direct = new PassingEditorState(maxThrowHeight: maxHeight);
             _direct.SetPersonCount(peopleCount);
             _handOrder = [];
@@ -1973,7 +1970,6 @@
 
     private sealed record LabDeepLinkState(
         int Version,
-        int MaxHeight,
         int[] TimeZones,
         int[][] Heights,
         int[][] Targets,

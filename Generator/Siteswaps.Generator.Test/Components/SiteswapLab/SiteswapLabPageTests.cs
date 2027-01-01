@@ -322,7 +322,7 @@ public class SiteswapLabPageTests
         page.Should().Contain("IsIncomingSourceForSelection");
         page.Should().NotContain("class=\"lab-incoming-throws\"");
         page.Should().NotContain("class=\"lab-selected-cell\"");
-        page.Should().Contain("Landings=\"TableLandings\"");
+        page.Should().Contain("Landings=\"GetTableLandings()\"");
 
         css.Should().Contain(".feeding-beat.is-incoming");
         row.Should().Contain("is-unrelated");
