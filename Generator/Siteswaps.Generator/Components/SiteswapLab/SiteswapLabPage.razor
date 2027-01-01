@@ -181,21 +181,18 @@
                                     @L["Variant"] @variant
                                 </button>
                                 <div class="lab-passing-overview lab-variant-preview" data-wizard-no-swipe>
-                                    <PatternTable Rows="VariantRows(variant)" Class="lab-pattern-table" RowClass="lab-overview-row"
-                                                  MetaClass="lab-overview-meta" StartClubsClass="lab-start-props"
-                                                  StartClubsHandClass="lab-start-props-hand" ThrowsClass="lab-overview-throws">
+                                    <PassingPatternTable Rows="VariantRows(variant)">
                                         <LabelTemplate Context="row">
                                             <div class="lab-overview-person"><strong>@row.Label</strong></div>
                                         </LabelTemplate>
                                         <RowTemplate Context="row">
                                             @{ var person = PersonIndex(row.Label); }
-                                            <FeedingThrowChipRow Chips="VariantChips(_solverVariants[variant], person)"
-                                                                 CrossingLabel="@L["Crossing"]" StraightLabel="@L["Straight"]"
+                                            <PassingThrowChipRow Chips="VariantChips(_solverVariants[variant], person)"
                                                                  AriaLabel="@L["Throws {0}", row.Label]"
                                                                  ShowPassDestinations="true"
                                                                  KindName="PassingKindName" />
                                         </RowTemplate>
-                                    </PatternTable>
+                                    </PassingPatternTable>
                                 </div>
                             </li>
                         }
@@ -215,9 +212,7 @@
             {
             <div class="wizard-measure">
                     <div class="lab-passing-overview" data-wizard-no-swipe style="@($"--lab-period:{_direct.Period}")">
-                        <PatternTable Rows="LabTableRows" Class="lab-pattern-table" RowClass="lab-overview-row"
-                                      MetaClass="lab-overview-meta"
-                                      StartClubsClass="lab-start-props" StartClubsHandClass="lab-start-props-hand" ThrowsClass="lab-overview-throws">
+                        <PassingPatternTable Rows="LabTableRows">
                             <Toolbar>
                                 <div class="lab-overview-toolbar">
                                     <div class="lab-overview-toolbar-group">
@@ -237,16 +232,13 @@
                             </LabelTemplate>
                             <RowTemplate Context="tableRow">
                                 @{ var personIndex = PersonIndex(tableRow.Label); }
-                                <FeedingThrowChipRow Chips="PassingChipsFor(personIndex)"
-                                                     CrossingLabel="@L["Crossing"]" StraightLabel="@L["Straight"]"
+                                <PassingThrowChipRow Chips="PassingChipsFor(personIndex)"
                                                      AriaLabel="@L["Throws {0}", tableRow.Label]"
-                                                     SelectedLocalBeat="@SelectedBeatFor(personIndex)"
-                                                     LandingLocalBeat="@LandingBeatFor(personIndex)"
+                                                     Person="personIndex" Selection="TableSelection" Landings="TableLandings"
                                                      ShowPassDestinations="_showPassDestinations"
                                                      ChipClicked="beat => OnChipClicked(personIndex, beat)"
                                                      KeyPressed="key => OnThrowKey(personIndex, key.Beat, key.Key)"
                                                      AccessibleName="chip => PassingChipAccessibleName(personIndex, chip)"
-                                                     StateClass="chip => PassingChipStateClass(personIndex, chip.LocalBeat)"
                                                      KindName="PassingKindName" />
                             </RowTemplate>
                             <RowsEditor>
@@ -290,7 +282,7 @@
                                     </ul>
                                 }
                             </Legend>
-                        </PatternTable>
+                        </PassingPatternTable>
                     </div>
                     <HandOrderEditor Order="_handOrder" Disabled="_disabledHands"
                                      Moved="MoveHand" Toggled="ToggleHand" />
@@ -1452,9 +1444,6 @@
         SaveStateToUrl();
     }
 
-    private int? SelectedBeatFor(int person) =>
-        _direct.HasSelection && _direct.SelectedPerson == person ? _direct.SelectedBeat : null;
-
     private PassingEditorCell SelectedPassingCell =>
         _direct.People[_direct.SelectedPerson].Cells[_direct.SelectedBeat];
 
@@ -1606,30 +1595,12 @@
         ] + (slotState is null ? string.Empty : $". {slotState}");
     }
 
-    private string PassingChipStateClass(int person, int beat)
-    {
-        var classes = new List<string>();
-        var slotState = LandingSlotStateClass(person, beat);
-        if (!string.IsNullOrEmpty(slotState))
-        {
-            classes.Add(slotState);
-        }
+    private PassingThrowSlot? TableSelection => _direct.HasSelection
+        ? new(_direct.SelectedPerson, _direct.SelectedBeat) : null;
 
-        var incoming = IsIncomingSourceForSelection(person, beat);
-        if (incoming)
-        {
-            classes.Add("is-incoming");
-        }
-
-        var selected = _direct.HasSelection && _direct.SelectedPerson == person && _direct.SelectedBeat == beat;
-        var landing = LandingBeatFor(person) == beat;
-        if (_direct.HasSelection && !selected && !landing && !incoming)
-        {
-            classes.Add("is-unrelated");
-        }
-
-        return string.Join(' ', classes);
-    }
+    private IReadOnlyList<PassingEditorLanding> TableLandings => Enumerable.Range(0, _direct.People.Count)
+        .SelectMany(person => Enumerable.Range(0, _direct.Period).Select(beat => _direct.LandingFor(person, beat)))
+        .ToArray();
 
     private bool IsIncomingSourceForSelection(int person, int beat) =>
         _direct.HasSelection

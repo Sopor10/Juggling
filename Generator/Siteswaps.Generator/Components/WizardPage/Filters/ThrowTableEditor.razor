@@ -6,7 +6,7 @@
 @inject IStringLocalizer<ThrowTableEditor> L
 
 <div class="throw-sequence-editor">
-    <PatternTable Rows="GetRows()">
+    <PassingPatternTable Rows="GetRows()">
         <Toolbar>
             <div class="throw-sequence-rotation">
                 <span>@L["Rotate starting position"]
@@ -26,25 +26,30 @@
         </Toolbar>
         <RowTemplate Context="row">
             @{ var person = PersonIndex(row.Label); }
-            <FeedingThrowChipRow Chips="ChipsFor(person)" SelectedLocalBeat="SelectedBeat(person)"
+            <PassingThrowChipRow Chips="ChipsFor(person)" Person="person"
+                                 Selection="Selection" Landings="Landings" ShowEmptyTargets="false"
                                  AriaLabel="@L["Throws for {0}", row.Label]"
                                  ShowPassDestinations="_showDestinations" ChipClicked="beat => Select(person, beat)" />
         </RowTemplate>
-    </PatternTable>
-    @if (Value.Heights.Length > 0)
-    {
-        <PassingThrowEditor CanDecrease="@(Value.Heights[_selected] >= 0)"
-                            CanIncrease="@(Value.Heights[_selected] < MaxHeight)"
-                            DecreaseLabel="@L["Decrease throw"]" IncreaseLabel="@L["Increase throw"]"
-                            Decrease="() => Change(-1)" Increase="() => Change(1)"
-                            Targets="GetTargetOptions()" SelectedTarget="SelectedTarget"
-                            TargetSelected="SetTarget" TargetLabel="@L["Landing target"]" />
-    }
-    <div class="throw-sequence-display">
-        <button type="button" class="throw-sequence-destinations" aria-pressed="@(_showDestinations ? "true" : "false")"
-                @onclick="() => _showDestinations = !_showDestinations">@L["Pass destinations"]</button>
-        <FeedingThrowDisplayModeToggle Mode="_mode" ModeChanged="mode => _mode = mode" />
-    </div>
+        <RowsEditor>
+            @if (Value.Heights.Length > 0)
+            {
+                <PassingThrowEditor CanDecrease="@(Value.Heights[_selected] >= 0)"
+                                    CanIncrease="@(Value.Heights[_selected] < MaxHeight)"
+                                    DecreaseLabel="@L["Decrease throw"]" IncreaseLabel="@L["Increase throw"]"
+                                    Decrease="() => Change(-1)" Increase="() => Change(1)"
+                                    Targets="GetTargetOptions()" SelectedTarget="SelectedTarget"
+                                    TargetSelected="SetTarget" TargetLabel="@L["Landing target"]" />
+            }
+        </RowsEditor>
+        <Legend>
+            <div class="lab-pattern-footer">
+                <button type="button" class="lab-destination-toggle throw-sequence-destinations @(_showDestinations ? "active" : null)" aria-pressed="@(_showDestinations ? "true" : "false")"
+                        @onclick="() => _showDestinations = !_showDestinations">@L["Pass destinations"]</button>
+                <FeedingThrowDisplayModeToggle Mode="_mode" ModeChanged="mode => _mode = mode" />
+            </div>
+        </Legend>
+    </PassingPatternTable>
 </div>
 
 @code {
@@ -85,12 +90,22 @@
             .Where(i => i % NumberOfJugglers == rank).ToArray();
     }
 
-    private int? SelectedBeat(int person)
-    {
-        var slots = SlotsFor(person);
-        var beat = Array.IndexOf(slots, _selected);
-        return beat < 0 ? null : beat;
-    }
+    private PassingThrowSlot? Selection => Value.Heights.Length == 0 ? null
+        : new(GetOrder()[_selected % NumberOfJugglers], _selected / NumberOfJugglers);
+
+    private IReadOnlyList<PassingEditorLanding> Landings => Enumerable.Range(0, NumberOfJugglers)
+        .SelectMany(person => SlotsFor(person).Select((slot, beat) =>
+        {
+            var height = Value.Heights[slot];
+            if (height < 0) return null;
+            var phases = (TimeZones ?? Enumerable.Range(0, NumberOfJugglers).ToArray()).Distinct().Order().ToArray();
+            var sourcePhase = Array.IndexOf(phases, PhaseFor(person));
+            var period = SlotsFor(person).Length;
+            var targetBeat = (beat + (sourcePhase + height) / PhaseCount) % period;
+            var target = TargetFor(slot);
+            return new PassingEditorLanding(person, beat, target, targetBeat, PhaseFor(target), height,
+                target == person ? PassOrSelf.Self : PassOrSelf.Pass);
+        })).OfType<PassingEditorLanding>().ToArray();
 
     private int TargetFor(int slot)
     {

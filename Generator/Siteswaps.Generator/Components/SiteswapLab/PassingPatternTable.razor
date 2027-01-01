@@ -1,0 +1,23 @@
+@namespace Siteswaps.Generator.Components.SiteswapLab
+@using Siteswaps.Components.Details
+
+<div class="passing-pattern-table">
+    <PatternTable Rows="Rows" Class="lab-pattern-table" RowClass="lab-overview-row"
+                  MetaClass="lab-overview-meta" StartClubsClass="lab-start-props"
+                  StartClubsHandClass="lab-start-props-hand" ThrowsClass="lab-overview-throws"
+                  RowTemplate="RowTemplate" Toolbar="Toolbar" RowsEditor="RowsEditor" Legend="Legend">
+        <LabelTemplate Context="row">
+            @if (LabelTemplate is not null) { @LabelTemplate(row) }
+            else { <div class="lab-overview-person"><strong>@row.Label</strong></div> }
+        </LabelTemplate>
+    </PatternTable>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<PatternTable.PatternRow> Rows { get; set; } = [];
+    [Parameter, EditorRequired] public RenderFragment<PatternTable.PatternRow> RowTemplate { get; set; } = null!;
+    [Parameter] public RenderFragment<PatternTable.PatternRow>? LabelTemplate { get; set; }
+    [Parameter] public RenderFragment? Toolbar { get; set; }
+    [Parameter] public RenderFragment? RowsEditor { get; set; }
+    [Parameter] public RenderFragment? Legend { get; set; }
+}

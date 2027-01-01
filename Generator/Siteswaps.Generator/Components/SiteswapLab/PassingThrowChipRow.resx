@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <data name="{0}, beat {1}: {2}" xml:space="preserve">
+    <value>{0}, beat {1}: {2}</value>
+  </data>
+  <data name="Collision" xml:space="preserve">
+    <value>Collision</value>
+  </data>
+  <data name="Incoming throw" xml:space="preserve">
+    <value>Incoming throw</value>
+  </data>
+  <data name="Landing target" xml:space="preserve">
+    <value>Landing target</value>
+  </data>
+  <data name="Crossing" xml:space="preserve">
+    <value>Crossing</value>
+  </data>
+  <data name="Straight" xml:space="preserve">
+    <value>Straight</value>
+  </data>
+  <data name="Lands at {0}, beat {1}" xml:space="preserve">
+    <value>Lands at {0}, beat {1}</value>
+  </data>
+</root>
