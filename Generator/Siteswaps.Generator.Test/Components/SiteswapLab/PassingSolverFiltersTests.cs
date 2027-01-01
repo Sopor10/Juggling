@@ -12,6 +12,48 @@ namespace Siteswaps.Generator.Test.Components.SiteswapLab;
 [TestFixture]
 public class PassingSolverFiltersTests
 {
+    [TestCase(-1, 1, 0)]
+    [TestCase(-1, 2, null)]
+    [TestCase(2, 2, 0)]
+    [TestCase(2, 1, null)]
+    public void Table_Pass_Target_Matches_The_Displayed_Default_Or_Explicit_Selection(
+        int selectedTarget,
+        int actualTarget,
+        int? expectedRotation
+    )
+    {
+        var table = new EasyThrowTableFilter.TableFilter([5, -1, -1], [selectedTarget, -1, -1]);
+        PassingThrowValue[][] values =
+        [
+            [new(5, actualTarget)],
+            [new(2, 1)],
+            [new(2, 2)],
+        ];
+
+        PassingSolverFilters.TableRotation(table, values, [0, 1, 1]).Should().Be(expectedRotation);
+    }
+
+    [Test]
+    public void Shared_Table_Resolves_Default_Targets_Before_Generation()
+    {
+        var state = new PassingEditorState();
+        var table = new EasyThrowTableFilter.TableFilter(
+            [5, -1, -1, 7, -1, -1, 9, -1, -1],
+            [-1, -1, -1, -1, -1, -1, 2, -1, -1]
+        );
+
+        var expanded = PassingSolverFilters.ExpandTablesForGeneration(new FilterLeaf(table), state);
+
+        WizardFilterTree
+            .Leaves(new FilterTree(expanded))
+            .Select(leaf => WizardFilterTree.Unwrap(leaf.Filter))
+            .OfType<EasyThrowTableFilter.TableFilter>()
+            .Should()
+            .ContainSingle()
+            .Which.Targets.Should()
+            .Equal(1, -1, -1, 1, -1, -1, 2, -1, -1);
+    }
+
     [Test]
     public void Multiple_Sparse_Tables_And_Pass_Counts_Find_A_Shared_Solution()
     {
