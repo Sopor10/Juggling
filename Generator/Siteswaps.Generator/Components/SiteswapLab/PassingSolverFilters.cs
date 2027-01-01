@@ -194,8 +194,6 @@ internal static class PassingSolverFilters
     {
         if (table.Targets is { } targets && targets.Length != table.Heights.Length)
             return table;
-        // Unselected targets use the same default as ThrowTableEditor: self when
-        // possible, otherwise the first person in the destination time zone.
         var people = Enumerable
             .Range(0, timeZones.Count)
             .OrderBy(person => timeZones[person])
