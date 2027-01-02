@@ -17,7 +17,7 @@ public sealed class FeedingTableLayoutTests : E2ETestBase
         await page.GotoAsync(new Uri(baseUri, "siteswap-lab").AbsoluteUri);
         await FeedingLabNavigation.OpenEditorAsync(page);
         await page.Locator(".lab-passing-overview button.feeding-beat").Nth(1).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Wurf erhöhen" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Wurf verringern" }).ClickAsync();
 
         var empty = page.Locator(".lab-passing-overview .feeding-beat.unfilled").First;
         await Assertions.Expect(empty).ToBeVisibleAsync();
